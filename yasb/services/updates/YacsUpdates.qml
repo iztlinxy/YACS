@@ -1,0 +1,126 @@
+pragma Singleton
+
+import QtQml
+import Yasb
+import "YacsRelease.js" as Release
+
+QtObject {
+    id: root
+
+    readonly property string releasesUrl: "https://github.com/iztlinxy/YACS/releases"
+    readonly property bool packageInstall: FileStore.exists(Qt.resolvedUrl("../../../.yacs-package.json").toString())
+    readonly property string installedVersion: installed?.value ?? ""
+    readonly property string latestVersion: latest?.version.value ?? ""
+    readonly property bool checking: releaseCheck.running
+    readonly property bool updateAvailable: !!installed && !!latest && Release.compareVersions(latest.version, installed) > 0
+    readonly property string releaseUrl: latest ? releasesUrl + "/tag/" + latest.tag : releasesUrl
+    readonly property string downloadUrl: {
+        if (!updateAvailable) return ""
+        const file = "YACS-" + latest.tag + ".zip"
+        return [file, file + ".sha256"].every(name => latest.assets.some(asset => asset?.name === name && asset.state === "uploaded"))
+            ? releasesUrl + "/download/" + latest.tag + "/" + file : ""
+    }
+    readonly property bool applying: startedAt > 0 || result?.state === "running"
+    readonly property string updateMessage: result?.message ?? ""
+    readonly property bool updateFailed: result?.state === "failed"
+    property string error: ""
+    property date checked
+
+    property var installed: null
+    property var latest: null
+    property double startedAt: 0
+    property var result: null
+
+    readonly property Process updater: Process {}
+    readonly property Timer updateStatus: Timer {
+        interval: 1000
+        repeat: true
+        running: root.applying
+        onTriggered: root.readUpdateResult()
+    }
+
+    readonly property Process releaseCheck: Process {
+        command: ["powershell.exe", "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden",
+            "-Command", FileStore.read(Qt.resolvedUrl("Get-YacsReleases.ps1").toString())]
+        format: "json"
+        timeout: 65000
+        onFinished: code => {
+            // Process validated the JSON; parse its text to get JS arrays instead of QVariantLists.
+            const response = JSON.parse(output)
+            if (code !== 0) {
+                if (!root.error) root.error = "The Windows release check could not read GitHub."
+            } else if (response?.error) {
+                root.error = response.error
+            } else if (!Array.isArray(response?.releases)) {
+                root.error = "The Windows release check returned an unreadable response."
+            } else {
+                root.latest = Release.newestRelease(response.releases, !!root.installed?.beta)
+                root.checked = new Date()
+            }
+        }
+        onFailed: message => {
+            root.error = /timeout|timed out/i.test(message)
+                ? "The Windows release check did not finish in time."
+                : "Could not run the Windows release check."
+        }
+    }
+    Component.onCompleted: {
+        readUpdateResult()
+        check()
+    }
+
+    function configPath(): string {
+        return FileStore.resolve(Qt.resolvedUrl("../../../").toString())
+    }
+
+    function normalizedPath(path: string): string {
+        return path.replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase()
+    }
+
+    function readUpdateResult() {
+        const now = Date.now()
+        let status = null
+        try {
+            const path = "%LOCALAPPDATA%/YASB/data/IztliDots/update-result.json"
+            const data = JSON.parse(FileStore.read(path).replace(/^\uFEFF/, ""))
+            if (typeof data?.root === "string" && normalizedPath(data.root) === normalizedPath(configPath())
+                    && typeof data.message === "string" && data.time >= startedAt) status = data
+        } catch (error) { }
+        if (status?.state === "running" && now - status.time > 360000)
+            status = { state: "failed", message: "The update stopped reporting progress. Check the installation and its backup." }
+        if (!status && startedAt && now - startedAt > 15000)
+            status = { state: "failed", message: "Could not start the YACS updater." }
+        if (status) {
+            result = status
+            if (status.state !== "running") startedAt = 0
+        }
+    }
+
+    function applyUpdate() {
+        if (applying || checking || !packageInstall || !downloadUrl) return
+        updater.command = ["powershell.exe", "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-ExecutionPolicy", "RemoteSigned", "-File",
+            FileStore.resolve(Qt.resolvedUrl("../../../Scripts/Update-Yacs.ps1").toString()), "-ConfigRoot", configPath(), "-Tag", latest.tag]
+        startedAt = Date.now()
+        result = { message: "Starting the YACS updater…" }
+        updater.start()
+    }
+
+    function readInstalledVersion(): var {
+        try {
+            const file = Qt.resolvedUrl("../../../version.json").toString()
+            const manifest = JSON.parse(FileStore.read(file).replace(/^\uFEFF/, ""))
+            return manifest?.name === "YACS" ? Release.parseVersion(manifest.version) : null
+        } catch (error) {
+            return null
+        }
+    }
+
+    function check() {
+        if (checking || applying) return
+        const version = readInstalledVersion()
+        if (installed?.beta && !version?.beta) latest = null
+        installed = version
+        error = ""
+        releaseCheck.run()
+    }
+}

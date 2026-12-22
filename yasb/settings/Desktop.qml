@@ -1,0 +1,75 @@
+pragma Singleton
+
+import QtQml
+import Yasb
+
+QtObject {
+    // Shared by all bars. Only explicit overrides are stored outside the repository.
+    readonly property string file: "%LOCALAPPDATA%/YASB/data/IztliDots/preferences.json"
+    readonly property var options: [
+        { key: "wallpaperPreview", initial: true },
+        { key: "darkTheme", initial: true },
+        { key: "settingsTransparency", initial: true },
+        { key: "clock24", group: "bar", label: "24-hour clock", initial: false },
+        { key: "dashboardHover", group: "panels", label: "Open the top panel on hover", initial: true },
+        { key: "notifications", group: "bar", label: "Notifications", initial: true },
+        { key: "keyboard", group: "bar", label: "Keyboard and Caps Lock", initial: true },
+        { key: "volume", group: "bar", label: "Volume in the bar", initial: true },
+        { key: "microphone", group: "bar", label: "Microphone in the bar", initial: false },
+        { key: "network", group: "bar", label: "Network", initial: true },
+        { key: "bluetooth", group: "bar", label: "Bluetooth", initial: true },
+        { key: "battery", group: "bar", label: "Battery", initial: true },
+        { key: "powerPlans", group: "bar", label: "Power plans", initial: true },
+        { key: "visualizer", group: "panels", label: "Music visualiser", initial: true },
+        { key: "desktopClock", group: "desktop", label: "Clock over the wallpaper", initial: false },
+        { key: "desktopVisualizer", group: "desktop", label: "Visualiser over the wallpaper", initial: false },
+        { key: "osd", group: "panels", label: "Level indicators", initial: true },
+        { key: "micOsd", group: "panels", label: "Microphone indicator", initial: false }
+    ]
+    readonly property int frameLine: 8
+    readonly property int hoverDelay: 180
+    readonly property int closeDelay: 450
+    readonly property int osdDuration: 2000
+    readonly property int volumeStep: 5
+    readonly property string localeName: "en_US"
+    readonly property string launcherKey: "alt+space"
+    readonly property string controlsKey: "alt+c"
+    readonly property string dashboardKey: "alt+b"
+    readonly property string settingsKey: "alt+z"
+    readonly property string shortcutsKey: "alt+shift+b"
+    property var overrides: ({})
+    property var wallpaperPalette: null
+    property string warning: ""
+    signal openControls(string screenName)
+    signal openSettings(string screenName)
+    signal toggleSettings(string screenName)
+    signal openDashboard(string screenName, int page)
+
+    function enabled(key: string): bool {
+        const value = overrides[key]
+        if (typeof value === "boolean") return value
+        return options.find(entry => entry.key === key)?.initial ?? false
+    }
+
+    function save(values: var) {
+        overrides = values
+        warning = FileStore.write(file, JSON.stringify(values, null, 2))
+            ? "" : "Could not save preferences."
+    }
+
+    function toggle(key: string) {
+        const next = Object.assign({}, overrides)
+        next[key] = !enabled(key)
+        save(next)
+    }
+
+    Component.onCompleted: {
+        try {
+            const data = JSON.parse(FileStore.read(file) || "{}")
+            if (!data || Array.isArray(data) || typeof data !== "object") throw new Error()
+            overrides = data
+        } catch (error) {
+            warning = "Preferences are invalid. Default settings are active."
+        }
+    }
+}

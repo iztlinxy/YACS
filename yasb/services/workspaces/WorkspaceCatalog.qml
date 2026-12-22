@@ -1,0 +1,79 @@
+import QtQml
+import Yasb
+
+QtObject {
+    id: root
+    property var configuredNames: []
+    property bool showAppIcons: false
+    readonly property bool connected: connection.connected
+    readonly property var workspaces: {
+        const live = new Map(connection.workspaces.map(item => [item.name, item]))
+        const names = Array.from(new Set(configuredNames.concat(connection.workspaces.map(item => item.name))))
+        names.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+        return names.map(name => live.get(name) || {
+            name: name, displayName: "", focused: false, displayed: false,
+            windowCount: 0, status: "empty", icons: []
+        })
+    }
+    readonly property GlazewmWorkspaceList connection: GlazewmWorkspaceList {
+        monitorExclusive: false
+        appIcons: ({
+            enabledPopulated: root.showAppIcons,
+            enabledActive: root.showAppIcons,
+            enabledFocused: root.showAppIcons,
+            maxIcons: 0,
+            hideDuplicates: true,
+            hideFloating: false
+        })
+    }
+    readonly property Timer refreshTimer: Timer {
+        interval: 5000; running: true; repeat: true
+        onTriggered: root.refreshConfig()
+    }
+    readonly property Process focusCommand: Process { timeout: 3000 }
+    Component.onCompleted: refreshConfig()
+
+    function refreshConfig() {
+        const candidates = [Environment.value("GLAZEWM_CONFIG_PATH"),
+            Qt.resolvedUrl("../../../glazewm/config.yaml").toString(),
+            "~/.glzr/glazewm/config.yaml"]
+        const file = candidates.find(path => path && FileStore.exists(path))
+        if (!file) return
+        const names = []
+        let inside = false
+        // Read only names from the top-level workspaces list, not binding modes or rules.
+        for (const line of FileStore.read(file).split(/\r?\n/)) {
+            if (/^workspaces:\s*(?:#.*)?$/.test(line)) { inside = true; continue }
+            if (!inside) continue
+            if (/^[^\s#][^:]*:/.test(line)) break
+            const match = line.match(/^\s+-\s+name:\s*("(?:\\.|[^"\\])*"|'(?:''|[^'])*'|[^#\r\n]+)/)
+            if (!match) continue
+            const value = match[1].trim()
+            let name = value
+            if (value.startsWith('"')) {
+                try { name = JSON.parse(value) } catch (error) { continue }
+            } else if (value.startsWith("'")) name = value.slice(1, -1).replace(/''/g, "'")
+            if (String(name).length) names.push(String(name))
+        }
+        if (JSON.stringify(names) !== JSON.stringify(configuredNames)) {
+            configuredNames = names
+            console.info("GlazeWM catalog loaded", names.length, "configured workspaces")
+        }
+    }
+    function activateWorkspace(name) {
+        if (!connected) return
+        if (connection.workspaces.some(item => item.name === name)) connection.activateWorkspace(name)
+        else {
+            // Dormant workspaces are not in IPC's list yet; focusing by name creates them.
+            focusCommand.command = ["glazewm.exe", "command", "focus", "--workspace", name]
+            focusCommand.run()
+        }
+    }
+    function step(direction) {
+        if (!connected || workspaces.length === 0) return
+        let index = workspaces.findIndex(item => item.focused)
+        if (index < 0) index = workspaces.findIndex(item => item.displayed)
+        const next = (Math.max(0, index) + direction + workspaces.length) % workspaces.length
+        activateWorkspace(workspaces[next].name)
+    }
+}

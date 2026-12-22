@@ -1,0 +1,6 @@
+singleton Caelestia 1.0 Caelestia.qml
+singleton Desktop 1.0 Desktop.qml
+singleton Typography 1.0 Typography.qml
+singleton Symbols 1.0 Symbols.qml
+UiText 1.0 UiText.qml
+MaterialIcon 1.0 MaterialIcon.qml

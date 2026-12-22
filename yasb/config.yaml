@@ -1,0 +1,60 @@
+# A single desktop frame, made of four edge windows sharing one layout.
+update_check: true
+theme: yasb
+
+bars:
+  # An 8 px line plus a 12 px inner radius, matching an 8 px window radius with a 4 px gap.
+  frame-top:
+    layout: minimal
+    screens: ["*"]
+    edge: top
+    thickness: 20
+    reserve_space: true
+    always_on_top: true
+    hide_on_fullscreen: true
+    backdrop: false
+    widgets:
+      center:
+        - Dashboard
+
+  frame-bottom:
+    layout: minimal
+    screens: ["*"]
+    edge: bottom
+    thickness: 20
+    reserve_space: true
+    always_on_top: true
+    hide_on_fullscreen: true
+    backdrop: false
+    widgets:
+      center:
+        - DesktopLayer
+
+  frame-left:
+    layout: minimal
+    screens: ["*"]
+    edge: left
+    thickness: 48
+    reserve_space: true
+    always_on_top: true
+    hide_on_fullscreen: true
+    backdrop: false
+    widgets:
+      top:
+        - QuickLaunch
+        - GlazeWorkspaces
+      center:
+        - SidebarActiveWindow
+      bottom:
+        - SidebarFooter
+
+  frame-right:
+    layout: minimal
+    screens: ["*"]
+    edge: right
+    thickness: 8
+    reserve_space: true
+    always_on_top: true
+    hide_on_fullscreen: true
+    backdrop: false
+    widgets: {}

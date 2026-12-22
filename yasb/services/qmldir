@@ -1,0 +1,5 @@
+singleton Utilities 1.0 utilities/Utilities.qml
+singleton WallpaperCatalog 1.0 wallpapers/WallpaperCatalog.qml
+singleton YacsUpdates 1.0 updates/YacsUpdates.qml
+HardwareProbe 1.0 hardware/HardwareProbe.qml
+WorkspaceCatalog 1.0 workspaces/WorkspaceCatalog.qml

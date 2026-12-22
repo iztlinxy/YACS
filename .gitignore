@@ -1,0 +1,48 @@
+# Configuración privada y datos locales
+.env
+.env.*
+*.local.yaml
+preferences.json
+*.pfx
+*.p12
+*.key
+*.pem
+*.log
+*.log.*
+
+# Archivos personales del mantenedor
+/.local/
+/docs/tareas.md
+/Scripts/maintenance/Remove-DefaultUserFolders.ps1
+
+# Editor, QML y Windows
+.vscode/
+.vs/
+.idea/
+.qmlls.ini
+.qmllint.ini
+*.qmlc
+*.jsc
+Thumbs.db
+Desktop.ini
+*.bak
+*.tmp
+
+# Pruebas de Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.coverage
+
+# Compilación y archivos publicados en GitHub Releases
+/dist/
+*.exe
+*.dll
+*.msi
+*.pdb
+*.zip
+*.exe.sha256
+*.zip.sha256

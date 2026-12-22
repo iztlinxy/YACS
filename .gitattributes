@@ -1,0 +1,3 @@
+# Preserve the original font files and upstream notices byte for byte.
+yasb/fonts/** -text -whitespace
+yasb/fonts/**/*.ttf binary

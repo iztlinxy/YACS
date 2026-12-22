@@ -1,0 +1,82 @@
+name: Publicar YACS
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths:
+      - '.github/workflows/release.yml'
+      - version.json
+      - 'Scripts/Build-Release.ps1'
+      - 'Scripts/Build-WallpaperPalette.ps1'
+      - 'yasb/services/wallpapers/Read-WallpaperPalette.cs'
+      - 'tests/test_wallpaper.ps1'
+      - 'tests/test_update.ps1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: yacs-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+
+      - name: Comprobar la versión y evitar duplicados
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          ./tests/test_version.ps1
+          $info = ./Scripts/Get-DotfilesVersion.ps1
+          $tag = "v$($info.Version)"
+          $tags = gh api --paginate "repos/$env:GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name'
+          if ($LASTEXITCODE -ne 0) { throw 'No se pudieron consultar las publicaciones.' }
+          if ($tags -contains $tag) {
+            Write-Host "Ya existe una publicación o borrador de $tag."
+            return
+          }
+          if ($env:GITHUB_REF.StartsWith('refs/tags/') -and $env:GITHUB_REF -ne "refs/tags/$tag") {
+            throw "La etiqueta no coincide con version.json."
+          }
+          $refs = @(git ls-remote origin "refs/tags/$tag" "refs/tags/$tag^{}")
+          if ($LASTEXITCODE -ne 0) { throw "No se pudo comprobar la etiqueta $tag." }
+          if ($refs -and (($refs[-1] -split '\s+')[0] -ne $env:GITHUB_SHA)) {
+            throw "La etiqueta $tag apunta a otro commit."
+          }
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          "channel=$($info.Channel)" >> $env:GITHUB_OUTPUT
+
+      - name: Empaquetar y probar YACS
+        if: steps.version.outputs.tag != ''
+        shell: pwsh
+        run: ./Scripts/Build-Release.ps1 -Test
+
+      - name: Verificar los archivos y publicar en GitHub Releases
+        if: steps.version.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+          CHANNEL: ${{ steps.version.outputs.channel }}
+        shell: pwsh
+        run: |
+          $file = "YACS-$env:TAG.zip"
+          $path = "dist/$file"
+          $hash = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash
+          if ((Get-Content -LiteralPath "$path.sha256" -Raw).Trim() -ne "$hash  $file") {
+            throw "Falló la verificación de $file."
+          }
+          $options = @('--target', $env:GITHUB_SHA, '--title', "YACS $env:TAG", '--generate-notes')
+          if ($env:CHANNEL -eq 'beta') { $options += @('--prerelease', '--latest=false') }
+          gh release create $env:TAG @options $path "$path.sha256"
+          if ($LASTEXITCODE -ne 0) { throw "No se pudo publicar $env:TAG." }

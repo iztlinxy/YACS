@@ -1,0 +1,717 @@
+"""Regression tests for the desktop. No live YASB instance or devices required."""
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+import PySide6
+import yaml
+from PySide6.QtCore import QObject, Property, QUrl, Signal
+from PySide6.QtGui import QGuiApplication, QRawFont
+from PySide6.QtQml import QJSEngine, QQmlComponent, QQmlEngine
+from PySide6.QtTest import QTest
+
+ROOT = Path(__file__).resolve().parents[1]
+YASB = ROOT / "yasb"
+YASB_INSTALL_DIR = Path(os.environ.get("YASB_INSTALL_DIR", r"C:\Program Files\YASB"))
+FRAME = yaml.safe_load((YASB / "config.yaml").read_text(encoding="utf-8"))
+GLAZE = yaml.safe_load((ROOT / "glazewm/config.yaml").read_text(encoding="utf-8"))
+APP = QGuiApplication.instance() or QGuiApplication([])
+WALLPAPER_PALETTES = {
+    "dark": {
+        "frame": "#15325b", "surface": "#172437", "lowest": "#151e2c", "low": "#253347",
+        "card": "#2f435f", "control": "#324662", "hover": "#374c6b", "selection": "#374f71",
+        "pressed": "#344968", "accent": "#a0c6ff", "secondary": "#a2abd8", "text": "#e7ebf1",
+        "muted": "#d9dee6", "ink": "#0f1621", "outline": "#989faa", "divider": "#535e6e",
+    },
+    "light": {
+        "frame": "#cee0fc", "surface": "#f6f9ff", "lowest": "#fcfdff", "low": "#ecf1f9",
+        "card": "#e3ebf7", "control": "#d7e3f5", "hover": "#c9dbf7", "selection": "#b4d2ff",
+        "pressed": "#abc7f2", "accent": "#0e4799", "secondary": "#4f4e88", "text": "#171d25",
+        "muted": "#444d5b", "ink": "#fafcfe", "outline": "#505a6a", "divider": "#8d99ab",
+    },
+}
+
+
+def settings_engine(folder):
+    # Load the real singletons against an in-memory store, never the user profile.
+    module = Path(folder) / "Yasb"
+    module.mkdir()
+    (module / "qmldir").write_text("module Yasb\nsingleton FileStore 1.0 FileStore.qml\n")
+    (module / "FileStore.qml").write_text("""pragma Singleton
+import QtQml
+QtObject {
+    property string data: "invalid"
+    property bool managed: true
+    function exists(path) { return managed }
+    function read(path) { return data }
+    function write(path, text) { data = text; return true }
+}
+""")
+    engine = QQmlEngine()
+    engine.addImportPath(folder)
+    return engine
+
+
+def launcher_engine(folder):
+    engine = settings_engine(folder)
+    module = Path(folder) / "Yasb"
+    with (module / "qmldir").open("a") as file:
+        file.write("WallpaperThumbnail 1.0 WallpaperThumbnail.qml\n")
+    (module / "WallpaperThumbnail.qml").write_text("""import QtQml
+QtObject {
+    property string path
+    property size size
+    readonly property url source: ""
+}
+""")
+    module = module / "Bar"
+    module.mkdir()
+    (module / "qmldir").write_text("module Yasb.Bar\nBarBase 1.0 BarBase.qml\n")
+    (module / "BarBase.qml").write_text("""import QtQml
+QtObject {
+    property var theme: ({ colors: { selected: "#333333", hover: "#222222", text: "#ffffff" } })
+}
+""")
+    return engine
+
+
+def copy_service(folder, name):
+    # Use the real registration without loading other services that need native types.
+    source = YASB / "services"
+    entry = next(line for line in (source / "qmldir").read_text(encoding="utf-8").splitlines()
+                 if len(line.split()) >= 3 and line.split()[-3] == name)
+    feature_dir = Path(entry.split()[-1]).parent
+    destination = Path(folder) / "services"
+    destination.mkdir()
+    (destination / "qmldir").write_text(entry + "\n", encoding="utf-8")
+    shutil.copytree(source / feature_dir, destination / feature_dir)
+
+
+class DesktopTests(unittest.TestCase):
+    def test_wallpaper_apply(self):
+        with tempfile.TemporaryDirectory() as folder:
+            engine = settings_engine(folder)
+            engine.addImportPath(str(YASB_INSTALL_DIR / "core/qml"))
+            module = Path(folder) / "Yasb"
+            with (module / "qmldir").open("a") as file:
+                file.write("WallpaperLibrary 1.0 WallpaperLibrary.qml\nProcess 1.0 Process.qml\n"
+                           "singleton Environment 1.0 Environment.qml\n")
+            (module / "Environment.qml").write_text(
+                'pragma Singleton\nimport QtQml\nQtObject { function value(key) { return "" } }\n')
+            (module / "FileStore.qml").write_text("""pragma Singleton
+import QtQml
+QtObject {
+    property string data: "{}"
+    function exists(path) { return path !== "missing" }
+    function resolve(path) { return path }
+    function read(path) { return data }
+    function write(path, text) { data = text; return true }
+}
+""")
+            (module / "WallpaperLibrary.qml").write_text("""import QtQml
+QtObject {
+    property var folders
+    property string transition
+    property int transitionDuration
+    property string applied: ""
+    property var images: []
+    property int screenWallpaperIndex: -1
+    property bool scanning: false
+    signal currentChanged
+    signal wallpaperSet(string path)
+    function refresh() {}
+    function currentIndex(screenName) { return screenWallpaperIndex }
+    function setWallpaper(path) {
+        if (path === "unsupported") return false
+        applied = path
+        currentChanged()
+        wallpaperSet(path)
+        return true
+    }
+}
+""")
+            (module / "Process.qml").write_text("""import QtQml
+QtObject {
+    property var command
+    property int timeout
+    property bool running: false
+    property string output: ""
+    property string errorOutput: ""
+    signal finished(int code)
+    signal failed(string message)
+    function run() { running = true }
+    function complete(code) { running = false; finished(code) }
+}
+""")
+            shutil.copytree(YASB / "settings", Path(folder) / "settings")
+            shutil.copytree(YASB / "themes", Path(folder) / "themes")
+            shutil.copytree(YASB / "components", Path(folder) / "components")
+            shutil.copytree(YASB / "modules/settings", Path(folder) / "modules/settings")
+            copy_service(folder, "WallpaperCatalog")
+            component = QQmlComponent(engine)
+            component.setData(b"""
+import QtQuick
+import Yasb
+import "modules/settings" as Settings
+import "services"
+import "settings"
+Item {
+    width: 620
+    readonly property var catalog: WallpaperCatalog
+    readonly property var palette: Desktop.wallpaperPalette
+    readonly property var lightPalette: Caelestia.lightPalette
+    readonly property var darkPalette: Caelestia.darkPalette
+    readonly property bool savedDarkTheme: JSON.parse(FileStore.data).darkTheme ?? true
+    readonly property Loader theme: Loader { source: "themes/yasb.qml" }
+    readonly property color frame: theme.item.bar.background
+    readonly property color primary: theme.item.colors.accent
+    readonly property color secondary: Caelestia.secondary
+    readonly property color wallpaperPrimary: Caelestia.wallpaperPrimary
+    readonly property color surface: theme.item.colors.background
+    readonly property color selection: theme.item.colors.selected
+    readonly property color card: theme.item.colors.card
+    readonly property color pressed: theme.item.colors.pressed
+    function selectAccent(accent) { Desktop.save(Object.assign({}, Desktop.overrides, { accent })) }
+    Settings.WallpaperPage { width: parent.width; screenName: "Screen"; theme: parent.theme }
+}
+""", QUrl.fromLocalFile(str(Path(folder) / "PaletteProbe.qml")))
+            probe = component.create()
+            self.assertIsNotNone(probe, "\n".join(error.toString() for error in component.errors()))
+            engine.globalObject().setProperty("probe", engine.newQObject(probe))
+            engine.globalObject().setProperty("wallpaperPalettes", engine.evaluate(f"({json.dumps(WALLPAPER_PALETTES)})"))
+            for name in ("darkTheme", "darkPalette", "lightPalette"):
+                item = probe.findChild(QObject, name)
+                self.assertIsNotNone(item, name)
+                engine.globalObject().setProperty(name, engine.newQObject(item))
+            checks = engine.evaluate("""(() => {
+                const catalog = probe.catalog, path = "C:/Wall papers/a $name & b.png"
+                const lastArgument = process => process.command[process.command.length - 1]
+                const originalFrameBlue = probe.frame.b
+                let result = { missing: catalog.applyWallpaper("missing") }
+                catalog.readPalette()
+                result.startupReadsCurrent = catalog.paletteReader.command.length === 1
+                    && catalog.paletteReader.command[0].endsWith("/wallpapers/Read-WallpaperPalette.exe")
+                let emitted = ""
+                catalog.wallpaperSet.connect(value => emitted = value)
+                result.accepted = catalog.applyWallpaper(path)
+                result.nativeImmediate = catalog.applied === path && catalog.transition === ""
+                    && catalog.transitionDuration === 0
+                result.emitted = emitted
+                catalog.paletteReader.output = JSON.stringify(wallpaperPalettes)
+                catalog.paletteReader.complete(0)
+                result.staleDiscarded = probe.palette === null
+                catalog.readPalette()
+                result.extractsSelectedPath = catalog.paletteReader.command.length === 2
+                    && catalog.paletteReader.command[0].endsWith("/wallpapers/Read-WallpaperPalette.exe")
+                    && lastArgument(catalog.paletteReader) === path
+                catalog.paletteReader.output = JSON.stringify(wallpaperPalettes) + "\\r\\n"
+                catalog.paletteReader.complete(0)
+                result.waitsForWallpaper = probe.palette === null && catalog.wallpaperSettle.running
+                catalog.wallpaperSettle.stop()
+                catalog.publishPalette()
+                result.frameAdapts = probe.frame.b > probe.frame.r && probe.frame.b - originalFrameBlue > 0.08
+                result.tonalRoles = [probe.frame, probe.surface, probe.card, probe.selection, probe.pressed, probe.primary]
+                    .map(String).join(",")
+                result.secondaryStaysWithinFamily = probe.secondary.b > probe.secondary.r
+                result.bothPalettes = darkPalette.visible && lightPalette.visible && darkPalette.active
+                    && !lightPalette.active && darkPalette.colors.accent.toString() === probe.primary.toString()
+                darkTheme.clicked()
+                result.lightTheme = !probe.savedDarkTheme && !darkTheme.selected && lightPalette.active
+                    && !darkPalette.active && probe.frame.toString() === probe.lightPalette.frame.toString()
+                    && probe.primary.toString() === probe.lightPalette.accent.toString()
+                    && probe.surface.hslLightness > 0.9 && probe.lightPalette.text.hslLightness < 0.2
+                    && !catalog.paletteReader.running
+                result.lightPresets = ["rose", "sage", "peach"].map(accent => {
+                    probe.selectAccent(accent)
+                    return [probe.frame, probe.card, probe.primary].map(String).join(",")
+                })
+                result.lightManual = lightPalette.active
+                    && probe.wallpaperPrimary.toString() === wallpaperPalettes.light.accent
+                darkTheme.clicked()
+                probe.selectAccent("peach")
+                result.manual = probe.primary.toString() === "#f0bc95" && probe.frame.toString() === "#191114"
+                    && probe.surface.toString() === Qt.darker(probe.frame, 1.25).toString()
+                    && probe.card.toString() === Qt.darker(probe.selection, 1.2).toString()
+                probe.selectAccent("wallpaper")
+                result.returnsToWallpaper = probe.primary.b > probe.primary.r
+                catalog.requestPalette(path)
+                catalog.readPalette()
+                catalog.paletteReader.output = JSON.stringify({ dark: wallpaperPalettes.dark })
+                catalog.paletteReader.complete(0)
+                result.incompletePalette = probe.palette === null && probe.primary.toString() === "#ffb0ca"
+                darkTheme.clicked()
+                result.lightFallback = probe.primary.toString() === "#7f2749" && probe.frame.toString() === "#f9d4dd"
+                result.nativeFailure = !catalog.applyWallpaper("unsupported") && catalog.applied === path
+                catalog.applyWallpaper("first")
+                catalog.readPalette()
+                catalog.paletteReader.output = JSON.stringify(wallpaperPalettes)
+                catalog.paletteReader.complete(0)
+                catalog.applyWallpaper("second")
+                catalog.applyWallpaper("last")
+                result.latestApplied = catalog.applied === "last" && catalog.paletteRequest.path === "last"
+                catalog.readPalette()
+                catalog.paletteReader.output = JSON.stringify({
+                    dark: Object.assign({}, wallpaperPalettes.dark, { accent: "#00ff00" }),
+                    light: wallpaperPalettes.light
+                })
+                catalog.paletteReader.complete(0)
+                result.supersededPalette = probe.palette === null && catalog.wallpaperSettle.running
+                catalog.images = [{ name: "First", path: "C:/Wall papers/first.png" },
+                                  { name: "Current", path: path }]
+                catalog.screenWallpaperIndex = 1
+                const current = catalog.currentPathForScreen("Screen")
+                const listed = catalog.choices(current.toUpperCase().split("/").join(String.fromCharCode(92)))
+                result.currentInLibrary = current === path && listed.index === 1
+                    && listed.items.length === 2 && listed.previewPath === ""
+                const external = catalog.choices("D:/Pictures/current.png")
+                result.currentOutsideLibrary = external.index === 0 && external.items.length === 3
+                    && external.items[0].path === external.previewPath && external.items[2].path === path
+                const empty = catalog.choices("")
+                result.noCurrent = empty.index === -1 && empty.items.length === 2
+                return JSON.stringify(result)
+            })()""")
+            self.assertFalse(checks.isError(), checks.toString())
+            self.assertEqual(json.loads(checks.toString()), {
+                "missing": False, "accepted": True,
+                "nativeImmediate": True,
+                "emitted": "C:/Wall papers/a $name & b.png",
+                "nativeFailure": True, "latestApplied": True,
+                "startupReadsCurrent": True, "staleDiscarded": True, "extractsSelectedPath": True,
+                "waitsForWallpaper": True, "bothPalettes": True, "lightTheme": True, "lightManual": True,
+                "lightPresets": ["#f9d4dd,#f6e6ea,#7f2749", "#cce7d7,#e1eee7,#26573f", "#f9d7c8,#f6e7e0,#79350e"],
+                "manual": True, "returnsToWallpaper": True, "frameAdapts": True,
+                "tonalRoles": "#15325b,#172437,#2f435f,#374f71,#344968,#a0c6ff",
+                "secondaryStaysWithinFamily": True,
+                "incompletePalette": True, "lightFallback": True,
+                "supersededPalette": True,
+                "currentInLibrary": True, "currentOutsideLibrary": True, "noCurrent": True,
+            })
+            QTest.qWait(550)
+            self.assertTrue(engine.evaluate('probe.palette?.dark.accent.toString() === "#00ff00"').toBool())
+            probe.deleteLater()
+
+    def test_wallpaper_loop(self):
+        with tempfile.TemporaryDirectory() as folder:
+            engine = launcher_engine(folder)
+            component = QQmlComponent(engine)
+            component.setData(f"""
+import QtQuick
+import Yasb.Bar
+import "{(YASB / 'modules/launcher').as_uri()}" as Launcher
+Launcher.WallpaperCarousel {{
+    width: 1200
+    height: 224
+    bar: BarBase {{}}
+    images: Array.from({{ length: 12 }}, (_, i) => ({{ name: "Image " + i, path: "" + i }}))
+    currentIndex: 11
+    property string chosenPath: ""
+    property string browsedPath: ""
+    onChosen: path => chosenPath = path
+    onBrowsed: path => browsedPath = path
+}}
+""".encode(), QUrl())
+            gallery = component.create()
+            self.assertIsNotNone(gallery, "\n".join(error.toString() for error in component.errors()))
+            engine.globalObject().setProperty("gallery", engine.newQObject(gallery))
+            QTest.qWait(220)
+            for step, expected in [(1, 0), (-1, 11)]:
+                with self.subTest(direction=step):
+                    previous = gallery.property("offset")
+                    engine.evaluate(f"gallery.navigate({step})")
+                    self.assertEqual(gallery.property("browsedPath"), str(expected))
+                    travel = 0
+                    for _ in range(8):
+                        QTest.qWait(30)
+                        offset = gallery.property("offset")
+                        distance = abs(offset - previous)
+                        travel += min(distance, 12 - distance)
+                        previous = offset
+                    self.assertEqual(gallery.property("currentIndex"), expected)
+                    self.assertEqual(gallery.property("currentPath"), str(expected))
+                    self.assertAlmostEqual(travel, 1, delta=0.05)
+                    self.assertAlmostEqual(engine.evaluate(
+                        "gallery.currentItem.x + gallery.currentItem.width / 2").toNumber(), 600, delta=1)
+            engine.evaluate("gallery.currentItem.clicked()")
+            self.assertEqual(gallery.property("chosenPath"), "11")
+            for count in [0, 1, 2]:
+                with self.subTest(count=count):
+                    engine.evaluate(f"gallery.images = Array.from({{ length: {count} }}, (_, i) => "
+                                    "({ name: 'Image ' + i, path: '' + i }))")
+                    engine.evaluate("gallery.incrementCurrentIndex()")
+                    QTest.qWait(220)
+                    self.assertEqual(engine.evaluate("gallery.images.length").toInt(), count)
+                    if count < 2:
+                        self.assertEqual(gallery.property("count"), count)
+                    if count:
+                        self.assertTrue(0 <= gallery.property("currentIndex") < gallery.property("count"))
+                        self.assertAlmostEqual(engine.evaluate(
+                            "gallery.currentItem.x + gallery.currentItem.width / 2").toNumber(), 600, delta=1)
+                    if count == 2:
+                        distance = engine.evaluate("""Math.abs(
+                            gallery.itemAtIndex(1 - gallery.currentIndex).x - gallery.currentItem.x)""").toNumber()
+                        self.assertLessEqual(distance, gallery.property("tileWidth") + 9)
+                        engine.evaluate("gallery.currentIndex = gallery.count - 1")
+                        QTest.qWait(220)
+                        self.assertEqual(gallery.property("currentPath"), "1")
+                        engine.evaluate("gallery.currentItem.clicked()")
+                        self.assertEqual(gallery.property("chosenPath"), "1")
+            gallery.deleteLater()
+
+    def test_wallpaper_card(self):
+        with tempfile.TemporaryDirectory() as folder:
+            engine = launcher_engine(folder)
+            component = QQmlComponent(engine)
+            component.setData(f"""
+import QtQuick
+import Yasb.Bar
+import "{(YASB / 'modules/launcher').as_uri()}" as Launcher
+Launcher.WallpaperResult {{
+    width: 300
+    height: 224
+    bar: BarBase {{}}
+    text: "<b>wallpaper.jpg</b>"
+    property bool activated: false
+    onClicked: activated = true
+}}
+""".encode(), QUrl())
+            card = component.create()
+            self.assertIsNotNone(card, "\n".join(error.toString() for error in component.errors()))
+            engine.globalObject().setProperty("card", engine.newQObject(card))
+            self.assertAlmostEqual(card.property("scale"), 0.86)
+            card.setProperty("selected", True)
+            QTest.qWait(160)
+            self.assertAlmostEqual(card.property("scale"), 1)
+            geometry = engine.evaluate("""(() => {
+                const column = card.contentItem.children[0]
+                column.forceLayout()
+                const image = column.children[0]
+                const caption = column.children.find(child => child.text === card.text)
+                card.clicked()
+                return JSON.stringify({
+                    ratio: image.width / image.height,
+                    captionBelow: caption.y >= image.y + image.height,
+                    fits: column.height <= card.availableHeight,
+                    caption: caption.text,
+                    plainText: caption.textFormat === 0
+                })
+            })()""")
+            self.assertFalse(geometry.isError(), geometry.toString())
+            result = json.loads(geometry.toString())
+            self.assertAlmostEqual(result["ratio"], 16 / 9)
+            self.assertTrue(result["captionBelow"], result)
+            self.assertTrue(result["fits"], result)
+            self.assertEqual(result["caption"], "<b>wallpaper.jpg</b>")
+            self.assertTrue(result["plainText"])
+            self.assertTrue(card.property("activated"))
+            card.deleteLater()
+
+    def test_typography(self):
+        # Resolve the real QML font files, not similarly named system fonts.
+        with tempfile.TemporaryDirectory() as folder:
+            engine = settings_engine(folder)
+            probe = QQmlComponent(engine)
+            probe.setData(b"""
+import QtQuick
+import "settings"
+import "modules/launcher/Actions.js" as Actions
+Item {
+    property bool loaded: [Typography.google, Typography.rubik, Typography.caskaydia, Typography.material]
+        .every(loader => loader.status === FontLoader.Ready)
+    property bool actionsReady: Actions.matching("").every(action => Symbols[action.symbol]?.length === 1)
+    UiText { objectName: "body"; text: "YACS" }
+    UiText { objectName: "clock"; text: "12:34"; font.family: Typography.clock }
+    UiText { objectName: "mono"; text: "100%"; font.family: Typography.mono }
+    MaterialIcon { objectName: "icon"; text: Symbols.wifi; font.pixelSize: 24 }
+}
+""", QUrl.fromLocalFile(str(YASB / "TypographyProbe.qml")))
+            self.assertTrue(probe.isReady(), probe.errorString())
+            obj = probe.create()
+            self.assertIsNotNone(obj, probe.errorString())
+            self.assertTrue(obj.property("loaded"))
+            self.assertTrue(obj.property("actionsReady"))
+            fonts = {item.objectName(): QRawFont.fromFont(item.property("font"))
+                     for item in obj.children() if item.objectName()}
+            self.assertEqual(fonts["body"].familyName(), "Google Sans Flex")
+            self.assertEqual(fonts["clock"].familyName(), "Rubik")
+            self.assertIn(fonts["mono"].familyName(), ("CaskaydiaCove Nerd Font", "CaskaydiaCove NF"))
+            self.assertEqual(fonts["icon"].familyName(), "Material Symbols Rounded")
+            catalog = (YASB / "settings/Symbols.qml").read_text(encoding="utf-8")
+            glyphs = re.findall(r'property string (\w+): "\\u([0-9a-f]{4})"', catalog)
+            self.assertTrue(glyphs)
+            for name, code in glyphs:
+                self.assertTrue(fonts["icon"].supportsCharacter(int(code, 16)), name)
+
+    def test_frame(self):
+        self.assertTrue((YASB / "themes" / (FRAME["theme"] + ".qml")).is_file())
+        bars = FRAME["bars"].values()
+        self.assertCountEqual([b["edge"] for b in bars], ["left", "top", "right", "bottom"])
+        for bar in bars:
+            self.assertTrue((YASB / "layouts" / (bar["layout"] + ".qml")).is_file())
+            for slot in bar["widgets"].values():
+                for name in slot:
+                    entry = YASB / "widgets" / name / (name + ".qml")
+                    self.assertTrue(entry.is_file(), entry)
+
+    def test_theme_reload_with_cached_palette(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            engine = settings_engine(folder)
+            engine.addImportPath(str(YASB_INSTALL_DIR / "core/qml"))
+            shutil.copytree(YASB / "settings", root / "settings")
+            shutil.copytree(YASB / "themes", root / "themes")
+            palette = root / "settings/Caelestia.qml"
+            current = palette.read_text(encoding="utf-8")
+            cached = re.sub(r"^    readonly property color frame:.*\n", """
+    readonly property color primarySeed: "#1b60c4"
+    function tone(seed: color, saturation: real, lightness: real): color {
+        return Qt.hsla(seed.hslHue, Math.sqrt(seed.hslSaturation) * saturation, lightness, 1)
+    }
+""", current, flags=re.MULTILINE)
+            cached = cached.replace("primaryContainer: activePalette.selection",
+                                    "primaryContainer: tone(primarySeed, 0.44, 0.26)")
+            palette.write_text(cached, encoding="utf-8")
+
+            loader = QQmlComponent(engine)
+            loader.setData(b"""
+import QtQml
+import "settings"
+QtObject {
+    readonly property bool hasFrame: Caelestia.frame !== undefined
+    function usePalette(palettes: var) { Desktop.wallpaperPalette = palettes }
+}
+""", QUrl.fromLocalFile(str(root / "CachedPalette.qml")))
+            instance = loader.create()
+            self.assertIsNotNone(instance, loader.errorString())
+            self.assertFalse(instance.property("hasFrame"))
+            engine.globalObject().setProperty("legacy", engine.newQObject(instance))
+            engine.evaluate(f"legacy.usePalette({json.dumps(WALLPAPER_PALETTES)})")
+            palette.write_text(current, encoding="utf-8")
+
+            url = QUrl.fromLocalFile(str(root / "themes" / (FRAME["theme"] + ".qml")))
+            url.setQuery("revision=1")
+            component = QQmlComponent(engine, url)
+            theme = component.create()
+            self.assertIsNotNone(theme, component.errorString())
+            engine.globalObject().setProperty("theme", engine.newQObject(theme))
+            result = engine.evaluate("[theme.bar.background, theme.colors.background, theme.colors.card].map(String).join(',')")
+            self.assertEqual(result.toString(), "#15325b,#112849,#22334c")
+
+    def test_hotkeys(self):
+        settings = (YASB / "settings/Desktop.qml").read_text(encoding="utf-8")
+        yasb_keys = dict(re.findall(r'property string (\w+Key): "([^"]+)"', settings))
+        self.assertTrue(yasb_keys)
+        self.assertEqual(len(yasb_keys), len(set(yasb_keys.values())), "Duplicate YASB shortcut")
+
+        glazewm_keys = [key for row in GLAZE["keybindings"] for key in row["bindings"]]
+        self.assertEqual(len(glazewm_keys), len(set(glazewm_keys)), "Duplicate GlazeWM shortcut")
+
+        self.assertFalse(set(yasb_keys.values()).intersection(glazewm_keys), "Duplicate global shortcut")
+
+        catalog = (YASB / "modules/shortcuts/ShortcutCatalog.js").read_text(encoding="utf-8")
+        entries = json.loads(catalog.split("var entries = ", 1)[1].strip().removesuffix(";"))
+        self.assertEqual(set(yasb_keys.values()), {
+            key for entry in entries if entry["source"] == "YASB" and entry["mode"] == "global"
+            for key in entry["keys"]
+        }, "YASB shortcut reference is out of date")
+        expected = [
+            (row["bindings"], row["commands"], "resize")
+            for mode in GLAZE["binding_modes"] if mode["name"] == "resize"
+            for row in mode["keybindings"]
+        ] + [(row["bindings"], row["commands"], "global") for row in GLAZE["keybindings"]]
+        actual = [(entry["keys"], entry["commands"], entry["mode"])
+                  for entry in entries if entry["source"] == "GlazeWM"]
+        self.assertEqual(expected, actual, "GlazeWM shortcut reference is out of date")
+        self.assertTrue(all(entry["description"] for entry in entries))
+
+    def test_palette(self):
+        palette = YASB / "settings/Caelestia.qml"
+        effects = GLAZE["window_effects"]
+        with tempfile.TemporaryDirectory() as folder:
+            engine = settings_engine(folder)
+            shutil.copytree(YASB / "settings", Path(folder) / "settings")
+            component = QQmlComponent(engine)
+            component.setData(b"""
+import QtQuick
+import "settings"
+QtObject {
+    readonly property string focusedBorder: Caelestia.rose.toString()
+    readonly property string unfocusedBorder: Caelestia.divider.toString()
+}
+""", QUrl.fromLocalFile(str(Path(folder) / "PaletteTest.qml")))
+            probe = component.create()
+            self.assertIsNotNone(probe, component.errorString())
+            self.assertEqual(probe.property("focusedBorder"), effects["focused_window"]["border"]["color"])
+            self.assertEqual(probe.property("unfocusedBorder"), effects["other_windows"]["border"]["color"])
+        for path in YASB.rglob("*.qml"):
+            if path != palette:
+                self.assertNotRegex(path.read_text(encoding="utf-8"), r'"#[0-9a-fA-F]{3,8}"', str(path))
+
+    def test_launcher(self):
+        engine = QJSEngine()
+        script = (YASB / "modules/launcher/Actions.js").read_text(encoding="utf-8")
+        result = engine.evaluate(script + "\nmatching")
+        self.assertTrue(result.isCallable(), result.toString())
+        for term, first in [
+            ("musica", "media"), (" FONDOS ", "wallpapers"), ("weather", "weather"),
+            ("CALCULADORA", "calculator"), ("ventanas", "windows"),
+            ("Music", "media"), ("Random wallpaper", "random"), ("Unit converter", "units"),
+        ]:
+            self.assertEqual(result.call([term]).toVariant()[0]["id"], first)
+        self.assertEqual(result.call(["shutdown"]).toVariant(), [])
+        actions = result.call([""]).toVariant()
+        self.assertEqual({a["page"] for a in actions if "page" in a}, set(range(4)))
+        self.assertEqual(len(actions), len({a["id"] for a in actions}))
+
+    def test_yacs_release_order(self):
+        engine = QJSEngine()
+        script = (YASB / "services/updates/YacsRelease.js").read_text(encoding="utf-8")
+        result = engine.evaluate(script + """
+const recent = [
+    { tag_name: "v0.9.0" },
+    { tag_name: "v1.0.0-beta.10", prerelease: true },
+    { tag_name: "v1.0.0-beta.2", prerelease: true },
+    { tag_name: "v3.0.0", draft: true },
+    { tag_name: "v2.0.0-rc.1", prerelease: true },
+    { tag_name: "v2.00.0" },
+    { tag_name: "v0.10.0" }
+]
+const stable = newestRelease(recent, false)
+const beta = newestRelease(recent, true)
+const releaseOrder = {
+    stable: stable.tag,
+    beta: beta.tag,
+    promotion: compareVersions(parseVersion("1.0.0"), beta.version),
+    invalid: parseVersion("1.0.0" + String.fromCharCode(10)) === null
+}
+releaseOrder
+""")
+        self.assertFalse(result.isError(), result.toString())
+        self.assertEqual(result.toVariant(), {
+            "stable": "v0.10.0",
+            "beta": "v1.0.0-beta.10",
+            "promotion": 1,
+            "invalid": True,
+        })
+
+    def test_yacs_updates_native_response(self):
+        payload = {"releases": [{
+            "tag_name": "v0.2.0",
+            "assets": [
+                {"name": "YACS-v0.2.0.zip", "state": "uploaded"},
+                {"name": "YACS-v0.2.0.zip.sha256", "state": "uploaded"},
+            ],
+        }]}
+
+        class Response(QObject):
+            changed = Signal()
+            data = Property("QVariant", lambda self: payload, notify=changed)
+            output = Property(str, lambda self: json.dumps(payload), notify=changed)
+
+        response = Response()
+        with tempfile.TemporaryDirectory() as folder:
+            engine = settings_engine(folder)
+            engine.rootContext().setContextProperty("releaseResponse", response)
+            module = Path(folder) / "Yasb"
+            with (module / "qmldir").open("a") as file:
+                file.write("Process 1.0 Process.qml\n")
+            (module / "Process.qml").write_text("""import QtQml
+QtObject {
+    property var command
+    property string format
+    property int timeout
+    property bool running: false
+    property var data: releaseResponse.data
+    property string output: releaseResponse.output
+    signal finished(int code)
+    signal failed(string message)
+    function run() { finished(0) }
+}
+""")
+            copy_service(folder, "YacsUpdates")
+            probe = QQmlComponent(engine)
+            probe.setData(b"""
+import QtQml
+import Yasb
+import "services" as Services
+QtObject {
+    property var monitor: Services.YacsUpdates
+    function check(managed) {
+        FileStore.managed = managed
+        FileStore.data = '{"name":"YACS","version":"0.1.0"}'
+        monitor.check()
+    }
+}
+""", QUrl.fromLocalFile(str(Path(folder) / "UpdatesProbe.qml")))
+            self.assertTrue(probe.isReady(), probe.errorString())
+            obj = probe.create()
+            self.assertIsNotNone(obj, probe.errorString())
+            monitor = obj.property("monitor")
+            for packaged in (True, False):
+                with self.subTest(packaged=packaged):
+                    obj.check(packaged)
+                    self.assertEqual(monitor.property("error"), "")
+                    self.assertEqual(monitor.property("latestVersion"), "0.2.0")
+                    self.assertEqual(monitor.property("packageInstall"), packaged)
+                    self.assertTrue(monitor.property("downloadUrl").endswith("/YACS-v0.2.0.zip"))
+                    self.assertTrue(monitor.property("checked").isValid())
+            payload["releases"][0]["assets"].pop()
+            response.changed.emit()
+            obj.check(True)
+            self.assertEqual(monitor.property("downloadUrl"), "")
+
+            for payload, error in [
+                ({"releases": []}, ""),
+                ({"error": "GitHub rate limit reached."}, "GitHub rate limit reached."),
+                ({"releases": {}}, "The Windows release check returned an unreadable response."),
+            ]:
+                with self.subTest(payload=payload):
+                    response.changed.emit()
+                    obj.check(True)
+                    self.assertEqual(monitor.property("error"), error)
+                    self.assertEqual(monitor.property("downloadUrl"), "")
+
+    def test_preferences(self):
+        with tempfile.TemporaryDirectory() as folder:
+            engine = settings_engine(folder)
+            probe = QQmlComponent(engine)
+            probe.setData(b"""
+import QtQml
+import Yasb
+import "settings"
+QtObject {
+    property bool recovered: Desktop.warning.length > 0
+    property bool volume: Desktop.enabled("volume")
+    property bool saves: FileStore.data.includes('"volume": false')
+    function toggle() { Desktop.toggle("volume") }
+    function restore() { Desktop.save({}) }
+}
+""", QUrl.fromLocalFile(str(YASB / "Probe.qml")))
+            self.assertTrue(probe.isReady(), probe.errorString())
+            obj = probe.create()
+            self.assertTrue(obj.property("recovered"))
+            self.assertTrue(obj.property("volume"))
+            obj.toggle()
+            self.assertFalse(obj.property("volume"))
+            self.assertTrue(obj.property("saves"))
+            obj.restore()
+            self.assertTrue(obj.property("volume"))
+            self.assertFalse(obj.property("recovered"))
+
+    def test_qml(self):
+        core = YASB_INSTALL_DIR / "core"
+        self.assertTrue((core / "qmltypes/Yasb/plugins.qmltypes").exists(),
+                        "Install YASB 3 or set YASB_INSTALL_DIR")
+        lint = Path(PySide6.__file__).parent / "qmllint.exe"
+        subprocess.run([lint, "--ignore-settings", "--max-warnings", "0",
+                        "-I", core / "qml", "-I", core / "qmltypes",
+                        *sorted(YASB.rglob("*.qml"))], check=True)
+
+
+if __name__ == "__main__":
+    unittest.main()

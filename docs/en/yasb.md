@@ -44,14 +44,15 @@ are initially listed alphabetically.
 ## Personalization
 
 **Wallpaper & Style** shows the current background. Use **Wallpapers** to
-browse the library or choose a file. Under **Colours**, **Wallpaper** updates the theme
-automatically. The dominant colour sets the frame, and the theme builds a tonal palette in
+browse the library or choose a file. The theme follows the wallpaper automatically.
+The dominant colour sets the frame, and the theme builds a tonal palette in
 OKLCH for the background, cards, selection and accent. Pressed controls use the same hue.
 The second wallpaper colour can shift the chart accent by up to 18°, and grayscale wallpapers
-produce a neutral theme. **Rose**, **Peach** and **Sage** are fixed accent options.
+produce a neutral theme.
 
-**Dark Theme** switches between the dark and light palettes. The page shows both palettes
-with hex values and marks the one in use. Wallpaper colours update after Windows accepts
+**Dark Theme** switches between the dark and light palettes. Expand **Colour palettes**
+below it to see both palettes with hex values and the active palette marked.
+The section starts collapsed. Wallpaper colours update after Windows accepts
 the new background, with a short pause for the desktop to repaint.
 
 Create `yasb/.env` only when needed. If it exists, keep its other entries.

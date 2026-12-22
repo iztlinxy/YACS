@@ -13,7 +13,7 @@ Column {
     required property string screenName
     required property Theme theme
     signal revealRequested(Item item)
-    readonly property bool dialogVisible: wallpaperPicker.visible || accentPopup.visible
+    readonly property bool dialogVisible: wallpaperPicker.visible
         || !!openFontPicker?.popup.visible
     readonly property size dialogBounds: Qt.size(Window.width - 20, Window.height - 20)
     property string currentWallpaper: ""
@@ -43,35 +43,6 @@ Column {
         height: Math.min(348, root.dialogBounds.height)
         currentPath: root.currentWallpaper
         onClosed: if (root.visible) wallpaperButton.forceActiveFocus()
-    }
-
-    Popup {
-        id: accentPopup
-        parent: Overlay.overlay
-        anchors.centerIn: parent
-        width: Math.min(320, root.dialogBounds.width)
-        implicitHeight: accentOptions.implicitHeight + 2 * padding
-        padding: 16
-        modal: true
-        focus: true
-        onClosed: if (root.visible) colorsButton.forceActiveFocus()
-
-        background: Rectangle {
-            radius: 20
-            color: Caelestia.surface
-            border.color: Caelestia.divider
-        }
-        contentItem: Column {
-            id: accentOptions
-            spacing: 12
-            UiText {
-                text: "Theme colours"
-                color: Caelestia.text
-                font.pixelSize: 16
-                font.weight: Font.DemiBold
-            }
-            AccentPicker { width: accentOptions.width }
-        }
     }
 
     spacing: 12
@@ -105,27 +76,14 @@ Column {
         }
     }
 
-    RowLayout {
-        width: Math.min(parent.width, 236)
+    ActionTile {
+        id: wallpaperButton
+        width: Math.min(parent.width, 150)
+        height: 40
         anchors.horizontalCenter: parent.horizontalCenter
-        spacing: 6
-
-        ActionTile {
-            id: wallpaperButton
-            Layout.fillWidth: true
-            Layout.preferredHeight: 40
-            text: "Wallpapers"
-            glyph: Symbols.wallpaper
-            onClicked: wallpaperPicker.open()
-        }
-        ActionTile {
-            id: colorsButton
-            Layout.fillWidth: true
-            Layout.preferredHeight: 40
-            text: "Colours"
-            glyph: Symbols.palette
-            onClicked: accentPopup.open()
-        }
+        text: "Wallpapers"
+        glyph: Symbols.wallpaper
+        onClicked: wallpaperPicker.open()
     }
 
     Rectangle {
@@ -154,6 +112,53 @@ Column {
                 height: 1
                 color: Caelestia.divider
             }
+            Column {
+                id: paletteSection
+                width: parent.width
+                bottomPadding: paletteHeader.checked ? 12 : 0
+
+                SettingsButton {
+                    id: paletteHeader
+                    objectName: "paletteToggle"
+                    width: parent.width
+                    height: 46
+                    text: "Colour palettes"
+                    glyph: Symbols.palette
+                    trailingGlyph: checked ? Symbols.expand_less : Symbols.expand_more
+                    checkable: true
+                    Accessible.expanded: checked
+                    onActiveFocusChanged: if (activeFocus) root.revealRequested(paletteHeader)
+                }
+
+                GridLayout {
+                    width: paletteSection.width - 24
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    visible: paletteHeader.checked
+                    columns: width >= 540 ? 2 : 1
+                    uniformCellWidths: true
+                    columnSpacing: 10
+                    rowSpacing: 10
+
+                    PalettePreview {
+                        objectName: "lightPalette"
+                        title: "Light palette"
+                        colors: Caelestia.lightPalette
+                        active: !Caelestia.darkTheme
+                    }
+                    PalettePreview {
+                        objectName: "darkPalette"
+                        title: "Dark palette"
+                        colors: Caelestia.darkPalette
+                        active: Caelestia.darkTheme
+                    }
+                }
+            }
+            Rectangle {
+                x: 10
+                width: parent.width - 20
+                height: 1
+                color: Caelestia.divider
+            }
             SettingRow {
                 id: wallpaperRow
                 width: parent.width
@@ -163,27 +168,6 @@ Column {
                 onClicked: Desktop.toggle("wallpaperPreview")
                 onActiveFocusChanged: if (activeFocus) root.revealRequested(wallpaperRow)
             }
-        }
-    }
-
-    GridLayout {
-        width: parent.width
-        columns: width >= 540 ? 2 : 1
-        uniformCellWidths: true
-        columnSpacing: 10
-        rowSpacing: 10
-
-        PalettePreview {
-            objectName: "lightPalette"
-            title: "Light palette"
-            colors: Caelestia.lightPalette
-            active: !Caelestia.darkTheme
-        }
-        PalettePreview {
-            objectName: "darkPalette"
-            title: "Dark palette"
-            colors: Caelestia.darkPalette
-            active: Caelestia.darkTheme
         }
     }
 

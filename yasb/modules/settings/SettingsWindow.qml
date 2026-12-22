@@ -18,7 +18,7 @@ Window {
     required property AudioInput input
 
     readonly property var sections: [
-        { page: appearancePage, title: "Wallpaper & Style", glyph: Symbols.palette, description: "Wallpapers, fonts, colours" },
+        { page: appearancePage, title: "Wallpaper & Style", glyph: Symbols.palette, description: "Wallpapers, fonts, theme" },
         { page: networkPage, title: "Network", glyph: Symbols.wifi, description: "Wi-Fi and Ethernet" },
         { page: devicesPage, title: "Connected devices", glyph: Symbols.devices, description: "Bluetooth, pairing" },
         { page: audioPage, title: "Audio", glyph: Symbols.volume_up, description: "App volumes, sound devices" },

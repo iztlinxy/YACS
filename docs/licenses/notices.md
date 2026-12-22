@@ -10,7 +10,7 @@ Two files carry separate [GNU GPL version 3](GPL-3.0.txt) notices. Both ship
 in editable source form with the desktop.
 
 - [glazewm/config.yaml](../../glazewm/config.yaml) adapts the [GlazeWM sample](https://github.com/glzr-io/glazewm/blob/v3.10.1/resources/assets/sample-config.yaml) by the [GlazeWM project](https://github.com/glzr-io/glazewm/blob/v3.10.1/LICENSE.md). YACS changed startup, window rules, borders and shortcuts.
-- [Read-WallpaperPalette.cs](../../yasb/services/wallpapers/Read-WallpaperPalette.cs) and [Caelestia.qml](../../yasb/settings/Caelestia.qml) adapt the M3Palette colors from [Caelestia Shell](https://github.com/caelestia-dots/shell/blob/main/services/Colours.qml). YACS added desktop accent preferences. See the [upstream license](https://github.com/caelestia-dots/shell/blob/main/LICENSE).
+- [Read-WallpaperPalette.cs](../../yasb/services/wallpapers/Read-WallpaperPalette.cs) and [Caelestia.qml](../../yasb/settings/Caelestia.qml) adapt the M3Palette colors from [Caelestia Shell](https://github.com/caelestia-dots/shell/blob/main/services/Colours.qml). YACS derives the desktop palette from the wallpaper. See the [upstream license](https://github.com/caelestia-dots/shell/blob/main/LICENSE).
 
 [YASB](https://github.com/amnweb/yasb/blob/main/LICENSE) and [GlazeWM](https://github.com/glzr-io/glazewm/blob/main/LICENSE.md)
 are installed separately under their own licenses. Download them from their publishers.

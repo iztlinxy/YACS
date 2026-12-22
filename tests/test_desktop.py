@@ -172,12 +172,11 @@ Item {
     readonly property color frame: theme.item.bar.background
     readonly property color primary: theme.item.colors.accent
     readonly property color secondary: Caelestia.secondary
-    readonly property color wallpaperPrimary: Caelestia.wallpaperPrimary
     readonly property color surface: theme.item.colors.background
     readonly property color selection: theme.item.colors.selected
     readonly property color card: theme.item.colors.card
     readonly property color pressed: theme.item.colors.pressed
-    function selectAccent(accent) { Desktop.save(Object.assign({}, Desktop.overrides, { accent })) }
+    function setLegacyAccent(accent) { Desktop.save(Object.assign({}, Desktop.overrides, { accent })) }
     Settings.WallpaperPage { width: parent.width; screenName: "Screen"; theme: parent.theme }
 }
 """, QUrl.fromLocalFile(str(Path(folder) / "PaletteProbe.qml")))
@@ -185,7 +184,7 @@ Item {
             self.assertIsNotNone(probe, "\n".join(error.toString() for error in component.errors()))
             engine.globalObject().setProperty("probe", engine.newQObject(probe))
             engine.globalObject().setProperty("wallpaperPalettes", engine.evaluate(f"({json.dumps(WALLPAPER_PALETTES)})"))
-            for name in ("darkTheme", "darkPalette", "lightPalette"):
+            for name in ("darkTheme", "darkPalette", "lightPalette", "paletteToggle"):
                 item = probe.findChild(QObject, name)
                 self.assertIsNotNone(item, name)
                 engine.globalObject().setProperty(name, engine.newQObject(item))
@@ -219,27 +218,29 @@ Item {
                 result.tonalRoles = [probe.frame, probe.surface, probe.card, probe.selection, probe.pressed, probe.primary]
                     .map(String).join(",")
                 result.secondaryStaysWithinFamily = probe.secondary.b > probe.secondary.r
+                result.palettesCollapsed = !paletteToggle.checked && !darkPalette.visible && !lightPalette.visible
+                paletteToggle.toggle()
                 result.bothPalettes = darkPalette.visible && lightPalette.visible && darkPalette.active
                     && !lightPalette.active && darkPalette.colors.accent.toString() === probe.primary.toString()
+                paletteToggle.toggle()
+                result.palettesHiddenAgain = !darkPalette.visible && !lightPalette.visible
                 darkTheme.clicked()
                 result.lightTheme = !probe.savedDarkTheme && !darkTheme.selected && lightPalette.active
                     && !darkPalette.active && probe.frame.toString() === probe.lightPalette.frame.toString()
                     && probe.primary.toString() === probe.lightPalette.accent.toString()
                     && probe.surface.hslLightness > 0.9 && probe.lightPalette.text.hslLightness < 0.2
                     && !catalog.paletteReader.running
-                result.lightPresets = ["rose", "sage", "peach"].map(accent => {
-                    probe.selectAccent(accent)
-                    return [probe.frame, probe.card, probe.primary].map(String).join(",")
+                result.lightIgnoresLegacyAccents = ["rose", "sage", "peach"].every(accent => {
+                    probe.setLegacyAccent(accent)
+                    return lightPalette.active && probe.primary.toString() === wallpaperPalettes.light.accent
+                        && probe.frame.toString() === wallpaperPalettes.light.frame
                 })
-                result.lightManual = lightPalette.active
-                    && probe.wallpaperPrimary.toString() === wallpaperPalettes.light.accent
                 darkTheme.clicked()
-                probe.selectAccent("peach")
-                result.manual = probe.primary.toString() === "#f0bc95" && probe.frame.toString() === "#191114"
-                    && probe.surface.toString() === Qt.darker(probe.frame, 1.25).toString()
-                    && probe.card.toString() === Qt.darker(probe.selection, 1.2).toString()
-                probe.selectAccent("wallpaper")
-                result.returnsToWallpaper = probe.primary.b > probe.primary.r
+                result.darkIgnoresLegacyAccents = ["rose", "sage", "peach"].every(accent => {
+                    probe.setLegacyAccent(accent)
+                    return darkPalette.active && probe.primary.toString() === wallpaperPalettes.dark.accent
+                        && probe.frame.toString() === wallpaperPalettes.dark.frame
+                })
                 catalog.requestPalette(path)
                 catalog.readPalette()
                 catalog.paletteReader.output = JSON.stringify({ dark: wallpaperPalettes.dark })
@@ -283,9 +284,9 @@ Item {
                 "emitted": "C:/Wall papers/a $name & b.png",
                 "nativeFailure": True, "latestApplied": True,
                 "startupReadsCurrent": True, "staleDiscarded": True, "extractsSelectedPath": True,
-                "waitsForWallpaper": True, "bothPalettes": True, "lightTheme": True, "lightManual": True,
-                "lightPresets": ["#f9d4dd,#f6e6ea,#7f2749", "#cce7d7,#e1eee7,#26573f", "#f9d7c8,#f6e7e0,#79350e"],
-                "manual": True, "returnsToWallpaper": True, "frameAdapts": True,
+                "waitsForWallpaper": True, "palettesCollapsed": True, "bothPalettes": True,
+                "palettesHiddenAgain": True, "lightTheme": True,
+                "lightIgnoresLegacyAccents": True, "darkIgnoresLegacyAccents": True, "frameAdapts": True,
                 "tonalRoles": "#15325b,#172437,#2f435f,#374f71,#344968,#a0c6ff",
                 "secondaryStaysWithinFamily": True,
                 "incompletePalette": True, "lightFallback": True,

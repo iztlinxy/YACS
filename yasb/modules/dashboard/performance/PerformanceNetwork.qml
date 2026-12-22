@@ -8,8 +8,7 @@ Rectangle {
     id: root
     radius: 25
     color: Caelestia.card
-    readonly property color upload: Caelestia.adaptive ? Caelestia.secondary
-        : Caelestia.accent === "peach" ? Caelestia.rose : Caelestia.tertiary
+    readonly property color upload: Caelestia.adaptive ? Caelestia.secondary : Caelestia.tertiary
     property var samples: []
     readonly property var stats: monitor.data
     readonly property bool online: !monitor.loading && !monitor.error && stats.connected

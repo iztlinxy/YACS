@@ -22,7 +22,7 @@ Item {
     readonly property string query: field.text.trim()
     readonly property bool commandMode: !wallpaperMode && query.startsWith(">")
     readonly property bool homeMode: !wallpaperMode && query === ""
-    readonly property var homeApps: Apps.ordered(installedApps.apps, Desktop.pinnedApps)
+    readonly property var homeApps: Apps.ordered(installedApps.apps, Desktop.activePinnedApps)
     readonly property var commands: commandMode ? Actions.matching(query.slice(1)) : []
     readonly property var images: wallpaperChoices.items.filter(item =>
         item.name.toLowerCase().includes(query.toLowerCase()))

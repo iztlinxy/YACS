@@ -722,7 +722,7 @@ Item {{
             engine.globalObject().setProperty("page", engine.newQObject(page))
             expected = {
                 "dashboard": ["dashboardHover", "visualizer"],
-                "launcher": ["launcherSearchTop", "launcherIcons", "launcherDescriptions"],
+                "launcher": ["launcherSearchTop", "launcherIcons", "launcherDescriptions", "launcherPinning"],
                 "sidebar": ["clock24", "notifications", "keyboard", "volume", "microphone",
                             "network", "bluetooth", "battery", "powerPlans"],
                 "desktop": ["desktopClock", "desktopVisualizer"],
@@ -771,10 +771,11 @@ import "{(YASB / 'modules/launcher/Apps.js').as_uri()}" as Apps
 QtObject {{
     property var apps: [{{ id: "alpha", name: "Alpha" }}, {{ id: "beta", name: "Beta" }},
         {{ id: "other", name: "Alpha" }}, {{ id: "gamma", name: "Gamma" }}]
-    property string ordered: JSON.stringify(Apps.ordered(apps, Desktop.pinnedApps))
+    property string ordered: JSON.stringify(Apps.ordered(apps, Desktop.activePinnedApps))
     property string saved: FileStore.data
     property bool volume: Desktop.enabled("volume")
     function toggle(id) {{ Desktop.togglePinnedApp(id) }}
+    function togglePinning() {{ Desktop.toggle("launcherPinning") }}
     function match(title, path) {{ return Apps.idForResult(apps, title, path) }}
 }}
 """.encode(), QUrl())
@@ -799,6 +800,18 @@ QtObject {{
                     self.assertEqual(obj.property("saved"), saved)
                 self.assertEqual([app["group"] for app in json.loads(obj.property("ordered"))],
                                  ["Pinned", "All apps", "All apps", "All apps"])
+                previous_pins = json.loads(obj.property("saved"))["launcherPinnedApps"]
+                obj.togglePinning()
+                self.assertEqual([app["name"] for app in json.loads(obj.property("ordered"))],
+                                 ["Alpha", "Alpha", "Beta", "Gamma"])
+                self.assertTrue(all(app["group"] == "All apps" for app in json.loads(obj.property("ordered"))))
+                disabled = obj.property("saved")
+                self.assertFalse(json.loads(disabled)["launcherPinning"])
+                obj.toggle("alpha")
+                self.assertEqual(obj.property("saved"), disabled)
+                obj.togglePinning()
+                self.assertEqual(json.loads(obj.property("saved"))["launcherPinnedApps"], previous_pins)
+                self.assertEqual(json.loads(obj.property("ordered"))[0]["group"], "Pinned")
                 obj.deleteLater()
 
     def test_app_pin_button(self):
@@ -836,6 +849,7 @@ Window {{
         return button.mapToItem(contentItem, button.width / 2, button.height / 2)
     }}
     function showNonApp() {{ row.appId = "" }}
+    function togglePinning() {{ Desktop.toggle("launcherPinning") }}
     function clear() {{ Desktop.save({{}}) }}
 }}
 """.encode(), QUrl())
@@ -870,6 +884,17 @@ Window {{
             self.assertTrue(window.property("pinned"))
             QTest.keyClick(window, Qt.Key_Space)
             self.assertFalse(window.property("pinned"))
+            self.assertEqual(window.property("launches"), 0)
+            QTest.keyClick(window, Qt.Key_Space)
+            self.assertTrue(window.property("pinned"))
+            saved_pins = window.property("pins")
+            window.togglePinning()
+            self.assertFalse(window.property("pinned"))
+            self.assertFalse(button.property("visible"))
+            self.assertEqual(window.property("pins"), saved_pins)
+            window.togglePinning()
+            self.assertTrue(window.property("pinned"))
+            self.assertTrue(button.property("visible"))
             self.assertEqual(window.property("launches"), 0)
             QTest.mouseClick(window, Qt.LeftButton, Qt.NoModifier, QPoint(50, 25))
             self.assertEqual(window.property("launches"), 1)

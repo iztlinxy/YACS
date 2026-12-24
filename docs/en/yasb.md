@@ -85,10 +85,12 @@ with published YACS releases and applies file updates to copies installed from t
 **Panels** has expandable sections for the dashboard, launcher, sidebar, desktop
 and level indicators. In **Launcher**, enable **Search bar at the top** to move
 the search field above the results, or disable it to keep it at the bottom.
-You can also hide result icons and descriptions. The other sections control
-dashboard hover, the media visualiser, sidebar widgets, the desktop clock and
-visualiser, and volume, brightness and microphone feedback. Changes apply
-immediately and persist across restarts.
+You can also hide result icons and descriptions. **Pinned apps** enables or
+disables pinning in the launcher. Turning it off hides the pin
+buttons and lists all apps alphabetically; turning it back on restores your
+saved pins. The other sections control dashboard hover, the media visualiser,
+sidebar widgets, the desktop clock and visualiser, and volume, brightness and
+microphone feedback. Changes apply immediately and persist across restarts.
 
 **Plugins**, **Apps**, **Services**, **Language & region** and **About** are
 under development. User preferences

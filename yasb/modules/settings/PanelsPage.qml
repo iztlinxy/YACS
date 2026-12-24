@@ -12,7 +12,7 @@ Column {
         { key: "dashboard", title: "Dashboard", glyph: Symbols.dashboard,
             description: "Top panel and media", options: ["dashboardHover", "visualizer"] },
         { key: "launcher", title: "Launcher", glyph: Symbols.apps,
-            description: "Search bar and results", options: ["launcherSearchTop", "launcherIcons", "launcherDescriptions"] },
+            description: "Search bar, results and pinned apps", options: ["launcherSearchTop", "launcherIcons", "launcherDescriptions", "launcherPinning"] },
         { key: "sidebar", title: "Sidebar", glyph: Symbols.desktop_windows,
             description: "Clock and status widgets", options: Desktop.options.filter(option => option.group === "bar").map(option => option.key) },
         { key: "desktop", title: "Desktop", glyph: Symbols.desktop_windows,

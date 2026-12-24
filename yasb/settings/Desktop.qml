@@ -13,6 +13,7 @@ QtObject {
         { key: "launcherSearchTop", group: "launcher", label: "Search bar at the top", initial: false },
         { key: "launcherIcons", group: "launcher", label: "Show result icons", initial: true },
         { key: "launcherDescriptions", group: "launcher", label: "Show result descriptions", initial: true },
+        { key: "launcherPinning", group: "launcher", label: "Pinned apps", initial: true },
         { key: "clock24", group: "bar", label: "24-hour clock", initial: false },
         { key: "dashboardHover", group: "panels", label: "Open the top panel on hover", initial: true },
         { key: "notifications", group: "bar", label: "Notifications", initial: true },
@@ -43,6 +44,7 @@ QtObject {
     property var overrides: ({})
     readonly property var pinnedApps: Array.isArray(overrides.launcherPinnedApps)
         ? Array.from(new Set(overrides.launcherPinnedApps.filter(id => typeof id === "string" && id.trim()))) : []
+    readonly property var activePinnedApps: enabled("launcherPinning") ? pinnedApps : []
     property var wallpaperPalette: null
     property string warning: ""
     signal openControls(string screenName)
@@ -69,7 +71,7 @@ QtObject {
     }
 
     function togglePinnedApp(id: string) {
-        if (!id.trim()) return
+        if (!enabled("launcherPinning") || !id.trim()) return
         const next = Object.assign({}, overrides)
         next.launcherPinnedApps = pinnedApps.includes(id)
             ? pinnedApps.filter(appId => appId !== id) : [...pinnedApps, id]

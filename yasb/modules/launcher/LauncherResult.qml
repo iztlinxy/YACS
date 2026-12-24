@@ -14,16 +14,17 @@ Button {
     property bool selected: false
     property bool thumbnail: false
     property string appId: ""
-    readonly property bool pinned: appId !== "" && Desktop.pinnedApps.includes(appId)
+    readonly property bool pinned: appId !== "" && Desktop.activePinnedApps.includes(appId)
+    readonly property bool showPin: appId !== "" && Desktop.enabled("launcherPinning")
     readonly property bool showIcon: thumbnail || Desktop.enabled("launcherIcons")
     signal pinToggleRequested()
     width: ListView.view ? ListView.view.width : implicitWidth
     height: thumbnail ? 88 : 56
     padding: 10
-    rightPadding: appId !== "" ? 4 : 10
+    rightPadding: showPin ? 4 : 10
     hoverEnabled: true
     Accessible.name: title + ". " + description + (pinned ? ". Pinned" : "")
-    Accessible.description: appId ? "Use the pin button on the right to pin or unpin this app" : ""
+    Accessible.description: showPin ? "Use the pin button on the right to pin or unpin this app" : ""
     MouseArea {
         anchors.fill: parent
         z: 1
@@ -91,7 +92,7 @@ Button {
             objectName: "pinApp"
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            visible: root.appId !== ""
+            visible: root.showPin
             width: 40
             height: 40
             focusPolicy: Qt.StrongFocus

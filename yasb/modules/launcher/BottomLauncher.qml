@@ -151,11 +151,6 @@ Item {
         else if (homeMode) { installedApps.launch(homeApps[index].id); panel.close() }
         else search.execute(index)
     }
-    function openAppMenu(appId: string, item: LauncherResult, x: real, y: real) {
-        if (!appId || Desktop.pinnedApps.includes(appId)) return
-        appMenu.appId = appId
-        appMenu.popup(item, x, y)
-    }
     function togglePin(appId: string) {
         const selectedId = homeApps[installedResults.currentIndex]?.id
         Desktop.togglePinnedApp(appId)
@@ -185,7 +180,6 @@ Item {
         anchor: root
         backdropItem: frame
         onVisibleChanged: if (!visible) {
-            appMenu.close()
             search.deactivate()
             root.positionOnOpen = false
         }
@@ -247,7 +241,6 @@ Item {
                             boundsBehavior: Flickable.StopAtBounds
                             ScrollBar.vertical: ScrollBar {}
                             delegate: LauncherResult {
-                                id: searchResult
                                 required property int index
                                 required property var model
                                 bar: root.bar
@@ -262,8 +255,7 @@ Item {
                                 height: model.separator ? 28 : 56
                                 appId: !model.separator && !/^[=@~]/.test(root.query)
                                     ? Apps.idForResult(installedApps.apps, model.title, model.path) : ""
-                                onContextMenuRequested: (x, y) => root.openAppMenu(appId, searchResult, x, y)
-                                onUnpinRequested: root.togglePin(appId)
+                                onPinToggleRequested: root.togglePin(appId)
                                 onClicked: search.execute(index)
                             }
                             Connections {
@@ -343,7 +335,6 @@ Item {
                                 }
                             }
                             delegate: LauncherResult {
-                                id: installedResult
                                 required property var modelData
                                 bar: root.bar
                                 title: modelData.name
@@ -351,8 +342,7 @@ Item {
                                 imageSource: (modelData.icon || "").replace(/\/\d+$/, "/" + installedApps.iconRevision)
                                 selected: ListView.isCurrentItem
                                 appId: modelData.id
-                                onContextMenuRequested: (x, y) => root.openAppMenu(appId, installedResult, x, y)
-                                onUnpinRequested: root.togglePin(appId)
+                                onPinToggleRequested: root.togglePin(appId)
                                 onClicked: { installedApps.launch(modelData.id); panel.close() }
                             }
                         }
@@ -437,11 +427,6 @@ Item {
                             onClicked: panel.close()
                         }
                     }
-                }
-                AppPinMenu {
-                    id: appMenu
-                    onToggleRequested: appId => root.togglePin(appId)
-                    onClosed: if (panel.visible) field.forceActiveFocus()
                 }
             }
         }

@@ -27,14 +27,12 @@ reserve 48 px and 8 px. The top and bottom edges each reserve 20 px for the
 ## Launcher
 
 Type to filter, use the arrow keys and press Enter to select a result. Applications
-are initially listed alphabetically. Right-click an app and choose **Pin**
-to keep it in the **Pinned** section above **All apps**. Pinned apps have an
-icon-only unpin button on the right of their row; click it to remove the pin.
-Pinned apps do not open a context menu.
-Pins are saved across restarts. The menu also works on app search results; with an app focused,
-press **Menu** or **Shift + F10** to open it from the keyboard.
-The compact menu contains only a pin icon and **Pin**.
-The unpin button also works with keyboard focus and does not launch the app.
+are initially listed alphabetically. Use the icon-only pin button at the right
+edge of an app's row to keep it in the **Pinned** section above **All apps**.
+Click the same button again to unpin it. Pins are saved across restarts.
+The button also works on app search results and supports keyboard focus.
+Pinning or unpinning does not launch the app. Left-click the row or press Enter
+to launch; right-click does not launch apps or open a floating menu.
 
 | Input | Result |
 | --- | --- |

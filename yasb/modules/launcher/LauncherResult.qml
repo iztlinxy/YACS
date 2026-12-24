@@ -15,27 +15,19 @@ Button {
     property bool thumbnail: false
     property string appId: ""
     readonly property bool pinned: appId !== "" && Desktop.pinnedApps.includes(appId)
-    readonly property bool canPin: appId !== "" && !pinned
     readonly property bool showIcon: thumbnail || Desktop.enabled("launcherIcons")
-    signal contextMenuRequested(real x, real y)
-    signal unpinRequested()
+    signal pinToggleRequested()
     width: ListView.view ? ListView.view.width : implicitWidth
     height: thumbnail ? 88 : 56
     padding: 10
+    rightPadding: appId !== "" ? 4 : 10
     hoverEnabled: true
     Accessible.name: title + ". " + description + (pinned ? ". Pinned" : "")
-    Accessible.description: canPin ? "Right-click to pin" : ""
-    TapHandler {
-        enabled: root.canPin
+    Accessible.description: appId ? "Use the pin button on the right to pin or unpin this app" : ""
+    MouseArea {
+        anchors.fill: parent
+        z: 1
         acceptedButtons: Qt.RightButton
-        onTapped: eventPoint => root.contextMenuRequested(eventPoint.position.x, eventPoint.position.y)
-    }
-    Keys.onPressed: event => {
-        if (root.canPin && (event.key === Qt.Key_Menu
-            || (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier)))) {
-            root.contextMenuRequested(width / 2, height / 2)
-            event.accepted = true
-        }
     }
     background: Rectangle {
         radius: root.pinned ? 16 : 18
@@ -96,20 +88,20 @@ Button {
         }
         ToolButton {
             id: pin
-            objectName: "unpinApp"
+            objectName: "pinApp"
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            visible: root.pinned
-            width: 34
-            height: 34
+            visible: root.appId !== ""
+            width: 40
+            height: 40
             focusPolicy: Qt.StrongFocus
             hoverEnabled: true
-            Accessible.name: "Unpin " + root.title
-            Accessible.description: "Remove from pinned apps"
+            Accessible.name: (root.pinned ? "Unpin " : "Pin ") + root.title
+            Accessible.description: root.pinned ? "Remove from pinned apps" : "Keep this app at the top"
             ToolTip.visible: hovered
-            ToolTip.text: "Unpin from launcher"
+            ToolTip.text: root.pinned ? "Unpin from launcher" : "Pin to launcher"
             ToolTip.delay: 500
-            onClicked: root.unpinRequested()
+            onClicked: root.pinToggleRequested()
 
             background: Rectangle {
                 radius: 10
@@ -127,6 +119,7 @@ Button {
                 }
                 Rectangle {
                     anchors.centerIn: parent
+                    visible: root.pinned
                     width: 20
                     height: 1.5
                     radius: height / 2

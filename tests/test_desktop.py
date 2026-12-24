@@ -801,7 +801,7 @@ QtObject {{
                                  ["Pinned", "All apps", "All apps", "All apps"])
                 obj.deleteLater()
 
-    def test_app_pin_menu(self):
+    def test_app_pin_button(self):
         with tempfile.TemporaryDirectory() as folder:
             engine = launcher_engine(folder)
             component = QQmlComponent(engine)
@@ -814,10 +814,6 @@ Window {{
     width: 360; height: 200; visible: true
     property int launches: 0
     property bool pinned: row.pinned
-    property bool menuVisible: menu.visible
-    property string menuText: menu.itemAt(0).text
-    property bool menuActionEnabled: menu.itemAt(0).enabled
-    property string menuAppId: menu.appId
     property string pins: JSON.stringify(Desktop.pinnedApps)
     BarBase {{
         id: bar
@@ -831,21 +827,15 @@ Window {{
         title: "Example"
         description: "Open app"
         onClicked: launches++
-        onUnpinRequested: Desktop.togglePinnedApp(appId)
-        onContextMenuRequested: (x, y) => {{
-            menu.appId = appId
-            menu.popup(row, x, y)
-        }}
+        onPinToggleRequested: Desktop.togglePinnedApp(appId)
     }}
-    Launcher.AppPinMenu {{
-        id: menu
-        onToggleRequested: appId => Desktop.togglePinnedApp(appId)
-    }}
-    function focusApp() {{ row.forceActiveFocus() }}
-    function unpinPosition() {{
-        const button = row.contentItem.children.find(item => item.objectName === "unpinApp")
+    function pinButton() {{ return row.contentItem.children.find(item => item.objectName === "pinApp") }}
+    function focusPin() {{ pinButton().forceActiveFocus() }}
+    function pinPosition() {{
+        const button = pinButton()
         return button.mapToItem(contentItem, button.width / 2, button.height / 2)
     }}
+    function showNonApp() {{ row.appId = "" }}
     function clear() {{ Desktop.save({{}}) }}
 }}
 """.encode(), QUrl())
@@ -855,38 +845,37 @@ Window {{
             QTest.qWait(30)
             QTest.mouseClick(window, Qt.RightButton, Qt.NoModifier, QPoint(50, 25))
             QTest.qWait(30)
-            self.assertTrue(window.property("menuVisible"))
             self.assertEqual(window.property("launches"), 0)
-            self.assertEqual(window.property("menuText"), "Pin")
-            self.assertTrue(window.property("menuActionEnabled"))
-            self.assertEqual(window.property("menuAppId"), "example")
-            QTest.keyClick(window, Qt.Key_Down)
-            QTest.keyClick(window, Qt.Key_Return)
+            self.assertFalse(window.property("pinned"))
+            button = window.findChild(QObject, "pinApp")
+            self.assertTrue(button.property("visible"))
+            self.assertEqual(button.property("text"), "")
+            QTest.mouseClick(window, Qt.RightButton, Qt.NoModifier, window.pinPosition().toPoint())
+            self.assertFalse(window.property("pinned"))
+            self.assertEqual(window.property("launches"), 0)
+            QTest.mouseClick(window, Qt.LeftButton, Qt.NoModifier, window.pinPosition().toPoint())
             self.assertTrue(window.property("pinned"), window.property("pins"))
             self.assertEqual(window.property("launches"), 0)
             QTest.qWait(200)
             QTest.mouseClick(window, Qt.RightButton, Qt.NoModifier, QPoint(50, 25))
             QTest.qWait(30)
-            self.assertFalse(window.property("menuVisible"))
-            window.focusApp()
-            QTest.keyClick(window, Qt.Key_F10, Qt.ShiftModifier)
-            QTest.qWait(30)
-            self.assertFalse(window.property("menuVisible"))
-            unpin = window.findChild(QObject, "unpinApp")
-            self.assertTrue(unpin.property("visible"))
-            self.assertEqual(unpin.property("text"), "")
-            QTest.mouseClick(window, Qt.LeftButton, Qt.NoModifier, window.unpinPosition().toPoint())
-            self.assertFalse(window.property("pinned"))
-            self.assertFalse(unpin.property("visible"))
+            self.assertTrue(window.property("pinned"))
             self.assertEqual(window.property("launches"), 0)
-            QTest.qWait(200)
-            QTest.mouseClick(window, Qt.RightButton, Qt.NoModifier, QPoint(50, 25))
-            QTest.qWait(30)
-            self.assertTrue(window.property("menuVisible"))
-            self.assertEqual(window.property("menuText"), "Pin")
-            QTest.keyClick(window, Qt.Key_Escape)
-            QTest.qWait(200)
+            QTest.mouseClick(window, Qt.LeftButton, Qt.NoModifier, window.pinPosition().toPoint())
+            self.assertFalse(window.property("pinned"))
+            self.assertTrue(button.property("visible"))
+            self.assertEqual(window.property("launches"), 0)
+            window.focusPin()
+            QTest.keyClick(window, Qt.Key_Space)
+            self.assertTrue(window.property("pinned"))
+            QTest.keyClick(window, Qt.Key_Space)
+            self.assertFalse(window.property("pinned"))
+            self.assertEqual(window.property("launches"), 0)
             QTest.mouseClick(window, Qt.LeftButton, Qt.NoModifier, QPoint(50, 25))
+            self.assertEqual(window.property("launches"), 1)
+            window.showNonApp()
+            self.assertFalse(button.property("visible"))
+            QTest.mouseClick(window, Qt.RightButton, Qt.NoModifier, QPoint(50, 25))
             self.assertEqual(window.property("launches"), 1)
             window.close()
             window.deleteLater()

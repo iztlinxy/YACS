@@ -152,10 +152,8 @@ Item {
         else search.execute(index)
     }
     function openAppMenu(appId: string, item: LauncherResult, x: real, y: real) {
-        if (!appId) return
+        if (!appId || Desktop.pinnedApps.includes(appId)) return
         appMenu.appId = appId
-        appMenu.appTitle = item.title
-        appMenu.appIcon = item.imageSource
         appMenu.popup(item, x, y)
     }
     function togglePin(appId: string) {

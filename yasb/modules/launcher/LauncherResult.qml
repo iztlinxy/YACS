@@ -15,6 +15,7 @@ Button {
     property bool thumbnail: false
     property string appId: ""
     readonly property bool pinned: appId !== "" && Desktop.pinnedApps.includes(appId)
+    readonly property bool canPin: appId !== "" && !pinned
     readonly property bool showIcon: thumbnail || Desktop.enabled("launcherIcons")
     signal contextMenuRequested(real x, real y)
     signal unpinRequested()
@@ -23,14 +24,14 @@ Button {
     padding: 10
     hoverEnabled: true
     Accessible.name: title + ". " + description + (pinned ? ". Pinned" : "")
-    Accessible.description: appId ? "Right-click for pin options" : ""
+    Accessible.description: canPin ? "Right-click to pin" : ""
     TapHandler {
-        enabled: root.appId !== ""
+        enabled: root.canPin
         acceptedButtons: Qt.RightButton
         onTapped: eventPoint => root.contextMenuRequested(eventPoint.position.x, eventPoint.position.y)
     }
     Keys.onPressed: event => {
-        if (root.appId && (event.key === Qt.Key_Menu
+        if (root.canPin && (event.key === Qt.Key_Menu
             || (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier)))) {
             root.contextMenuRequested(width / 2, height / 2)
             event.accepted = true

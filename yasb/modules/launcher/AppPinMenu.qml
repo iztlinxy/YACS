@@ -6,94 +6,30 @@ import "../../settings"
 Menu {
     id: root
     property string appId: ""
-    property string appTitle: ""
-    property string appIcon: ""
     readonly property bool pinned: Desktop.pinnedApps.includes(appId)
     signal toggleRequested(string appId)
 
     popupType: Popup.Item
-    implicitWidth: 268
-    padding: 8
-    topPadding: header.implicitHeight + 28
+    implicitWidth: 132
+    padding: 6
     margins: 8
     font.family: Typography.sans
+    onPinnedChanged: if (pinned) close()
     background: Rectangle {
-        radius: 18
+        radius: 14
         color: Caelestia.low
         border.color: Qt.alpha(Caelestia.outline, 0.3)
-
-        RowLayout {
-            id: header
-            x: 16
-            y: 12
-            width: parent.width - 32
-            spacing: 10
-
-            Rectangle {
-                Layout.preferredWidth: 36
-                Layout.preferredHeight: 36
-                radius: 12
-                color: Qt.alpha(Caelestia.primary, 0.1)
-
-                Image {
-                    id: artwork
-                    anchors.centerIn: parent
-                    width: 24
-                    height: 24
-                    source: root.appIcon
-                    sourceSize: Qt.size(52, 52)
-                    fillMode: Image.PreserveAspectFit
-                }
-                MaterialIcon {
-                    anchors.centerIn: parent
-                    visible: artwork.status !== Image.Ready
-                    text: Symbols.apps
-                    font.pixelSize: 22
-                    color: Caelestia.muted
-                }
-            }
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 2
-
-                UiText {
-                    objectName: "pinMenuAppTitle"
-                    Layout.fillWidth: true
-                    text: root.appTitle || "Application"
-                    textFormat: Text.PlainText
-                    elide: Text.ElideRight
-                    font.pixelSize: 14
-                    font.weight: Font.DemiBold
-                    color: Caelestia.text
-                }
-                UiText {
-                    Layout.fillWidth: true
-                    text: root.pinned ? "Pinned" : "Not pinned"
-                    elide: Text.ElideRight
-                    font.pixelSize: 11
-                    color: Caelestia.muted
-                }
-            }
-        }
-        Rectangle {
-            x: 16
-            y: header.y + header.height + 10
-            width: parent.width - 32
-            height: 1
-            color: Qt.alpha(Caelestia.divider, 0.65)
-        }
     }
     MenuItem {
         id: action
-        readonly property string description: root.pinned ? "Already pinned to launcher" : "Keep this app at the top"
         implicitHeight: 44
         leftPadding: 10
         rightPadding: 10
-        text: root.pinned ? "Pinned" : "Pin"
+        text: "Pin"
         enabled: root.appId !== "" && !root.pinned
         hoverEnabled: true
         opacity: root.appId !== "" ? 1 : 0.45
-        Accessible.description: description
+        Accessible.description: "Keep this app at the top"
         onTriggered: if (!root.pinned) root.toggleRequested(root.appId)
 
         background: Rectangle {
@@ -113,9 +49,9 @@ Menu {
 
                 MaterialIcon {
                     anchors.centerIn: parent
-                    text: root.pinned ? Symbols.check : Symbols.push_pin
+                    text: Symbols.push_pin
                     font.pixelSize: 20
-                    color: root.pinned ? Caelestia.muted : Caelestia.primary
+                    color: Caelestia.primary
                 }
             }
             UiText {

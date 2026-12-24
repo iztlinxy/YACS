@@ -30,10 +30,10 @@ Type to filter, use the arrow keys and press Enter to select a result. Applicati
 are initially listed alphabetically. Right-click an app and choose **Pin**
 to keep it in the **Pinned** section above **All apps**. Pinned apps have an
 icon-only unpin button on the right of their row; click it to remove the pin.
-The context menu shows **Pinned** for apps that are already pinned.
+Pinned apps do not open a context menu.
 Pins are saved across restarts. The menu also works on app search results; with an app focused,
 press **Menu** or **Shift + F10** to open it from the keyboard.
-The compact menu shows the app's name, icon and pin state above the action.
+The compact menu contains only a pin icon and **Pin**.
 The unpin button also works with keyboard focus and does not launch the app.
 
 | Input | Result |

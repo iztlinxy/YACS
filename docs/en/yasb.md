@@ -32,6 +32,8 @@ to keep it in the **Pinned** section above **All apps**. Right-click it again
 and choose **Unpin app** to remove it from that section. Pins are saved across
 restarts. The menu also works on app search results; with an app focused,
 press **Menu** or **Shift + F10** to open it from the keyboard.
+The menu identifies the app by its name and icon and explains where pinning or
+unpinning will place it. Pinned apps have an accent badge beside their names.
 
 | Input | Result |
 | --- | --- |

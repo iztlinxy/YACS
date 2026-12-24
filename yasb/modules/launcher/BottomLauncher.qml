@@ -151,9 +151,11 @@ Item {
         else if (homeMode) { installedApps.launch(homeApps[index].id); panel.close() }
         else search.execute(index)
     }
-    function openAppMenu(appId: string, item: Item, x: real, y: real) {
+    function openAppMenu(appId: string, item: LauncherResult, x: real, y: real) {
         if (!appId) return
         appMenu.appId = appId
+        appMenu.appTitle = item.title
+        appMenu.appIcon = item.imageSource
         appMenu.popup(item, x, y)
     }
     function togglePin(appId: string) {
@@ -306,16 +308,37 @@ Item {
                             ScrollBar.vertical: ScrollBar {}
                             section.property: "group"
                             section.criteria: ViewSection.FullString
-                            section.delegate: UiText {
+                            section.delegate: Item {
+                                id: heading
                                 required property string section
                                 width: installedResults.width
-                                height: 30
-                                text: section
-                                verticalAlignment: Text.AlignVCenter
-                                font.pixelSize: 12
-                                color: root.bar.theme.colors.textSecondary
+                                height: 38
                                 Accessible.role: Accessible.Heading
-                                Accessible.name: text
+                                Accessible.name: section
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 8
+                                    anchors.rightMargin: 8
+                                    spacing: 8
+
+                                    MaterialIcon {
+                                        text: heading.section === "Pinned" ? Symbols.push_pin : Symbols.apps
+                                        font.pixelSize: 16
+                                        color: heading.section === "Pinned" ? Caelestia.primary : Caelestia.muted
+                                    }
+                                    UiText {
+                                        text: heading.section
+                                        font.pixelSize: 12
+                                        font.weight: Font.DemiBold
+                                        color: Caelestia.muted
+                                    }
+                                    Rectangle {
+                                        Layout.fillWidth: true
+                                        Layout.preferredHeight: 1
+                                        color: Caelestia.divider
+                                    }
+                                }
                             }
                             delegate: LauncherResult {
                                 id: installedResult
@@ -414,7 +437,6 @@ Item {
                 }
                 AppPinMenu {
                     id: appMenu
-                    bar: root.bar
                     onToggleRequested: appId => root.togglePin(appId)
                     onClosed: if (panel.visible) field.forceActiveFocus()
                 }

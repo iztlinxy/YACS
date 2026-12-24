@@ -67,7 +67,7 @@ Button {
             anchors.left: artwork.right
             anchors.leftMargin: root.showIcon ? 12 : 0
             anchors.right: parent.right
-            anchors.rightMargin: pin.visible ? 26 : 0
+            anchors.rightMargin: pin.visible ? pin.width + 10 : 0
             anchors.verticalCenter: parent.verticalCenter
             spacing: 3
             Label {
@@ -90,14 +90,22 @@ Button {
                 elide: Text.ElideRight
             }
         }
-        MaterialIcon {
+        Rectangle {
             id: pin
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             visible: root.pinned
-            text: Symbols.push_pin
-            font.pixelSize: 18
-            color: root.bar.theme.colors.textSecondary
+            width: 28
+            height: 28
+            radius: 10
+            color: Qt.alpha(Caelestia.primary, 0.14)
+
+            MaterialIcon {
+                anchors.centerIn: parent
+                text: Symbols.push_pin
+                font.pixelSize: 16
+                color: Caelestia.primary
+            }
         }
     }
 }

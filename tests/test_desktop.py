@@ -830,11 +830,15 @@ Window {{
         title: "Example"
         description: "Open app"
         onClicked: launches++
-        onContextMenuRequested: (x, y) => {{ menu.appId = appId; menu.popup(row, x, y) }}
+        onContextMenuRequested: (x, y) => {{
+            menu.appId = appId
+            menu.appTitle = title
+            menu.appIcon = imageSource
+            menu.popup(row, x, y)
+        }}
     }}
     Launcher.AppPinMenu {{
         id: menu
-        bar: bar
         onToggleRequested: appId => Desktop.togglePinnedApp(appId)
     }}
     function focusApp() {{ row.forceActiveFocus() }}
@@ -851,6 +855,9 @@ Window {{
             self.assertEqual(window.property("launches"), 0)
             self.assertEqual(window.property("menuText"), "Pin app")
             self.assertEqual(window.property("menuAppId"), "example")
+            self.assertEqual(window.findChild(QObject, "pinMenuAppTitle").property("text"), "Example")
+            self.assertEqual(window.findChild(QObject, "pinMenuDescription").property("text"),
+                             "Keep this app at the top")
             QTest.keyClick(window, Qt.Key_Down)
             QTest.keyClick(window, Qt.Key_Return)
             self.assertTrue(window.property("pinned"), window.property("pins"))
@@ -861,6 +868,8 @@ Window {{
             QTest.qWait(30)
             self.assertTrue(window.property("menuVisible"))
             self.assertEqual(window.property("menuText"), "Unpin app")
+            self.assertEqual(window.findChild(QObject, "pinMenuDescription").property("text"),
+                             "Move back to All apps")
             QTest.keyClick(window, Qt.Key_Down)
             QTest.keyClick(window, Qt.Key_Return)
             self.assertFalse(window.property("pinned"))

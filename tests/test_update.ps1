@@ -2,13 +2,14 @@
 param([Parameter(Mandatory)][string]$Package, [string]$NativeHost)
 $ErrorActionPreference = 'Stop'
 $Package = (Get-Item -LiteralPath $Package).FullName
-. "$PSScriptRoot/../Scripts/Update-Yacs.ps1"
-if ($NativeHost) {
-    [void][Reflection.Assembly]::Load([IO.File]::ReadAllBytes((Get-Item -LiteralPath $NativeHost).FullName))
-    function Install-YacsUpdate([string]$Root, [string]$Package, [string]$Version, [scriptblock]$BeforeReplace = {}) {
-        try { [UpdaterHost]::Install($Root, $Package, $Version, [Action]$BeforeReplace).Backup }
-        catch { throw $_.Exception.GetBaseException() }
-    }
+if (!$NativeHost) { $NativeHost = & "$PSScriptRoot/../Scripts/Build-Updater.ps1" }
+[void][Reflection.Assembly]::Load([IO.File]::ReadAllBytes((Get-Item -LiteralPath $NativeHost).FullName))
+function Install-YacsUpdate([string]$Root, [string]$Package, [string]$Version, [scriptblock]$BeforeReplace = {}) {
+    try { [UpdaterHost]::Install($Root, $Package, $Version, [Action]$BeforeReplace).Backup }
+    catch { throw $_.Exception.GetBaseException() }
+}
+function Get-InstalledVersion([string]$Folder) {
+    (Get-Content -LiteralPath (Join-Path $Folder 'version.json') -Raw | ConvertFrom-Json).version
 }
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
 
@@ -22,7 +23,8 @@ $fixture = Join-Path $temp ('yacs-test-' + [guid]::NewGuid().ToString('N'))
 $root = Join-Path $fixture 'YACS prueba [x]'
 [void][IO.Directory]::CreateDirectory($fixture)
 try {
-    Confirm-YacsChecksum $Package "$Package.sha256" ([IO.Path]::GetFileName($Package))
+    $checksum = (Get-Content -LiteralPath "$Package.sha256" -Raw).Trim()
+    Assert-Update ($checksum -ceq ((Get-FileHash -LiteralPath $Package -Algorithm SHA256).Hash + '  ' + [IO.Path]::GetFileName($Package))) 'Package checksum matches the build'
     [IO.Compression.ZipFile]::ExtractToDirectory($Package, $root)
     $inventoryPath = Join-Path $root '.yacs-package.json'
     $inventory = Get-Content -LiteralPath $inventoryPath -Raw | ConvertFrom-Json
@@ -73,7 +75,7 @@ try {
     $failed = $false
     try { Install-YacsUpdate $root $tamperedZip $current { throw 'Validation ran too late' } }
     catch { $failed = $_.Exception.Message -like 'YACS package file failed verification:*' }
-    Assert-Update ($failed -and (Get-YacsInventory $root).Version -eq '0.0.9') 'Reject changed package contents before stopping the desktop'
+    Assert-Update ($failed -and (Get-InstalledVersion $root) -eq '0.0.9') 'Reject changed package contents before stopping the desktop'
 
     $failed = $false
     try { Install-YacsUpdate $root $Package $current { throw 'Desktop did not stop' } }
@@ -81,14 +83,14 @@ try {
         if ($_.Exception.Message -ne 'Desktop did not stop') { throw }
         $failed = $true
     }
-    Assert-Update ($failed -and (Get-YacsInventory $root).Version -eq '0.0.9') 'Failure before replacement leaves the previous installation in place'
+    Assert-Update ($failed -and (Get-InstalledVersion $root) -eq '0.0.9') 'Failure before replacement leaves the previous installation in place'
 
     $backup = Install-YacsUpdate $root $Package $current
-    Assert-Update ((Get-YacsInventory $root).Version -eq $current) 'Update replaces the version and inventory'
+    Assert-Update ((Get-InstalledVersion $root) -eq $current -and (Get-Content -LiteralPath $inventoryPath -Raw | ConvertFrom-Json).version -eq $current) 'Update replaces the version and inventory'
     Assert-Update ((Get-Content -LiteralPath $envFile -Raw) -eq 'YASB_WALLPAPERS_PATH=D:/Pictures') 'Update preserves private local files'
     Assert-Update ((Get-Content -LiteralPath $configFile -Raw) -eq '# My rules') 'Update preserves modified managed files'
     Assert-Update (!(Test-Path -LiteralPath $staleFile)) 'Update retires unchanged files removed from the release'
-    Assert-Update ($backup -like "$fixture*YACS-backup-0.0.9-*" -and (Get-YacsInventory $backup).Version -eq '0.0.9') 'The original version remains in its backup folder'
+    Assert-Update ($backup -like "$fixture*YACS-backup-0.0.9-*" -and (Get-InstalledVersion $backup) -eq '0.0.9') 'The original version remains in its backup folder'
     Assert-Update (!(Get-ChildItem -LiteralPath $fixture -Force -Filter '.yacs-stage-*')) 'No staging folders remain'
 } finally {
     if ([IO.Directory]::Exists($fixture)) {

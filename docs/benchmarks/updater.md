@@ -36,7 +36,9 @@ The compiled update engine no longer launches that script. Settings monitors the
 short host, receives its startup acknowledgement or diagnostic, and reads atomic
 worker progress updates. Windows execution and trust policies remain in place.
 
-Reproduce after building the host:
+The original comparison code is preserved in Git commit `0f0f30d`. Current
+measurement tools run only the C# host and installer; the current `Update-Yacs.ps1`
+is a compatibility bridge to C#. Measure the current implementation after building it:
 
 ```powershell
 .\Scripts\Build-Updater.ps1

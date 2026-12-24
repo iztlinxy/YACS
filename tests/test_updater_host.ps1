@@ -47,6 +47,11 @@ try {
     Assert-Host ($failed.error -match 'Git checkout') 'The launcher accepted a Git checkout.'
     $failed = & $HostPath --root $root --tag bad-tag --result $result --check | ConvertFrom-Json
     Assert-Host ($failed.error -match 'Invalid YACS release tag') 'The launcher accepted an invalid release tag.'
+    $bridgeHost = Join-Path $root 'yasb/services/updates/UpdaterHost.exe'
+    [void][IO.Directory]::CreateDirectory((Split-Path -Parent $bridgeHost))
+    Copy-Item -LiteralPath $HostPath -Destination $bridgeHost
+    $bridge = & "$PSScriptRoot/../Scripts/Update-Yacs.ps1" -ConfigRoot $root -Tag bad-tag -ResultPath $result | ConvertFrom-Json
+    Assert-Host ($bridge.error -match 'Invalid YACS release tag') 'The compatibility entry point did not delegate to the compiled host.'
     'Updater host tests passed: detached startup, native worker, real errors, success, log and validation.'
 } finally {
     $resolved = [IO.Path]::GetFullPath($fixture)

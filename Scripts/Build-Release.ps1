@@ -36,7 +36,7 @@ $requiredFiles = @(
     'LICENSE', 'docs/licenses/GPL-3.0.txt', 'docs/licenses/notices.md'
 )
 $files = @($tracked | Where-Object {
-    if ($_ -match '(^|/)\.env($|\.)' -or $_ -cin @('yasb/services/wallpapers/Read-WallpaperPalette.ps1', 'yasb/services/wallhaven/Wallhaven.ps1')) { return $false }
+    if ($_ -match '(^|/)\.env($|\.)') { return $false }
     $_ -cin $requiredFiles -or
     $_ -cmatch '^yasb/(components|layouts|modules|services|settings|themes|widgets)/(.+\.(qml|js|svg)|(.+/)?qmldir)$' -or
     $_ -cmatch '^yasb/services/(?:[^/]+/)*[^/]+\.ps1$'
@@ -82,7 +82,6 @@ if ($Test) {
     & "$root\tests\test_wallpaper.ps1" -Runner $paletteReader
     & "$root\tests\test_wallhaven.ps1" -Runner $wallhavenClient
     & "$root\tests\test_updater_host.ps1" -HostPath $updaterHost
-    & "$root\tests\test_update.ps1" -Package $zip
     & "$root\tests\test_update.ps1" -Package $zip -NativeHost $updaterHost
 }
 Write-Output $zip

@@ -8,7 +8,6 @@ $Runner = (Get-Item -LiteralPath $Runner).FullName
 $temp = [IO.Path]::GetFullPath([IO.Path]::GetTempPath())
 $fixture = Join-Path $temp ('yacs-wallhaven-bench-' + [guid]::NewGuid().ToString('N').Substring(0, 12))
 [void][IO.Directory]::CreateDirectory($fixture)
-$powershell = Join-Path $env:WINDIR 'System32/WindowsPowerShell/v1.0/powershell.exe'
 function Median($Values) {
     $sorted = @($Values | Sort-Object)
     $middle = [int][Math]::Floor($sorted.Count / 2)
@@ -26,20 +25,15 @@ function Summarize($Values) {
         samples = @($Values)
     }
 }
-function Measure-Operation([string]$Operation, [bool]$Compiled) {
+function Measure-Operation([string]$Operation) {
     $download = Join-Path $fixture 'downloads/wallhaven-abc123.png'
     if (Test-Path -LiteralPath $download) { Remove-Item -LiteralPath $download -Force }
     if ($Operation -eq 'Thumbnail') {
-        $cli = @('-Operation', 'Thumbnail', '-Id', 'abc123', '-Destination', (Join-Path $fixture 'cache'))
-        $file = if ($Compiled) { $Runner } else { $powershell }
-        $arguments = if ($Compiled) { $cli } else {
-            @('-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'RemoteSigned', '-File', "$repo/yasb/services/wallhaven/Wallhaven.ps1") + $cli
-        }
+        $file = $Runner
+        $arguments = @('-Operation', 'Thumbnail', '-Id', 'abc123', '-Destination', (Join-Path $fixture 'cache'))
     } else {
-        $file = if ($Compiled) { $nativeFixture } else { $powershell }
-        $arguments = if ($Compiled) { @('benchmark', $fixture, $Operation) } else {
-            @('-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'RemoteSigned', '-File', "$repo/tests/WallhavenFixture.ps1", '-Fixture', $fixture, '-Operation', $Operation)
-        }
+        $file = $nativeFixture
+        $arguments = @('benchmark', $fixture, $Operation)
     }
     $sample = [WallhavenFixture]::Measure($file, [string[]]$arguments)
     if ($sample.ExitCode -ne 0) { throw "Benchmark failed: $($sample.Error)" }
@@ -76,22 +70,16 @@ try {
     Copy-Item -LiteralPath (Join-Path $fixture 'preview.jpg') -Destination (Join-Path $fixture 'cache/abc123.jpg')
     $scenarios = @{}
     foreach ($operation in @('Search', 'Thumbnail', 'Download')) {
-        $null = Measure-Operation $operation $false
-        $null = Measure-Operation $operation $true
-        $ps = @(); $cs = @()
-        for ($i = 0; $i -lt $Samples; $i++) {
-            if ($i % 2 -eq 0) { $ps += Measure-Operation $operation $false; $cs += Measure-Operation $operation $true }
-            else { $cs += Measure-Operation $operation $true; $ps += Measure-Operation $operation $false }
-        }
-        $scenarios[$operation] = @{ powershell = Summarize $ps; compiled = Summarize $cs }
+        $null = Measure-Operation $operation
+        $measurements = @(for ($i = 0; $i -lt $Samples; $i++) { Measure-Operation $operation })
+        $scenarios[$operation] = Summarize $measurements
     }
     @{
         measuredAtUtc=[DateTime]::UtcNow.ToString('o'); os=[Environment]::OSVersion.VersionString; architecture=$env:PROCESSOR_ARCHITECTURE
-        powershellVersion=(& $powershell -NoProfile -NonInteractive -Command '$PSVersionTable.PSVersion.ToString()')
-        pollIntervalMs=2; samplesPerEngine=$Samples
-        scope='Fresh process per sample, alternating engines after one warm-up each. Search uses 24 local API records; Download copies a synthetic 2 MiB PNG-signature payload via injected transport. Thumbnail uses actual production CLI and a valid cached JPEG. Excludes internet, curl children, QML and fixture setup. Memory is the parent process only: last observed OS peak working set and sampled peak private bytes; peaks near exit may be missed.'
+        profilerPowerShellVersion=$PSVersionTable.PSVersion.ToString()
+        pollIntervalMs=2; samplesPerScenario=$Samples
+        scope='Current compiled service only. Fresh process per sample after one warm-up per case. Search uses 24 local API records; Download copies a synthetic 2 MiB PNG-signature payload via injected transport. Thumbnail uses the production CLI and a valid cached JPEG. Excludes internet, curl children, QML and fixture setup. Memory is the parent process only: last observed OS peak working set and sampled peak private bytes; peaks near exit may be missed.'
         sourceSha256=(Get-FileHash -LiteralPath "$repo/yasb/services/wallhaven/WallhavenClient.cs" -Algorithm SHA256).Hash
-        legacySha256=(Get-FileHash -LiteralPath "$repo/yasb/services/wallhaven/Wallhaven.ps1" -Algorithm SHA256).Hash
         scenarios=$scenarios
     } | ConvertTo-Json -Depth 8
 } finally {

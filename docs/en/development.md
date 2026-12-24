@@ -40,8 +40,8 @@ Thumbnail transfers use the same client and a local cache, so Qt only loads
 preview images from disk. QML invokes the compiled `WallhavenClient.exe` for
 searches, previews and downloads; it does not launch PowerShell for Wallhaven.
 Run `./Scripts/Build-Wallhaven.ps1` after changing its C# source.
-The PowerShell implementation stays in the repository as a regression and
-performance baseline and is excluded from the release ZIP.
+The retired PowerShell implementation is available in Git history for performance
+comparisons; it is not kept in the working tree or release ZIP.
 Run `./Scripts/Build-WallpaperPalette.ps1`
 to build the palette reader for your working copy. `./Scripts/Build-Updater.ps1`
 builds the C# update host with the Windows .NET Framework compiler.
@@ -65,12 +65,12 @@ The script builds the wallpaper palette reader, update host and Wallhaven client
 and license files in `dist\YACS-v<version>.zip`. The ZIP includes a file inventory
 for preserving local changes during later updates. The SHA-256 file goes beside
 the ZIP. Add new runtime files to Git before building. The test suite applies
-the package to temporary installations with both the legacy PowerShell engine
-and the compiled engine. It checks validation, preservation and failures before
+the package to temporary installations with the compiled engine. It checks
+validation, preservation and failures before
 replacement. The host test checks detached startup, error reporting and path validation
 without downloading files or stopping the desktop.
-Wallhaven tests exercise both engines with simulated responses. `-Live` also
-checks both real search/download/cache flows without applying a wallpaper.
+Wallhaven tests exercise the compiled client with simulated responses. `-Live`
+also checks the real search/download/cache flow without applying a wallpaper.
 
 ## Measure Wallhaven
 
@@ -82,11 +82,13 @@ Use Windows PowerShell 5.1 for the benchmark; its profiler loads the .NET Framew
 .\Scripts\Measure-Wallhaven.ps1 -Samples 7
 ```
 
-The benchmark compares new processes with the same local inputs and validates
+The benchmark measures the current C# service in new processes with local inputs and validates
 every response. It records elapsed time, process CPU time, observed peak working
 set and sampled peak private bytes. The cached-preview case invokes the actual
 production executables; search and download use test-only transport injection
 to exclude Internet latency. No injection option is exposed in the production CLI.
+Retired PowerShell engines and their comparison harnesses are no longer included.
+The earlier comparative results remain documented with their original samples.
 See [Wallhaven measurements and limits](../benchmarks/wallhaven.md).
 
 ## Diagnose and measure the updater
@@ -96,8 +98,10 @@ The host acknowledges startup and launches a copy of itself outside the installa
 so replacing the installation does not lock the running executable. The worker
 downloads over HTTPS using Windows curl, checks the ZIP checksum and inventory,
 preserves local files and keeps the previous folder as a backup. The production
-update engine does not invoke a PowerShell script. The legacy
-`Scripts/Update-Yacs.ps1` remains available for manual use and comparison.
+update engine does not invoke a PowerShell script. `Scripts/Update-Yacs.ps1`
+is a small compatibility entry point that delegates to the compiled host.
+Its path must remain in the ZIP inventory so older released updaters accept
+the new package; it contains no separate installation engine.
 
 The worker writes progress to `%LOCALAPPDATA%/YASB/data/IztliDots/update-result.json`
 and diagnostics to `update-launch.log` in that directory. The log includes process
@@ -113,8 +117,9 @@ timestamps during long operations.
 ```
 
 The startup probe measures a new process and one line of output. The install
-benchmark uses temporary copies of the same ZIP with local edits and alternates
-the two engines after a warm-up. It does not stop the real desktop. Neither
+benchmark uses temporary copies of the ZIP with local edits and measures
+the current compiled engine after a warm-up.
+It does not stop the real desktop. Neither
 benchmark measures download or desktop restart latency. See the recorded
 [measurement and its limits](../benchmarks/updater.md).
 

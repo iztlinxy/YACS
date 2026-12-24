@@ -133,7 +133,6 @@ QtObject {
     readonly property string wifi_1_bar: "\ue4ca"
     readonly property string wifi_2_bar: "\ue4d9"
     readonly property string wifi_find: "\ueb31"
-    readonly property string wifi_lock: "\ue1e1"
     readonly property string wifi_off: "\ue648"
 
     readonly property var devicesByKind: ({

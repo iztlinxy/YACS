@@ -42,7 +42,7 @@ children or the desktop's total memory. They do not measure retained memory or l
 
 Search and download substitute the transfer boundary with local file copies in
 both engines. The C# fixture links the exact production source; the PowerShell
-fixture imports the unchanged legacy source. No fixture/URL override is exposed
+fixture imports the unchanged historical source. No fixture/URL override is exposed
 by the production executable. The download payload has a PNG signature and a
 synthetic body to exercise transfer, length/header checks and file publication;
 it is not a real wallpaper or an image-decoding benchmark. The cached preview is
@@ -68,7 +68,9 @@ returned 24 results per engine, downloaded a preview and wallpaper under 5 MiB,
 and reused their cached copies without applying a desktop wallpaper. DNS was
 blocked in the sandbox; the live check passed with normal network access.
 
-Reproduce from the repository root in Windows PowerShell 5.1:
+The original comparison code is preserved in Git commit `0f0f30d`. Current
+measurement tools run only the C# service; use the following commands from
+Windows PowerShell 5.1 to measure the current implementation:
 
 ```powershell
 .\Scripts\Build-Wallhaven.ps1
@@ -76,5 +78,6 @@ Reproduce from the repository root in Windows PowerShell 5.1:
 .\Scripts\Measure-Wallhaven.ps1 -Samples 7
 ```
 
-The ZIP ships the C# executable and source. The legacy `.ps1` stays in the
-repository for regression and benchmarking, and is excluded from the ZIP.
+The ZIP ships the C# executable and source. The retired PowerShell implementation
+and comparison harness are no longer in the working tree. The measurements above
+remain the original recorded run; production and normal tests use the compiled engine.

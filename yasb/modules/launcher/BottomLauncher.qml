@@ -161,9 +161,12 @@ Item {
     function togglePin(appId: string) {
         const selectedId = homeApps[installedResults.currentIndex]?.id
         Desktop.togglePinnedApp(appId)
-        if (homeMode) Qt.callLater(() => {
-            installedResults.currentIndex = Math.max(0, homeApps.findIndex(app => app.id === selectedId))
-            installedResults.positionViewAtIndex(installedResults.currentIndex, ListView.Contain)
+        Qt.callLater(() => {
+            if (homeMode) {
+                installedResults.currentIndex = Math.max(0, homeApps.findIndex(app => app.id === selectedId))
+                installedResults.positionViewAtIndex(installedResults.currentIndex, ListView.Contain)
+            }
+            if (panel.visible) field.forceActiveFocus()
         })
     }
     LaunchpadApps { id: installedApps }
@@ -262,6 +265,7 @@ Item {
                                 appId: !model.separator && !/^[=@~]/.test(root.query)
                                     ? Apps.idForResult(installedApps.apps, model.title, model.path) : ""
                                 onContextMenuRequested: (x, y) => root.openAppMenu(appId, searchResult, x, y)
+                                onUnpinRequested: root.togglePin(appId)
                                 onClicked: search.execute(index)
                             }
                             Connections {
@@ -350,6 +354,7 @@ Item {
                                 selected: ListView.isCurrentItem
                                 appId: modelData.id
                                 onContextMenuRequested: (x, y) => root.openAppMenu(appId, installedResult, x, y)
+                                onUnpinRequested: root.togglePin(appId)
                                 onClicked: { installedApps.launch(modelData.id); panel.close() }
                             }
                         }

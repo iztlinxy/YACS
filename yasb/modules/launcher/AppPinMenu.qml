@@ -85,16 +85,16 @@ Menu {
     }
     MenuItem {
         id: action
-        readonly property string description: root.pinned ? "Move back to All apps" : "Keep this app at the top"
+        readonly property string description: root.pinned ? "Already pinned to launcher" : "Keep this app at the top"
         implicitHeight: 44
         leftPadding: 10
         rightPadding: 10
-        text: root.pinned ? "Unpin from launcher" : "Pin to launcher"
-        enabled: root.appId !== ""
+        text: root.pinned ? "Pinned" : "Pin"
+        enabled: root.appId !== "" && !root.pinned
         hoverEnabled: true
-        opacity: enabled ? 1 : 0.45
+        opacity: root.appId !== "" ? 1 : 0.45
         Accessible.description: description
-        onTriggered: root.toggleRequested(root.appId)
+        onTriggered: if (!root.pinned) root.toggleRequested(root.appId)
 
         background: Rectangle {
             radius: 10
@@ -113,18 +113,9 @@ Menu {
 
                 MaterialIcon {
                     anchors.centerIn: parent
-                    text: Symbols.push_pin
+                    text: root.pinned ? Symbols.check : Symbols.push_pin
                     font.pixelSize: 20
                     color: root.pinned ? Caelestia.muted : Caelestia.primary
-                }
-                Rectangle {
-                    anchors.centerIn: parent
-                    visible: root.pinned
-                    width: 22
-                    height: 1.5
-                    radius: height / 2
-                    rotation: -45
-                    color: Caelestia.muted
                 }
             }
             UiText {

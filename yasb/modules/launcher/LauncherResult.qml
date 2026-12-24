@@ -17,6 +17,7 @@ Button {
     readonly property bool pinned: appId !== "" && Desktop.pinnedApps.includes(appId)
     readonly property bool showIcon: thumbnail || Desktop.enabled("launcherIcons")
     signal contextMenuRequested(real x, real y)
+    signal unpinRequested()
     width: ListView.view ? ListView.view.width : implicitWidth
     height: thumbnail ? 88 : 56
     padding: 10
@@ -36,9 +37,11 @@ Button {
         }
     }
     background: Rectangle {
-        radius: 18
+        radius: root.pinned ? 16 : 18
         color: root.selected ? root.bar.theme.colors.selected
-            : root.hovered ? root.bar.theme.colors.hover : "transparent"
+            : root.hovered ? root.bar.theme.colors.hover : root.pinned ? Caelestia.low : "transparent"
+        border.width: root.visualFocus ? 2 : root.pinned ? 1 : 0
+        border.color: root.visualFocus ? Caelestia.primary : Caelestia.divider
     }
     contentItem: Item {
         Item {
@@ -82,7 +85,7 @@ Button {
             Label {
                 font.family: Typography.sans
                 width: parent.width
-                text: root.description
+                text: root.pinned ? "Pinned" : root.description
                 visible: text !== "" && Desktop.enabled("launcherDescriptions")
                 textFormat: Text.PlainText
                 font.pixelSize: 12
@@ -90,21 +93,45 @@ Button {
                 elide: Text.ElideRight
             }
         }
-        Rectangle {
+        ToolButton {
             id: pin
+            objectName: "unpinApp"
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             visible: root.pinned
-            width: 28
-            height: 28
-            radius: 10
-            color: Qt.alpha(Caelestia.primary, 0.14)
+            width: 34
+            height: 34
+            focusPolicy: Qt.StrongFocus
+            hoverEnabled: true
+            Accessible.name: "Unpin " + root.title
+            Accessible.description: "Remove from pinned apps"
+            ToolTip.visible: hovered
+            ToolTip.text: "Unpin from launcher"
+            ToolTip.delay: 500
+            onClicked: root.unpinRequested()
 
-            MaterialIcon {
-                anchors.centerIn: parent
-                text: Symbols.push_pin
-                font.pixelSize: 16
-                color: Caelestia.primary
+            background: Rectangle {
+                radius: 10
+                color: pin.down ? Caelestia.secondaryContainer
+                    : pin.hovered ? Caelestia.primaryContainer : Qt.alpha(Caelestia.primary, 0.1)
+                border.width: pin.visualFocus ? 2 : 0
+                border.color: Caelestia.primary
+            }
+            contentItem: Item {
+                MaterialIcon {
+                    anchors.centerIn: parent
+                    text: Symbols.push_pin
+                    font.pixelSize: 18
+                    color: Caelestia.primary
+                }
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: 20
+                    height: 1.5
+                    radius: height / 2
+                    rotation: -45
+                    color: Caelestia.primary
+                }
             }
         }
     }

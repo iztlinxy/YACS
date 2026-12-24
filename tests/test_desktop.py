@@ -816,6 +816,7 @@ Window {{
     property bool pinned: row.pinned
     property bool menuVisible: menu.visible
     property string menuText: menu.itemAt(0).text
+    property bool menuActionEnabled: menu.itemAt(0).enabled
     property string menuAppId: menu.appId
     property string pins: JSON.stringify(Desktop.pinnedApps)
     BarBase {{
@@ -830,6 +831,7 @@ Window {{
         title: "Example"
         description: "Open app"
         onClicked: launches++
+        onUnpinRequested: Desktop.togglePinnedApp(appId)
         onContextMenuRequested: (x, y) => {{
             menu.appId = appId
             menu.appTitle = title
@@ -842,6 +844,10 @@ Window {{
         onToggleRequested: appId => Desktop.togglePinnedApp(appId)
     }}
     function focusApp() {{ row.forceActiveFocus() }}
+    function unpinPosition() {{
+        const button = row.contentItem.children.find(item => item.objectName === "unpinApp")
+        return button.mapToItem(contentItem, button.width / 2, button.height / 2)
+    }}
     function clear() {{ Desktop.save({{}}) }}
 }}
 """.encode(), QUrl())
@@ -853,7 +859,8 @@ Window {{
             QTest.qWait(30)
             self.assertTrue(window.property("menuVisible"))
             self.assertEqual(window.property("launches"), 0)
-            self.assertEqual(window.property("menuText"), "Pin to launcher")
+            self.assertEqual(window.property("menuText"), "Pin")
+            self.assertTrue(window.property("menuActionEnabled"))
             self.assertEqual(window.property("menuAppId"), "example")
             self.assertEqual(window.findChild(QObject, "pinMenuAppTitle").property("text"), "Example")
             QTest.keyClick(window, Qt.Key_Down)
@@ -865,10 +872,17 @@ Window {{
             QTest.keyClick(window, Qt.Key_F10, Qt.ShiftModifier)
             QTest.qWait(30)
             self.assertTrue(window.property("menuVisible"))
-            self.assertEqual(window.property("menuText"), "Unpin from launcher")
-            QTest.keyClick(window, Qt.Key_Down)
-            QTest.keyClick(window, Qt.Key_Return)
+            self.assertEqual(window.property("menuText"), "Pinned")
+            self.assertFalse(window.property("menuActionEnabled"))
+            QTest.keyClick(window, Qt.Key_Escape)
+            QTest.qWait(200)
+            unpin = window.findChild(QObject, "unpinApp")
+            self.assertTrue(unpin.property("visible"))
+            self.assertEqual(unpin.property("text"), "")
+            QTest.mouseClick(window, Qt.LeftButton, Qt.NoModifier, window.unpinPosition().toPoint())
             self.assertFalse(window.property("pinned"))
+            self.assertFalse(unpin.property("visible"))
+            self.assertEqual(window.property("launches"), 0)
             QTest.qWait(200)
             QTest.mouseClick(window, Qt.LeftButton, Qt.NoModifier, QPoint(50, 25))
             self.assertEqual(window.property("launches"), 1)

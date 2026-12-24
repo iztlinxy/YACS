@@ -163,6 +163,7 @@ import "services"
 import "settings"
 Item {
     width: 620
+    property alias appearance: stylePage
     readonly property var catalog: WallpaperCatalog
     readonly property var palette: Desktop.wallpaperPalette
     readonly property var lightPalette: Caelestia.lightPalette
@@ -177,7 +178,13 @@ Item {
     readonly property color card: theme.item.colors.card
     readonly property color pressed: theme.item.colors.pressed
     function setLegacyAccent(accent) { Desktop.save(Object.assign({}, Desktop.overrides, { accent })) }
-    Settings.WallpaperPage { width: parent.width; screenName: "Screen"; theme: parent.theme }
+    Settings.WallpaperPage {
+        id: stylePage
+        width: parent.width
+        viewportHeight: 400
+        screenName: "Screen"
+        theme: parent.theme
+    }
 }
 """, QUrl.fromLocalFile(str(Path(folder) / "PaletteProbe.qml")))
             probe = component.create()
@@ -295,6 +302,44 @@ Item {
             })
             QTest.qWait(550)
             self.assertTrue(engine.evaluate('probe.palette?.dark.accent.toString() === "#00ff00"').toBool())
+            self.assertIsNone(probe.findChild(QObject, "wallpaperGallery"))
+            appearance = probe.findChild(QObject, "wallpaperAppearance")
+            self.assertTrue(appearance.property("visible"))
+            engine.globalObject().setProperty("galleryImages", engine.evaluate(json.dumps([
+                {"name": "Library image", "path": (YASB / "modules/dashboard/dashboard-cat.svg").as_posix()},
+                {"name": "External image", "path": (YASB_INSTALL_DIR / "core/qml/Yasb/Widgets/QuickLaunch/icons/apps.svg").as_posix()},
+            ])))
+            engine.evaluate("probe.catalog.images = [galleryImages[0]]; probe.catalog.screenWallpaperIndex = 0; "
+                            "probe.catalog.currentChanged()")
+            probe.findChild(QObject, "paletteToggle").toggle()
+            probe.findChild(QObject, "openWallpapers").clicked.emit()
+            QTest.qWait(30)
+            gallery = probe.findChild(QObject, "wallpaperGallery")
+            self.assertIsNotNone(gallery)
+            self.assertTrue(engine.evaluate("probe.appearance.browsingWallpapers").toBool())
+            self.assertFalse(appearance.property("visible"))
+            self.assertEqual(gallery.property("height"), 400)
+            self.assertEqual(gallery.findChild(QObject, "wallpaperGrid").property("count"), 1)
+            engine.globalObject().setProperty("gallery", engine.newQObject(gallery))
+            engine.evaluate("gallery.chooseWallpaper(galleryImages[1].path)")
+            self.assertEqual(engine.evaluate("probe.catalog.applied").toString(),
+                             engine.evaluate("galleryImages[1].path").toString())
+            self.assertTrue(engine.evaluate("probe.appearance.browsingWallpapers").toBool())
+            self.assertEqual(gallery.findChild(QObject, "wallpaperGrid").property("count"), 2)
+            gallery.chooseWallpaper("unsupported")
+            self.assertNotEqual(gallery.property("errorMessage"), "")
+            engine.evaluate("gallery.chooseWallpaper(galleryImages[1].path)")
+            self.assertEqual(gallery.property("errorMessage"), "")
+            gallery.findChild(QObject, "backFromWallpapers").clicked.emit()
+            QTest.qWait(30)
+            self.assertFalse(engine.evaluate("probe.appearance.browsingWallpapers").toBool())
+            self.assertTrue(appearance.property("visible"))
+            self.assertTrue(probe.findChild(QObject, "paletteToggle").property("checked"))
+            self.assertIsNone(probe.findChild(QObject, "wallpaperGallery"))
+            probe.findChild(QObject, "openWallpapers").clicked.emit()
+            QTest.qWait(30)
+            self.assertTrue(engine.evaluate("probe.appearance.goBack()").toBool())
+            self.assertFalse(engine.evaluate("probe.appearance.goBack()").toBool())
             probe.deleteLater()
 
     def test_wallpaper_loop(self):

@@ -56,7 +56,10 @@ Window {
         sequence: "Esc"
         enabled: !(sectionLoader.item as WallpaperPage)?.dialogVisible
             && !(sectionLoader.item as NetworkPage)?.dialogVisible
-        onActivated: root.close()
+        onActivated: {
+            const appearance = sectionLoader.item as WallpaperPage
+            if (!appearance?.goBack()) root.close()
+        }
     }
 
     Component {
@@ -64,6 +67,7 @@ Window {
         WallpaperPage {
             screenName: root.owner.Screen.name
             theme: root.theme
+            viewportHeight: page.height
             onRevealRequested: item => page.reveal(item)
         }
     }
@@ -261,7 +265,7 @@ Window {
                         Layout.preferredWidth: 38
                         Layout.preferredHeight: 38
                         iconOnly: true
-                        text: "Close settings (Esc)"
+                        text: "Close settings"
                         glyph: Symbols.close
                         onClicked: root.close()
                     }

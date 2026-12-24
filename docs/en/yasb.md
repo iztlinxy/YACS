@@ -48,8 +48,11 @@ to launch; right-click does not launch apps or open a floating menu.
 
 ## Personalization
 
-**Wallpaper & Style** shows the current background. Use **Wallpapers** to
-browse the library or choose a file. The theme follows the wallpaper automatically.
+**Wallpaper & Style** shows the current background. **Wallpapers** opens the
+library inside Settings; use its back arrow or **Esc** to return to the style
+options. The gallery is loaded only when opened. Selecting a wallpaper keeps
+the gallery open, and **Choose file…** lets you use an image outside the library.
+The theme follows the wallpaper automatically.
 The dominant colour sets the frame, and the theme builds a tonal palette in
 OKLCH for the background, cards, selection and accent. Pressed controls use the same hue.
 The second wallpaper colour can shift the chart accent by up to 18°, and grayscale wallpapers

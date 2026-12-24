@@ -155,6 +155,7 @@ Item {
             monitor = probe.property("monitor")
             search = engine.evaluate("probe.monitor.searchJob").toQObject()
             download = engine.evaluate("probe.monitor.downloadJob").toQObject()
+            thumbnail_job = engine.evaluate("probe.monitor.thumbnailJob").toQObject()
             throttle = engine.evaluate("probe.monitor.throttle").toQObject()
             thumbnail = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNwaDjwHwAFBAKAPJ4DgAAAAABJRU5ErkJggg=="
             items = [{"id": key, "resolution": "2560x1440", "size": 1048576, "thumbnail": thumbnail}
@@ -167,6 +168,14 @@ Item {
             QTest.qWait(20)
             grid = probe.findChild(QObject, "wallhavenResults")
             self.assertEqual(grid.property("count"), 2)
+            grid.setProperty("currentIndex", 1)
+            thumbnail_job.complete(json.dumps({"id": "abc123", "path": thumbnail}))
+            QTest.qWait(20)
+            self.assertEqual(engine.evaluate("probe.monitor.thumbnails.abc123").toString(), thumbnail)
+            self.assertEqual(grid.property("currentIndex"), 1)
+            self.assertEqual(engine.evaluate("probe.monitor.thumbnailId").toString(), "def456")
+            thumbnail_job.complete(json.dumps({"id": "def456", "path": thumbnail}))
+            self.assertEqual(grid.property("currentIndex"), 1)
             probe.findChild(QObject, "wallhavenQuery").setProperty("text", "space & mountains")
             probe.findChild(QObject, "wallhavenResolution").setProperty("currentIndex", 2)
             probe.findChild(QObject, "wallhavenSearch").clicked.emit()

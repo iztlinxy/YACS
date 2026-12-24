@@ -7,10 +7,14 @@ import "../" as Services
 QtObject {
     id: root
     readonly property string downloadFolder: FileStore.resolve("%USERPROFILE%/Pictures/Wallhaven")
+    readonly property string thumbnailFolder: FileStore.resolve("%LOCALAPPDATA%/YASB/data/IztliDots/wallhaven-thumbnails")
     readonly property bool searching: searchJob.running
     readonly property bool downloading: downloadJob.running
     readonly property bool ready: !throttle.running
     property var results: []
+    property var thumbnails: ({})
+    property var thumbnailQueue: []
+    property string thumbnailId: ""
     property int page: 1
     property int lastPage: 1
     property int total: 0
@@ -41,6 +45,8 @@ QtObject {
             root.lastPage = response.lastPage
             root.total = response.total ?? response.items.length
             root.searched = true
+            root.thumbnailQueue = response.items.filter(item => !root.thumbnails[item.id]).map(item => item.id)
+            root.loadNextThumbnail()
         }
         onFailed: root.error = "The Wallhaven search did not finish. Check your connection and try again."
     }
@@ -52,6 +58,31 @@ QtObject {
             root.pendingDownload = null
             root.downloadError = "The download did not finish. Check your connection and try again."
         }
+    }
+    readonly property Process thumbnailJob: Process {
+        format: "json"
+        timeout: 22000
+        onFinished: code => root.finishThumbnail(root.readResponse(output, code))
+        onFailed: root.finishThumbnail({})
+    }
+
+    function loadNextThumbnail() {
+        if (thumbnailJob.running || !thumbnailQueue.length) return
+        thumbnailId = thumbnailQueue[0]
+        thumbnailQueue = thumbnailQueue.slice(1)
+        thumbnailJob.command = command("Thumbnail").concat(["-Id", thumbnailId, "-Destination", thumbnailFolder])
+        thumbnailJob.run()
+    }
+    function finishThumbnail(response: var) {
+        if (thumbnailId) {
+            const next = Object.assign({}, thumbnails)
+            next[thumbnailId] = response.id === thumbnailId && typeof response.path === "string" && FileStore.exists(response.path)
+                ? Services.WallpaperCatalog.imageUrl(response.path) : ""
+            if (next[thumbnailId]) thumbnailQueue = thumbnailQueue.filter(id => id !== thumbnailId)
+            thumbnails = next
+            thumbnailId = ""
+        }
+        Qt.callLater(loadNextThumbnail)
     }
 
     function command(operation: string): var {
@@ -79,6 +110,7 @@ QtObject {
         sorting = order
         error = ""
         results = []
+        thumbnailQueue = []
         searchJob.command = command("Search").concat(query ? ["-Query", query] : [], resolution ? ["-Resolution", resolution] : [],
             ["-Categories", categories, "-Sorting", sorting, "-Page", String(targetPage)])
         throttle.interval = 1600

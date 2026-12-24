@@ -176,7 +176,7 @@ ColumnLayout {
                         Image {
                             id: thumbnail
                             anchors.fill: parent
-                            source: tile.modelData.thumbnail
+                            source: root.monitor.thumbnails[tile.modelData.id] ?? ""
                             sourceSize: Qt.size(320, 180)
                             fillMode: Image.PreserveAspectCrop
                             asynchronous: true
@@ -184,7 +184,8 @@ ColumnLayout {
                         UiText {
                             anchors.centerIn: parent
                             visible: thumbnail.status !== Image.Ready
-                            text: thumbnail.status === Image.Error ? "Preview unavailable" : "Loading…"
+                            text: thumbnail.status === Image.Error || (tile.modelData.id in root.monitor.thumbnails && !root.monitor.thumbnails[tile.modelData.id])
+                                ? "Preview unavailable" : "Loading…"
                             font.pixelSize: 11
                             color: Caelestia.muted
                         }

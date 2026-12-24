@@ -1,4 +1,5 @@
 #Requires -Version 5.1
+param([switch]$Live)
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/../yasb/services/wallhaven/Wallhaven.ps1"
 
@@ -10,21 +11,32 @@ function Expect-Failure([scriptblock]$Action) {
 }
 
 $script:png = [Convert]::FromBase64String('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNwaDjwHwAFBAKAPJ4DgAAAAABJRU5ErkJggg==')
+$script:jpeg = [byte[]]@(255, 216, 255, 224, 0, 16, 74, 70, 73, 70)
 $script:downloads = 0
 $script:brokenDownload = $false
 $script:offline = $false
+$script:curlStatus = '200'
+$script:forcedCurlExit = 0
 $script:uris = @()
-function Invoke-WebRequest {
-    param($Uri, [switch]$UseBasicParsing, $TimeoutSec, $MaximumRedirection, $UserAgent, $OutFile)
+$nativeCurl = ${function:Invoke-WallhavenCurl}
+function Invoke-WallhavenCurl {
+    param([string[]]$Arguments, [string]$ErrorFile)
+    Assert ($Arguments -contains '--ipv4') 'Wallhaven requests must use IPv4.'
+    Assert ($Arguments -notcontains '--insecure' -and $Arguments -contains '=https') 'HTTPS verification must remain enabled.'
+    $Uri = $Arguments[-1]
+    $OutFile = $Arguments[[Array]::IndexOf($Arguments, '--output') + 1]
     $script:uris += $Uri
-    if ($script:offline) { throw [Net.WebException]::new('Offline') }
-    if ($OutFile) {
+    if ($script:offline) { return @{ ExitCode = 6; Status = '000' } }
+    if ($script:forcedCurlExit) { return @{ ExitCode = $script:forcedCurlExit; Status = $script:curlStatus } }
+    if ($script:curlStatus -ne '200') { return @{ ExitCode = 0; Status = $script:curlStatus } }
+    if ($Uri.StartsWith('https://th.wallhaven.cc/')) {
+        [IO.File]::WriteAllBytes($OutFile, $script:jpeg)
+    } elseif ($Uri.StartsWith('https://w.wallhaven.cc/')) {
         $script:downloads++
         if ($script:brokenDownload) { [IO.File]::WriteAllText($OutFile, 'not an image') }
         else { [IO.File]::WriteAllBytes($OutFile, $script:png) }
-        return
-    }
-    @{ Content = ($script:response | ConvertTo-Json -Depth 8 -Compress) }
+    } else { [IO.File]::WriteAllText($OutFile, ($script:response | ConvertTo-Json -Depth 8 -Compress)) }
+    @{ ExitCode = 0; Status = '200' }
 }
 
 $temporaryRoot = [IO.Path]::GetFullPath([IO.Path]::GetTempPath())
@@ -53,6 +65,15 @@ try {
     $script:response.data = @()
     Assert ((Search-Wallhaven).items.Count -eq 0) 'Empty search results were rejected.'
 
+    $Id = 'abc123'
+    $Destination = Join-Path $work 'Thumbnails'
+    $preview = Save-WallhavenThumbnail
+    Assert ((Test-Path -LiteralPath $preview.path) -and !$preview.cached) 'Thumbnail was not cached.'
+    $previousRequests = $script:uris.Count
+    Assert ((Save-WallhavenThumbnail).cached -and $script:uris.Count -eq $previousRequests) 'Cached thumbnails were fetched again.'
+    [IO.File]::WriteAllText($preview.path, 'invalid preview')
+    Assert (!(Save-WallhavenThumbnail).cached) 'Invalid cached thumbnails were not refreshed.'
+
     $Operation = 'Download'
     $Id = 'abc123'
     $Destination = Join-Path $work 'Wall papers'
@@ -77,7 +98,42 @@ try {
     $script:offline = $true
     $failure = Invoke-Wallhaven | ConvertFrom-Json
     Assert ($failure.error -match 'connection' -and $failure.retryAfter -eq 0) 'Offline failure was not reported.'
+    $script:offline = $false
+    $script:curlStatus = '429'
+    $failure = Invoke-Wallhaven | ConvertFrom-Json
+    Assert ($failure.error -match 'limiting' -and $failure.retryAfter -eq 60) 'Rate limits were not reported.'
+    $script:curlStatus = '403'
+    $failure = Invoke-Wallhaven | ConvertFrom-Json
+    Assert ($failure.error -match 'refused') 'HTTP failures were not reported.'
+    $script:curlStatus = '200'
+    $script:forcedCurlExit = 28
+    $failure = Invoke-Wallhaven | ConvertFrom-Json
+    Assert ($failure.error -match 'time' -and $failure.error -notmatch 'HTTP 200') 'A stalled response was reported as an HTTP success.'
+    $script:forcedCurlExit = 0
     'Wallhaven tests passed: search, filters, pagination, downloads, cache, errors and file preservation.'
+
+    if ($Live) {
+        Set-Item -Path Function:Invoke-WallhavenCurl -Value $nativeCurl
+        $Query = 'mountains'
+        $Resolution = '1920x1080'
+        $Categories = '111'
+        $Sorting = 'relevance'
+        $Page = 1
+        $found = Search-Wallhaven
+        Assert ($found.items.Count -gt 0) 'The live search did not return wallpapers.'
+        $selected = $found.items | Where-Object { $_.size -gt 0 -and $_.size -le 5MB } | Sort-Object size | Select-Object -First 1
+        Assert ($null -ne $selected) 'The live search did not return a wallpaper under 5 MB for the download check.'
+        $Id = $selected.id
+        $Destination = Join-Path $work 'Live previews'
+        $preview = Save-WallhavenThumbnail
+        Assert ((Test-Path -LiteralPath $preview.path) -and (Save-WallhavenThumbnail).cached) 'The live thumbnail could not be loaded from cache.'
+        $Destination = Join-Path $work 'Live wallpapers'
+        $saved = Save-WallhavenWallpaper
+        Assert ((Test-Path -LiteralPath $saved.path) -and (Get-Item -LiteralPath $saved.path).Length -eq $selected.size) 'The live download was not saved completely.'
+        $cached = Save-WallhavenWallpaper
+        Assert ($cached.cached) 'The live cached wallpaper was downloaded again.'
+        "Live Wallhaven check passed: $($found.items.Count) results, thumbnail cached, wallpaper $Id downloaded ($($selected.size) bytes), cached copy verified."
+    }
 } finally {
     $resolved = [IO.Path]::GetFullPath($work)
     if (!$resolved.StartsWith($temporaryRoot, [StringComparison]::OrdinalIgnoreCase) -or

@@ -31,6 +31,13 @@ python -B tests/test_desktop.py -v
 The suite checks frame configuration, hotkeys, the palette, launcher actions,
 in-memory preferences and QML linting. Wallhaven tests use simulated network
 responses to cover search, pagination, downloads, cached files and failures.
+Add `-Live` to `test_wallhaven.ps1` to verify a real search, download a wallpaper
+under 5 MB to a temporary directory, and check reuse of the downloaded file
+and its thumbnail.
+Wallhaven requests use the Windows `curl.exe` HTTPS client over IPv4 so an
+unavailable IPv6 route does not stall the connection.
+Thumbnail transfers use the same client and a local cache, so Qt only loads
+preview images from disk.
 Run `./Scripts/Build-WallpaperPalette.ps1`
 to build the palette reader for your working copy. For visual testing, run
 `yasbc reload` after YASB changes and press **Alt + Shift + R** to reload GlazeWM.

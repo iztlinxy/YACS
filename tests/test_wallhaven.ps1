@@ -1,5 +1,5 @@
 #Requires -Version 5.1
-param([switch]$Live)
+param([switch]$Live, [string]$Runner)
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/../yasb/services/wallhaven/Wallhaven.ps1"
 
@@ -40,9 +40,18 @@ function Invoke-WallhavenCurl {
 }
 
 $temporaryRoot = [IO.Path]::GetFullPath([IO.Path]::GetTempPath())
-$work = Join-Path $temporaryRoot ('yacs-wallhaven-test-' + [Guid]::NewGuid().ToString('N'))
+$work = Join-Path $temporaryRoot ('yacs-wallhaven-test-' + [Guid]::NewGuid().ToString('N').Substring(0, 12))
 [void][IO.Directory]::CreateDirectory($work)
 try {
+    if (!$Runner) { $Runner = & "$PSScriptRoot/../Scripts/Build-Wallhaven.ps1" }
+    $Runner = (Get-Item -LiteralPath $Runner).FullName
+    $nativeFixture = & "$PSScriptRoot/Build-WallhavenFixture.ps1" -OutputPath (Join-Path $work 'WallhavenFixture.exe')
+    $nativeFolder = Join-Path $work 'Native tests [x]'
+    [void][IO.Directory]::CreateDirectory($nativeFolder)
+    & $nativeFixture test $nativeFolder
+    Assert ($LASTEXITCODE -eq 0) 'Compiled Wallhaven tests failed.'
+    $invalid = & $Runner -Operation Invalid | ConvertFrom-Json
+    Assert ($invalid.error -match 'Invalid Wallhaven operation') 'Compiled argument errors did not return JSON.'
     $item = @{
         id = 'abc123'; purity = 'sfw'; file_type = 'image/png'; file_size = $script:png.Length
         resolution = '1920x1080'; path = 'https://w.wallhaven.cc/full/ab/wallhaven-abc123.png'
@@ -133,6 +142,22 @@ try {
         $cached = Save-WallhavenWallpaper
         Assert ($cached.cached) 'The live cached wallpaper was downloaded again.'
         "Live Wallhaven check passed: $($found.items.Count) results, thumbnail cached, wallpaper $Id downloaded ($($selected.size) bytes), cached copy verified."
+
+        $nativeSearch = & $Runner -Operation Search -Query mountains -Resolution 1920x1080 -Sorting relevance | ConvertFrom-Json
+        Assert (!$nativeSearch.error -and $nativeSearch.items.Count -gt 0) ("Compiled live search failed: " + $nativeSearch.error)
+        $nativeItem = $nativeSearch.items | Where-Object { $_.size -gt 0 -and $_.size -le 5MB } | Sort-Object size | Select-Object -First 1
+        Assert ($null -ne $nativeItem) 'Compiled search did not return an image under 5 MB.'
+        $nativePreviewDir = Join-Path $work 'Native live previews'
+        $nativePreview = & $Runner -Operation Thumbnail -Id $nativeItem.id -Destination $nativePreviewDir | ConvertFrom-Json
+        Assert (!$nativePreview.error -and (Test-Path -LiteralPath $nativePreview.path)) ("Compiled preview failed: " + $nativePreview.error)
+        $nativePreviewCached = & $Runner -Operation Thumbnail -Id $nativeItem.id -Destination $nativePreviewDir | ConvertFrom-Json
+        Assert $nativePreviewCached.cached 'Compiled preview did not reuse the cached file.'
+        $nativeWallpaperDir = Join-Path $work 'Native live wallpapers'
+        $nativeSaved = & $Runner -Operation Download -Id $nativeItem.id -Destination $nativeWallpaperDir | ConvertFrom-Json
+        Assert (!$nativeSaved.error -and (Test-Path -LiteralPath $nativeSaved.path) -and (Get-Item -LiteralPath $nativeSaved.path).Length -eq $nativeItem.size) ("Compiled download failed: " + $nativeSaved.error)
+        $nativeCached = & $Runner -Operation Download -Id $nativeItem.id -Destination $nativeWallpaperDir | ConvertFrom-Json
+        Assert $nativeCached.cached 'Compiled wallpaper did not reuse the cached file.'
+        "Compiled live Wallhaven check passed: $($nativeSearch.items.Count) results, preview and wallpaper $($nativeItem.id) downloaded and reused."
     }
 } finally {
     $resolved = [IO.Path]::GetFullPath($work)

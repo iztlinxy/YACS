@@ -139,10 +139,12 @@ class DesktopTests(unittest.TestCase):
             component = QQmlComponent(engine)
             component.setData(b"""
 import QtQuick
+import Yasb
 import "modules/settings" as Settings
 import "services"
 Item {
     width: 640; height: 540
+    property var store: FileStore
     property var monitor: Wallhaven
     property var catalog: WallpaperCatalog
     property bool back: false
@@ -180,6 +182,8 @@ Item {
             probe.findChild(QObject, "wallhavenResolution").setProperty("currentIndex", 2)
             probe.findChild(QObject, "wallhavenSearch").clicked.emit()
             args = search.property("command").toVariant()
+            self.assertTrue(args[0].endswith("WallhavenClient.exe"))
+            self.assertNotIn("powershell.exe", args)
             self.assertEqual(args[args.index("-Query") + 1], "space & mountains")
             self.assertEqual(args[args.index("-Resolution") + 1], "2560x1440")
             search.complete(response)
@@ -224,6 +228,12 @@ Item {
             search.complete(json.dumps({"items": [], "page": 1, "lastPage": 1, "total": 0}))
             self.assertEqual(monitor.property("error"), "")
             self.assertEqual(grid.property("count"), 0)
+            engine.evaluate('probe.monitor.searchJob.failed("Failed to start")')
+            self.assertIn("connection", monitor.property("error"))
+            probe.property("store").setProperty("managed", False)
+            search.failed.emit("Failed to start")
+            self.assertIn("service is missing", monitor.property("error"))
+            probe.property("store").setProperty("managed", True)
             probe.findChild(QObject, "backFromWallpapers").clicked.emit()
             self.assertTrue(probe.property("back"))
             probe.deleteLater()

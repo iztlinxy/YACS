@@ -1,0 +1,331 @@
+{
+    "architecture":  "AMD64",
+    "measuredAtUtc":  "2026-12-24T20:06:03.3189349Z",
+    "scenarios":  {
+                      "Thumbnail":  {
+                                        "powershell":  {
+                                                           "medianElapsedMs":  674.45,
+                                                           "medianObservedPeakPrivateMiB":  80.23,
+                                                           "medianPeakWorkingSetMiB":  97.78,
+                                                           "minElapsedMs":  526.8,
+                                                           "samples":  [
+                                                                           {
+                                                                               "peakWorkingSetMiB":  97.78,
+                                                                               "observedPeakPrivateMiB":  80.23,
+                                                                               "cpuMs":  734.38,
+                                                                               "elapsedMs":  674.45
+                                                                           },
+                                                                           {
+                                                                               "peakWorkingSetMiB":  97.86,
+                                                                               "observedPeakPrivateMiB":  80.66,
+                                                                               "cpuMs":  828.12,
+                                                                               "elapsedMs":  694.71
+                                                                           },
+                                                                           {
+                                                                               "peakWorkingSetMiB":  98.09,
+                                                                               "observedPeakPrivateMiB":  80.38,
+                                                                               "cpuMs":  703.12,
+                                                                               "elapsedMs":  661.69
+                                                                           },
+                                                                           {
+                                                                               "peakWorkingSetMiB":  97.86,
+                                                                               "observedPeakPrivateMiB":  80.65,
+                                                                               "cpuMs":  765.62,
+                                                                               "elapsedMs":  696.56
+                                                                           },
+                                                                           {
+                                                                               "peakWorkingSetMiB":  97.54,
+                                                                               "observedPeakPrivateMiB":  80.15,
+                                                                               "cpuMs":  734.38,
+                                                                               "elapsedMs":  736.47
+                                                                           },
+                                                                           {
+                                                                               "peakWorkingSetMiB":  84.81,
+                                                                               "observedPeakPrivateMiB":  67.35,
+                                                                               "cpuMs":  687.5,
+                                                                               "elapsedMs":  526.8
+                                                                           },
+                                                                           {
+                                                                               "peakWorkingSetMiB":  84.57,
+                                                                               "observedPeakPrivateMiB":  67.31,
+                                                                               "cpuMs":  656.25,
+                                                                               "elapsedMs":  534.99
+                                                                           }
+                                                                       ],
+                                                           "medianCpuMs":  734.38,
+                                                           "maxElapsedMs":  736.47
+                                                       },
+                                        "compiled":  {
+                                                         "medianElapsedMs":  119.9,
+                                                         "medianObservedPeakPrivateMiB":  19.3,
+                                                         "medianPeakWorkingSetMiB":  24.59,
+                                                         "minElapsedMs":  111.48,
+                                                         "samples":  [
+                                                                         {
+                                                                             "peakWorkingSetMiB":  25.6,
+                                                                             "observedPeakPrivateMiB":  19.3,
+                                                                             "cpuMs":  125,
+                                                                             "elapsedMs":  121.09
+                                                                         },
+                                                                         {
+                                                                             "peakWorkingSetMiB":  24.59,
+                                                                             "observedPeakPrivateMiB":  19.38,
+                                                                             "cpuMs":  109.38,
+                                                                             "elapsedMs":  111.48
+                                                                         },
+                                                                         {
+                                                                             "peakWorkingSetMiB":  22.93,
+                                                                             "observedPeakPrivateMiB":  18.81,
+                                                                             "cpuMs":  109.38,
+                                                                             "elapsedMs":  118.97
+                                                                         },
+                                                                         {
+                                                                             "peakWorkingSetMiB":  24.21,
+                                                                             "observedPeakPrivateMiB":  19.27,
+                                                                             "cpuMs":  109.38,
+                                                                             "elapsedMs":  119.9
+                                                                         },
+                                                                         {
+                                                                             "peakWorkingSetMiB":  25.32,
+                                                                             "observedPeakPrivateMiB":  19.3,
+                                                                             "cpuMs":  125,
+                                                                             "elapsedMs":  131.75
+                                                                         },
+                                                                         {
+                                                                             "peakWorkingSetMiB":  24.25,
+                                                                             "observedPeakPrivateMiB":  19.38,
+                                                                             "cpuMs":  93.75,
+                                                                             "elapsedMs":  126.78
+                                                                         },
+                                                                         {
+                                                                             "peakWorkingSetMiB":  25.57,
+                                                                             "observedPeakPrivateMiB":  18.76,
+                                                                             "cpuMs":  109.38,
+                                                                             "elapsedMs":  116.57
+                                                                         }
+                                                                     ],
+                                                         "medianCpuMs":  109.38,
+                                                         "maxElapsedMs":  131.75
+                                                     }
+                                    },
+                      "Search":  {
+                                     "powershell":  {
+                                                        "medianElapsedMs":  741.97,
+                                                        "medianObservedPeakPrivateMiB":  84.5,
+                                                        "medianPeakWorkingSetMiB":  106.81,
+                                                        "minElapsedMs":  738.64,
+                                                        "samples":  [
+                                                                        {
+                                                                            "peakWorkingSetMiB":  105.84,
+                                                                            "observedPeakPrivateMiB":  85.15,
+                                                                            "cpuMs":  859.38,
+                                                                            "elapsedMs":  759.02
+                                                                        },
+                                                                        {
+                                                                            "peakWorkingSetMiB":  106.27,
+                                                                            "observedPeakPrivateMiB":  84.5,
+                                                                            "cpuMs":  812.5,
+                                                                            "elapsedMs":  753.55
+                                                                        },
+                                                                        {
+                                                                            "peakWorkingSetMiB":  107.39,
+                                                                            "observedPeakPrivateMiB":  84.07,
+                                                                            "cpuMs":  828.12,
+                                                                            "elapsedMs":  755.94
+                                                                        },
+                                                                        {
+                                                                            "peakWorkingSetMiB":  106.81,
+                                                                            "observedPeakPrivateMiB":  84.62,
+                                                                            "cpuMs":  875,
+                                                                            "elapsedMs":  741.97
+                                                                        },
+                                                                        {
+                                                                            "peakWorkingSetMiB":  105.77,
+                                                                            "observedPeakPrivateMiB":  83.84,
+                                                                            "cpuMs":  890.62,
+                                                                            "elapsedMs":  738.64
+                                                                        },
+                                                                        {
+                                                                            "peakWorkingSetMiB":  107.05,
+                                                                            "observedPeakPrivateMiB":  84.04,
+                                                                            "cpuMs":  890.62,
+                                                                            "elapsedMs":  740.71
+                                                                        },
+                                                                        {
+                                                                            "peakWorkingSetMiB":  107.16,
+                                                                            "observedPeakPrivateMiB":  86.23,
+                                                                            "cpuMs":  765.62,
+                                                                            "elapsedMs":  741.19
+                                                                        }
+                                                                    ],
+                                                        "medianCpuMs":  859.38,
+                                                        "maxElapsedMs":  759.02
+                                                    },
+                                     "compiled":  {
+                                                      "medianElapsedMs":  150.3,
+                                                      "medianObservedPeakPrivateMiB":  19.68,
+                                                      "medianPeakWorkingSetMiB":  26.1,
+                                                      "minElapsedMs":  137.95,
+                                                      "samples":  [
+                                                                      {
+                                                                          "peakWorkingSetMiB":  26.09,
+                                                                          "observedPeakPrivateMiB":  19.64,
+                                                                          "cpuMs":  156.25,
+                                                                          "elapsedMs":  160.95
+                                                                      },
+                                                                      {
+                                                                          "peakWorkingSetMiB":  26.13,
+                                                                          "observedPeakPrivateMiB":  19.77,
+                                                                          "cpuMs":  156.25,
+                                                                          "elapsedMs":  153.03
+                                                                      },
+                                                                      {
+                                                                          "peakWorkingSetMiB":  26.11,
+                                                                          "observedPeakPrivateMiB":  19.7,
+                                                                          "cpuMs":  156.25,
+                                                                          "elapsedMs":  161.92
+                                                                      },
+                                                                      {
+                                                                          "peakWorkingSetMiB":  26.11,
+                                                                          "observedPeakPrivateMiB":  19.67,
+                                                                          "cpuMs":  109.38,
+                                                                          "elapsedMs":  140.21
+                                                                      },
+                                                                      {
+                                                                          "peakWorkingSetMiB":  26.09,
+                                                                          "observedPeakPrivateMiB":  19.77,
+                                                                          "cpuMs":  125,
+                                                                          "elapsedMs":  150.3
+                                                                      },
+                                                                      {
+                                                                          "peakWorkingSetMiB":  26.09,
+                                                                          "observedPeakPrivateMiB":  19.68,
+                                                                          "cpuMs":  140.62,
+                                                                          "elapsedMs":  137.95
+                                                                      },
+                                                                      {
+                                                                          "peakWorkingSetMiB":  26.1,
+                                                                          "observedPeakPrivateMiB":  19.66,
+                                                                          "cpuMs":  156.25,
+                                                                          "elapsedMs":  145.01
+                                                                      }
+                                                                  ],
+                                                      "medianCpuMs":  156.25,
+                                                      "maxElapsedMs":  161.92
+                                                  }
+                                 },
+                      "Download":  {
+                                       "powershell":  {
+                                                          "medianElapsedMs":  617.89,
+                                                          "medianObservedPeakPrivateMiB":  68.17,
+                                                          "medianPeakWorkingSetMiB":  85.96,
+                                                          "minElapsedMs":  611.29,
+                                                          "samples":  [
+                                                                          {
+                                                                              "peakWorkingSetMiB":  85.99,
+                                                                              "observedPeakPrivateMiB":  68.18,
+                                                                              "cpuMs":  734.38,
+                                                                              "elapsedMs":  611.29
+                                                                          },
+                                                                          {
+                                                                              "peakWorkingSetMiB":  86,
+                                                                              "observedPeakPrivateMiB":  67.95,
+                                                                              "cpuMs":  843.75,
+                                                                              "elapsedMs":  709.56
+                                                                          },
+                                                                          {
+                                                                              "peakWorkingSetMiB":  85.92,
+                                                                              "observedPeakPrivateMiB":  68.17,
+                                                                              "cpuMs":  781.25,
+                                                                              "elapsedMs":  646.47
+                                                                          },
+                                                                          {
+                                                                              "peakWorkingSetMiB":  85.96,
+                                                                              "observedPeakPrivateMiB":  68.64,
+                                                                              "cpuMs":  765.62,
+                                                                              "elapsedMs":  617.89
+                                                                          },
+                                                                          {
+                                                                              "peakWorkingSetMiB":  85.7,
+                                                                              "observedPeakPrivateMiB":  67.45,
+                                                                              "cpuMs":  750,
+                                                                              "elapsedMs":  626.4
+                                                                          },
+                                                                          {
+                                                                              "peakWorkingSetMiB":  85.86,
+                                                                              "observedPeakPrivateMiB":  69.11,
+                                                                              "cpuMs":  703.12,
+                                                                              "elapsedMs":  615.92
+                                                                          },
+                                                                          {
+                                                                              "peakWorkingSetMiB":  86.06,
+                                                                              "observedPeakPrivateMiB":  68.02,
+                                                                              "cpuMs":  687.5,
+                                                                              "elapsedMs":  616.5
+                                                                          }
+                                                                      ],
+                                                          "medianCpuMs":  750,
+                                                          "maxElapsedMs":  709.56
+                                                      },
+                                       "compiled":  {
+                                                        "medianElapsedMs":  160.75,
+                                                        "medianObservedPeakPrivateMiB":  19.51,
+                                                        "medianPeakWorkingSetMiB":  26.02,
+                                                        "minElapsedMs":  145.21,
+                                                        "samples":  [
+                                                                        {
+                                                                            "peakWorkingSetMiB":  26.02,
+                                                                            "observedPeakPrivateMiB":  19.54,
+                                                                            "cpuMs":  156.25,
+                                                                            "elapsedMs":  156.96
+                                                                        },
+                                                                        {
+                                                                            "peakWorkingSetMiB":  25.55,
+                                                                            "observedPeakPrivateMiB":  19.41,
+                                                                            "cpuMs":  171.88,
+                                                                            "elapsedMs":  160.75
+                                                                        },
+                                                                        {
+                                                                            "peakWorkingSetMiB":  26.01,
+                                                                            "observedPeakPrivateMiB":  19.54,
+                                                                            "cpuMs":  156.25,
+                                                                            "elapsedMs":  170.65
+                                                                        },
+                                                                        {
+                                                                            "peakWorkingSetMiB":  26.67,
+                                                                            "observedPeakPrivateMiB":  19.38,
+                                                                            "cpuMs":  156.25,
+                                                                            "elapsedMs":  172.09
+                                                                        },
+                                                                        {
+                                                                            "peakWorkingSetMiB":  25.89,
+                                                                            "observedPeakPrivateMiB":  20.2,
+                                                                            "cpuMs":  156.25,
+                                                                            "elapsedMs":  145.21
+                                                                        },
+                                                                        {
+                                                                            "peakWorkingSetMiB":  26.69,
+                                                                            "observedPeakPrivateMiB":  19.43,
+                                                                            "cpuMs":  171.88,
+                                                                            "elapsedMs":  168.4
+                                                                        },
+                                                                        {
+                                                                            "peakWorkingSetMiB":  26.68,
+                                                                            "observedPeakPrivateMiB":  19.51,
+                                                                            "cpuMs":  140.62,
+                                                                            "elapsedMs":  151.72
+                                                                        }
+                                                                    ],
+                                                        "medianCpuMs":  156.25,
+                                                        "maxElapsedMs":  172.09
+                                                    }
+                                   }
+                  },
+    "os":  "Microsoft Windows NT 10.0.26300.0",
+    "pollIntervalMs":  2,
+    "scope":  "Fresh process per sample, alternating engines after one warm-up each. Search uses 24 local API records; Download copies a synthetic 2 MiB PNG-signature payload via injected transport. Thumbnail uses actual production CLI and a valid cached JPEG. Excludes internet, curl children, QML and fixture setup. Memory is the parent process only: last observed OS peak working set and sampled peak private bytes; peaks near exit may be missed.",
+    "samplesPerEngine":  7,
+    "sourceSha256":  "8593FE49EB191E81AD818FAA7660E07D9DE12A4F88C6ACF69BD6B21ED45D82F0",
+    "powershellVersion":  "5.1.26100.10248",
+    "legacySha256":  "27DA4B09178AA97D712F61AF190E6C7B83800908776F42D53449ECD517273DF6"
+}

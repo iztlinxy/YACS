@@ -16,6 +16,7 @@ $out = Join-Path $root 'dist'
 $zip = Join-Path $out "YACS-v$version.zip"
 $paletteEntry = 'yasb/services/wallpapers/Read-WallpaperPalette.exe'
 $updaterEntry = 'yasb/services/updates/UpdaterHost.exe'
+$wallhavenEntry = 'yasb/services/wallhaven/WallhavenClient.exe'
 
 # Only tracked runtime files. Never include local .env, logs, or maintenance tools.
 $tracked = git -C $root ls-files -- yasb glazewm/config.yaml version.json Scripts LICENSE docs/licenses
@@ -24,6 +25,7 @@ $requiredFiles = @(
     'version.json', 'Scripts/Get-DotfilesVersion.ps1', 'Scripts/Set-DotfilesEnvironment.ps1',
     'Scripts/Update-Yacs.ps1',
     'Scripts/Build-Updater.ps1', 'yasb/services/updates/UpdaterHost.cs',
+    'Scripts/Build-Wallhaven.ps1', 'yasb/services/wallhaven/WallhavenClient.cs',
     'glazewm/config.yaml', 'yasb/config.yaml', 'yasb/settings/Desktop.qml',
     'yasb/settings/Typography.qml', 'yasb/settings/Symbols.qml',
     'yasb/fonts/GoogleSansFlex/GoogleSansFlex.ttf', 'yasb/fonts/GoogleSansFlex/OFL.txt',
@@ -34,7 +36,7 @@ $requiredFiles = @(
     'LICENSE', 'docs/licenses/GPL-3.0.txt', 'docs/licenses/notices.md'
 )
 $files = @($tracked | Where-Object {
-    if ($_ -match '(^|/)\.env($|\.)' -or $_ -ceq 'yasb/services/wallpapers/Read-WallpaperPalette.ps1') { return $false }
+    if ($_ -match '(^|/)\.env($|\.)' -or $_ -cin @('yasb/services/wallpapers/Read-WallpaperPalette.ps1', 'yasb/services/wallhaven/Wallhaven.ps1')) { return $false }
     $_ -cin $requiredFiles -or
     $_ -cmatch '^yasb/(components|layouts|modules|services|settings|themes|widgets)/(.+\.(qml|js|svg)|(.+/)?qmldir)$' -or
     $_ -cmatch '^yasb/services/(?:[^/]+/)*[^/]+\.ps1$'
@@ -45,6 +47,7 @@ foreach ($required in $requiredFiles) {
 
 $paletteReader = & "$PSScriptRoot\Build-WallpaperPalette.ps1" -OutputPath (Join-Path $out 'Read-WallpaperPalette.exe')
 $updaterHost = & "$PSScriptRoot\Build-Updater.ps1" -OutputPath (Join-Path $out 'UpdaterHost.exe')
+$wallhavenClient = & "$PSScriptRoot\Build-Wallhaven.ps1" -OutputPath (Join-Path $out 'WallhavenClient.exe')
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
 $stream = [IO.File]::Open($zip, [IO.FileMode]::Create)
 try {
@@ -63,6 +66,8 @@ try {
         $inventory[$paletteEntry] = (Get-FileHash -LiteralPath $paletteReader -Algorithm SHA256).Hash
         [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $updaterHost, $updaterEntry)
         $inventory[$updaterEntry] = (Get-FileHash -LiteralPath $updaterHost -Algorithm SHA256).Hash
+        [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $wallhavenClient, $wallhavenEntry)
+        $inventory[$wallhavenEntry] = (Get-FileHash -LiteralPath $wallhavenClient -Algorithm SHA256).Hash
         $entry = $archive.CreateEntry('.yacs-package.json')
         $writer = [IO.StreamWriter]::new($entry.Open(), [Text.UTF8Encoding]::new($false))
         try { $writer.Write((@{ format = 1; version = $version; files = $inventory } | ConvertTo-Json -Depth 4)) }
@@ -75,6 +80,7 @@ $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash
 
 if ($Test) {
     & "$root\tests\test_wallpaper.ps1" -Runner $paletteReader
+    & "$root\tests\test_wallhaven.ps1" -Runner $wallhavenClient
     & "$root\tests\test_updater_host.ps1" -HostPath $updaterHost
     & "$root\tests\test_update.ps1" -Package $zip
     & "$root\tests\test_update.ps1" -Package $zip -NativeHost $updaterHost

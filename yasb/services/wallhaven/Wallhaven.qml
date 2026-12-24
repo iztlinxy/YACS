@@ -6,6 +6,7 @@ import "../" as Services
 
 QtObject {
     id: root
+    readonly property string clientPath: FileStore.resolve(Qt.resolvedUrl("WallhavenClient.exe").toString())
     readonly property string downloadFolder: FileStore.resolve("%USERPROFILE%/Pictures/Wallhaven")
     readonly property string thumbnailFolder: FileStore.resolve("%LOCALAPPDATA%/YASB/data/IztliDots/wallhaven-thumbnails")
     readonly property bool searching: searchJob.running
@@ -48,7 +49,7 @@ QtObject {
             root.thumbnailQueue = response.items.filter(item => !root.thumbnails[item.id]).map(item => item.id)
             root.loadNextThumbnail()
         }
-        onFailed: root.error = "The Wallhaven search did not finish. Check your connection and try again."
+        onFailed: root.error = root.serviceFailure("The Wallhaven search did not finish. Check your connection and try again.")
     }
     readonly property Process downloadJob: Process {
         format: "json"
@@ -56,7 +57,7 @@ QtObject {
         onFinished: code => root.finishDownload(root.readResponse(output, code))
         onFailed: {
             root.pendingDownload = null
-            root.downloadError = "The download did not finish. Check your connection and try again."
+            root.downloadError = root.serviceFailure("The download did not finish. Check your connection and try again.")
         }
     }
     readonly property Process thumbnailJob: Process {
@@ -86,8 +87,11 @@ QtObject {
     }
 
     function command(operation: string): var {
-        return ["powershell.exe", "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-ExecutionPolicy", "RemoteSigned",
-            "-File", FileStore.resolve(Qt.resolvedUrl("Wallhaven.ps1").toString()), "-Operation", operation]
+        return [clientPath, "-Operation", operation]
+    }
+    function serviceFailure(message: string): string {
+        return FileStore.exists(clientPath) ? message
+            : "The Wallhaven service is missing. Re-extract the complete YACS release ZIP."
     }
     function readResponse(output: string, code: int): var {
         try {

@@ -37,7 +37,11 @@ and its thumbnail.
 Wallhaven requests use the Windows `curl.exe` HTTPS client over IPv4 so an
 unavailable IPv6 route does not stall the connection.
 Thumbnail transfers use the same client and a local cache, so Qt only loads
-preview images from disk.
+preview images from disk. QML invokes the compiled `WallhavenClient.exe` for
+searches, previews and downloads; it does not launch PowerShell for Wallhaven.
+Run `./Scripts/Build-Wallhaven.ps1` after changing its C# source.
+The PowerShell implementation stays in the repository as a regression and
+performance baseline and is excluded from the release ZIP.
 Run `./Scripts/Build-WallpaperPalette.ps1`
 to build the palette reader for your working copy. `./Scripts/Build-Updater.ps1`
 builds the C# update host with the Windows .NET Framework compiler.
@@ -57,7 +61,7 @@ On Windows with Git and PowerShell, run the following command from the repositor
 .\Scripts\Build-Release.ps1 -Test
 ```
 
-The script builds the wallpaper palette reader and the compiled update host, then packages the tracked runtime
+The script builds the wallpaper palette reader, update host and Wallhaven client, then packages the tracked runtime
 and license files in `dist\YACS-v<version>.zip`. The ZIP includes a file inventory
 for preserving local changes during later updates. The SHA-256 file goes beside
 the ZIP. Add new runtime files to Git before building. The test suite applies
@@ -65,6 +69,25 @@ the package to temporary installations with both the legacy PowerShell engine
 and the compiled engine. It checks validation, preservation and failures before
 replacement. The host test checks detached startup, error reporting and path validation
 without downloading files or stopping the desktop.
+Wallhaven tests exercise both engines with simulated responses. `-Live` also
+checks both real search/download/cache flows without applying a wallpaper.
+
+## Measure Wallhaven
+
+Use Windows PowerShell 5.1 for the benchmark; its profiler loads the .NET Framework test assembly.
+
+```powershell
+.\Scripts\Build-Wallhaven.ps1
+.\tests\test_wallhaven.ps1 -Live
+.\Scripts\Measure-Wallhaven.ps1 -Samples 7
+```
+
+The benchmark compares new processes with the same local inputs and validates
+every response. It records elapsed time, process CPU time, observed peak working
+set and sampled peak private bytes. The cached-preview case invokes the actual
+production executables; search and download use test-only transport injection
+to exclude Internet latency. No injection option is exposed in the production CLI.
+See [Wallhaven measurements and limits](../benchmarks/wallhaven.md).
 
 ## Diagnose and measure the updater
 

@@ -1,7 +1,8 @@
 #Requires -Version 5.1
-param([Parameter(Mandatory)][string]$Package, [string]$NativeHost)
+param([Parameter(Mandatory)][string]$Package, [string]$NativeHost, [string]$BaselinePackage)
 $ErrorActionPreference = 'Stop'
 $Package = (Get-Item -LiteralPath $Package).FullName
+if ($BaselinePackage) { $BaselinePackage = (Get-Item -LiteralPath $BaselinePackage).FullName }
 if (!$NativeHost) { $NativeHost = & "$PSScriptRoot/../Scripts/Build-Updater.ps1" }
 [void][Reflection.Assembly]::Load([IO.File]::ReadAllBytes((Get-Item -LiteralPath $NativeHost).FullName))
 function Install-YacsUpdate([string]$Root, [string]$Package, [string]$Version, [scriptblock]$BeforeReplace = {}) {
@@ -77,6 +78,13 @@ try {
     catch { $failed = $_.Exception.Message -like 'YACS package file failed verification:*' }
     Assert-Update ($failed -and (Get-InstalledVersion $root) -eq '0.0.9') 'Reject changed package contents before stopping the desktop'
 
+    $verified = [UpdaterHost]::VerifyPackage($root, $Package, $current)
+    Assert-Update (!$verified.Backup -and (Get-InstalledVersion $root) -eq '0.0.9' -and !(Get-ChildItem -LiteralPath $fixture -Directory -Filter 'YACS-backup-*')) 'Preflight verifies the package without replacing or backing up the installation'
+    $failed = $false
+    try { [void][UpdaterHost]::VerifyPackage($root, $tamperedZip, $current) }
+    catch { $failed = $_.Exception.GetBaseException().Message -like 'YACS package file failed verification:*' }
+    Assert-Update $failed 'Preflight rejects changed package contents'
+
     $failed = $false
     try { Install-YacsUpdate $root $Package $current { throw 'Desktop did not stop' } }
     catch {
@@ -92,6 +100,22 @@ try {
     Assert-Update (!(Test-Path -LiteralPath $staleFile)) 'Update retires unchanged files removed from the release'
     Assert-Update ($backup -like "$fixture*YACS-backup-0.0.9-*" -and (Get-InstalledVersion $backup) -eq '0.0.9') 'The original version remains in its backup folder'
     Assert-Update (!(Get-ChildItem -LiteralPath $fixture -Force -Filter '.yacs-stage-*')) 'No staging folders remain'
+
+    if ($BaselinePackage) {
+        $upgrade = Join-Path $fixture 'Published baseline'
+        [IO.Compression.ZipFile]::ExtractToDirectory($BaselinePackage, $upgrade)
+        $before = Get-InstalledVersion $upgrade
+        [IO.File]::WriteAllText((Join-Path $upgrade 'yasb/.env'), 'YASB_WALLPAPERS_PATH=D:/Private pictures')
+        [IO.File]::WriteAllText((Join-Path $upgrade 'glazewm/config.yaml'), '# Published baseline local rules')
+        $previous = Install-YacsUpdate $upgrade $Package $current
+        Assert-Update ((Get-InstalledVersion $upgrade) -eq $current -and (Get-InstalledVersion $previous) -eq $before) "Published $before upgrades to $current and retains its backup"
+        Assert-Update ([IO.File]::ReadAllText((Join-Path $upgrade 'yasb/.env')) -eq 'YASB_WALLPAPERS_PATH=D:/Private pictures' -and
+            [IO.File]::ReadAllText((Join-Path $upgrade 'glazewm/config.yaml')) -eq '# Published baseline local rules') 'Published-release upgrade preserves local files'
+        $updated = Get-Content -LiteralPath (Join-Path $upgrade '.yacs-package.json') -Raw | ConvertFrom-Json
+        foreach ($managed in @('yasb/services/updates/UpdaterHost.exe', 'yasb/services/wallhaven/WallhavenClient.exe', 'Scripts/Update-Yacs.ps1')) {
+            Assert-Update ((Get-FileHash -LiteralPath (Join-Path $upgrade $managed) -Algorithm SHA256).Hash -eq $updated.files.$managed) "Published-release upgrade installs $managed"
+        }
+    }
 } finally {
     if ([IO.Directory]::Exists($fixture)) {
         $actual = (Get-Item -LiteralPath $fixture).FullName

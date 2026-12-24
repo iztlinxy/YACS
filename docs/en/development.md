@@ -69,6 +69,8 @@ the package to temporary installations with the compiled engine. It checks
 validation, preservation and failures before
 replacement. The host test checks detached startup, error reporting and path validation
 without downloading files or stopping the desktop.
+When packaging from PowerShell 7, the installer transaction test runs in Windows
+PowerShell so it loads the same .NET Framework runtime as the updater executable.
 Wallhaven tests exercise the compiled client with simulated responses. `-Live`
 also checks the real search/download/cache flow without applying a wallpaper.
 
@@ -116,6 +118,12 @@ timestamps during long operations.
 .\Scripts\Measure-UpdaterInstall.ps1 -Package .\dist\YACS-v0.2.0.zip
 ```
 
+`tests/test_updater_live.ps1 -SeedPackage <ZIP> -Tag <published-tag> -HostPath <UpdaterHost.exe>`
+checks the real HTTPS download, ZIP checksum, file inventory and progress result
+in a temporary installation. It passes `--verify-download` and leaves the desktop
+and installation in place. `-Install` also applies the downloaded package in the
+fixture, and requires YASB and GlazeWM to be stopped first.
+
 The startup probe measures a new process and one line of output. The install
 benchmark uses temporary copies of the ZIP with local edits and measures
 the current compiled engine after a warm-up.
@@ -128,7 +136,8 @@ benchmark measures download or desktop restart latency. See the recorded
 Update `version` in `version.json` and push the change to `main`. The
 [release workflow](../../.github/workflows/release.yml) checks the version,
 builds and tests the ZIP, then creates the tag and GitHub release with the ZIP
-and its SHA-256 checksum. GitHub generates the release notes.
+and its SHA-256 checksum. Notes come from `docs/releases/<tag>.md` when present;
+otherwise GitHub generates them.
 
 Versions ending in `-beta.N` are prereleases. The workflow skips existing
 releases and drafts and stops if a tag already exists without a release.

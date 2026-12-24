@@ -21,6 +21,7 @@ on:
       - 'tests/test_wallpaper.ps1'
       - 'tests/test_update.ps1'
       - 'tests/test_updater_host.ps1'
+      - 'tests/test_updater_live.ps1'
   workflow_dispatch:
 
 permissions:
@@ -85,7 +86,10 @@ jobs:
           if ((Get-Content -LiteralPath "$path.sha256" -Raw).Trim() -ne "$hash  $file") {
             throw "Falló la verificación de $file."
           }
-          $options = @('--target', $env:GITHUB_SHA, '--title', "YACS $env:TAG", '--generate-notes')
+          $options = @('--target', $env:GITHUB_SHA, '--title', "YACS $env:TAG")
+          $notes = "docs/releases/$env:TAG.md"
+          if (Test-Path -LiteralPath $notes) { $options += @('--notes-file', $notes) }
+          else { $options += '--generate-notes' }
           if ($env:CHANNEL -eq 'beta') { $options += @('--prerelease', '--latest=false') }
           gh release create $env:TAG @options $path "$path.sha256"
           if ($LASTEXITCODE -ne 0) { throw "No se pudo publicar $env:TAG." }

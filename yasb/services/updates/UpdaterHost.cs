@@ -20,7 +20,7 @@ public static class UpdaterHost
     private static readonly Stopwatch Clock = Stopwatch.StartNew();
     private static readonly object StatusLock = new object();
     private static string CurrentState = "", CurrentMessage = "";
-    private static bool CheckOnly;
+    private static bool CheckOnly, VerifyDownload;
     static UpdaterHost()
     {
         AppContext.SetSwitch("Switch.System.IO.UseLegacyPathHandling", false);
@@ -41,6 +41,7 @@ public static class UpdaterHost
             {
                 if (args[i] == "--worker") { worker = true; continue; }
                 if (args[i] == "--check") { CheckOnly = true; continue; }
+                if (args[i] == "--verify-download") { VerifyDownload = true; continue; }
                 if (i + 1 >= args.Length) throw new ArgumentException("Missing updater argument.");
                 string key = args[i], value = args[++i];
                 if (key == "--root") Root = Path.GetFullPath(value).TrimEnd('\\', '/');
@@ -50,6 +51,7 @@ public static class UpdaterHost
             }
             if (String.IsNullOrEmpty(ResultPath))
                 ResultPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "YASB", "data", "IztliDots", "update-result.json");
+            if (CheckOnly && VerifyDownload) throw new ArgumentException("Choose either a local check or download verification.");
             if (!Regex.IsMatch(Tag, @"\Av(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-beta\.[1-9][0-9]*)?\z"))
                 throw new ArgumentException("Invalid YACS release tag.");
             if (!Directory.Exists(Root) || !File.Exists(Path.Combine(Root, ".yacs-package.json")))
@@ -86,7 +88,7 @@ public static class UpdaterHost
         }
         WriteStatus("running", "Starting the YACS updater…");
         ProcessStartInfo start = Hidden(executable);
-        start.Arguments = "--worker --root " + Quote(Root) + " --tag " + Quote(Tag) + " --result " + Quote(ResultPath) + (CheckOnly ? " --check" : "");
+        start.Arguments = "--worker --root " + Quote(Root) + " --tag " + Quote(Tag) + " --result " + Quote(ResultPath) + (CheckOnly ? " --check" : "") + (VerifyDownload ? " --verify-download" : "");
         // Separate pipes keep the worker from inheriting YASB's monitored pipe.
         start.RedirectStandardOutput = true;
         start.RedirectStandardError = true;
@@ -132,6 +134,13 @@ public static class UpdaterHost
                 throw new IOException("The downloaded YACS ZIP does not match its SHA-256 checksum.");
             long downloadMs = download.ElapsedMilliseconds;
             WriteStatus("running", "Verifying and preparing the YACS update…");
+            if (VerifyDownload)
+            {
+                InstallResult verified = VerifyPackage(Root, zip, Tag.Substring(1));
+                AppendLog("Verified: downloadMs=" + downloadMs + "; verifyMs=" + verified.VerifyMs + "; totalMs=" + Clock.ElapsedMilliseconds);
+                WriteStatus("success", "YACS " + Tag + " download and package verified. Installation left in place.");
+                return;
+            }
             installed = Install(Root, zip, Tag.Substring(1), delegate
             {
                 restartYasb = DesktopRunning("yasb", session);
@@ -241,13 +250,21 @@ public static class UpdaterHost
     }
     public static InstallResult Install(string folder, string package, string expectedVersion, Action beforeReplace)
     {
+        return ApplyPackage(folder, package, expectedVersion, beforeReplace, false);
+    }
+    public static InstallResult VerifyPackage(string folder, string package, string expectedVersion)
+    {
+        return ApplyPackage(folder, package, expectedVersion, null, true);
+    }
+    private static InstallResult ApplyPackage(string folder, string package, string expectedVersion, Action beforeReplace, bool verifyOnly)
+    {
         Stopwatch total = Stopwatch.StartNew(), phase = Stopwatch.StartNew();
         InstallResult result = new InstallResult();
         folder = Path.GetFullPath(folder).TrimEnd('\\', '/');
         string parent = Path.GetDirectoryName(folder);
         if (String.IsNullOrEmpty(parent) || Directory.Exists(Path.Combine(folder, ".git")) || File.Exists(Path.Combine(folder, ".git"))) throw new IOException("Update a Git checkout with Git.");
         Inventory baseline = ReadInventory(folder);
-        if (baseline.Version == expectedVersion) throw new IOException("This version of YACS is already installed.");
+        if (!verifyOnly && baseline.Version == expectedVersion) throw new IOException("This version of YACS is already installed.");
         GetFiles(folder);
         string stage = Path.Combine(parent, ".yacs-stage-" + Path.GetRandomFileName().Replace(".", ""));
         string backup = Path.Combine(parent, "YACS-backup-" + baseline.Version + "-" + Guid.NewGuid().ToString("N").Substring(0, 8));
@@ -279,6 +296,7 @@ public static class UpdaterHost
                 if (!paths.ContainsKey(file.Key) || !String.Equals(HashFile(Path.Combine(stage, file.Key)), file.Value, StringComparison.OrdinalIgnoreCase))
                     throw new IOException("YACS package file failed verification: " + file.Key);
             result.VerifyMs = phase.ElapsedMilliseconds;
+            if (verifyOnly) { result.TotalMs = total.ElapsedMilliseconds; return result; }
             phase.Restart();
             if (beforeReplace != null) beforeReplace();
             result.StopMs = phase.ElapsedMilliseconds;

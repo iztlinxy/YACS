@@ -82,7 +82,11 @@ if ($Test) {
     & "$root\tests\test_wallpaper.ps1" -Runner $paletteReader
     & "$root\tests\test_wallhaven.ps1" -Runner $wallhavenClient
     & "$root\tests\test_updater_host.ps1" -HostPath $updaterHost
-    & "$root\tests\test_update.ps1" -Package $zip -NativeHost $updaterHost
+    # This test loads the .NET Framework updater assembly. Use its matching CLR
+    # even when Build-Release is invoked from PowerShell 7 (including GitHub CI).
+    $frameworkShell = Join-Path $env:WINDIR 'System32/WindowsPowerShell/v1.0/powershell.exe'
+    & $frameworkShell -NoLogo -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "$root\tests\test_update.ps1" -Package $zip -NativeHost $updaterHost
+    if ($LASTEXITCODE -ne 0) { throw 'The updater package tests failed.' }
 }
 Write-Output $zip
 

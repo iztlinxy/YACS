@@ -13,6 +13,7 @@ Button {
     property string glyph: Symbols.apps
     property bool selected: false
     property bool thumbnail: false
+    readonly property bool showIcon: thumbnail || Desktop.enabled("launcherIcons")
     width: ListView.view ? ListView.view.width : implicitWidth
     height: thumbnail ? 88 : 56
     padding: 10
@@ -28,7 +29,8 @@ Button {
             id: artwork
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
-            width: root.thumbnail ? 108 : 28
+            visible: root.showIcon
+            width: !root.showIcon ? 0 : root.thumbnail ? 108 : 28
             height: root.thumbnail ? 62 : 28
             Image {
                 id: picture
@@ -47,7 +49,7 @@ Button {
         }
         Column {
             anchors.left: artwork.right
-            anchors.leftMargin: 12
+            anchors.leftMargin: root.showIcon ? 12 : 0
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             spacing: 3
@@ -64,6 +66,7 @@ Button {
                 font.family: Typography.sans
                 width: parent.width
                 text: root.description
+                visible: text !== "" && Desktop.enabled("launcherDescriptions")
                 textFormat: Text.PlainText
                 font.pixelSize: 12
                 color: root.bar.theme.colors.textSecondary

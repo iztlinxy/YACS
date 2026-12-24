@@ -205,106 +205,118 @@ Item {
                     color: parent.color
                 }
             }
-            ColumnLayout {
+            Item {
+                id: launcherContent
                 anchors.fill: parent
                 anchors.leftMargin: 36; anchors.rightMargin: 36
                 anchors.topMargin: 14; anchors.bottomMargin: 12
-                spacing: 10
-                StackLayout {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    currentIndex: root.wallpaperMode ? 2 : root.commandMode ? 1 : root.homeMode ? 3 : 0
-                    ListView {
-                        id: appResults
-                        clip: true
-                        model: search.results
-                        spacing: 2
-                        boundsBehavior: Flickable.StopAtBounds
-                        ScrollBar.vertical: ScrollBar {}
-                        delegate: LauncherResult {
-                            required property int index
-                            required property var model
-                            bar: root.bar
-                            title: model.title
-                            description: model.description
-                            imageSource: model.icon
-                            glyph: root.query.startsWith("=") ? Symbols.calculate
-                                : root.query.startsWith("~") ? Symbols.straighten
-                                : root.query.startsWith("@") ? Symbols.desktop_windows : Symbols.apps
-                            selected: ListView.isCurrentItem && !model.separator
-                            enabled: !model.separator
-                            height: model.separator ? 28 : 56
-                            onClicked: search.execute(index)
+                readonly property bool searchTop: Desktop.enabled("launcherSearchTop")
+
+                ColumnLayout {
+                    anchors.fill: parent
+                    anchors.topMargin: launcherContent.searchTop ? searchBox.height + 10 : 0
+                    anchors.bottomMargin: launcherContent.searchTop ? 0 : searchBox.height + 10
+                    spacing: 10
+                    StackLayout {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        currentIndex: root.wallpaperMode ? 2 : root.commandMode ? 1 : root.homeMode ? 3 : 0
+                        ListView {
+                            id: appResults
+                            clip: true
+                            model: search.results
+                            spacing: 2
+                            boundsBehavior: Flickable.StopAtBounds
+                            ScrollBar.vertical: ScrollBar {}
+                            delegate: LauncherResult {
+                                required property int index
+                                required property var model
+                                bar: root.bar
+                                title: model.title
+                                description: model.description
+                                imageSource: model.icon
+                                glyph: root.query.startsWith("=") ? Symbols.calculate
+                                    : root.query.startsWith("~") ? Symbols.straighten
+                                    : root.query.startsWith("@") ? Symbols.desktop_windows : Symbols.apps
+                                selected: ListView.isCurrentItem && !model.separator
+                                enabled: !model.separator
+                                height: model.separator ? 28 : 56
+                                onClicked: search.execute(index)
+                            }
+                            Connections {
+                                target: search.results
+                                function onModelReset() {
+                                    appResults.currentIndex = 0
+                                    Qt.callLater(function() {
+                                        if (!root.commandMode && !root.wallpaperMode && !root.homeMode && appResults.currentItem && !appResults.currentItem.enabled)
+                                            root.moveSelection(1)
+                                    })
+                                }
+                            }
                         }
-                        Connections {
-                            target: search.results
-                            function onModelReset() {
-                                appResults.currentIndex = 0
-                                Qt.callLater(function() {
-                                    if (!root.commandMode && !root.wallpaperMode && !root.homeMode && appResults.currentItem && !appResults.currentItem.enabled)
-                                        root.moveSelection(1)
-                                })
+                        ListView {
+                            id: commandResults
+                            clip: true
+                            model: root.commands
+                            delegate: LauncherResult {
+                                required property var modelData
+                                bar: root.bar
+                                title: modelData.title
+                                description: modelData.description
+                                glyph: Symbols[modelData.symbol]
+                                selected: ListView.isCurrentItem
+                                onClicked: root.dispatch(modelData)
+                            }
+                        }
+                        WallpaperCarousel {
+                            id: wallpaperResults
+                            bar: root.bar
+                            images: root.images
+                            onNavigationStarted: root.positionOnOpen = false
+                            onBrowsed: path => {
+                                if (root.wallpaperMode && panel.visible) root.selectWallpaper(path)
+                            }
+                            onChosen: path => root.chooseWallpaper(path)
+                        }
+                        ListView {
+                            id: installedResults
+                            clip: true
+                            model: root.homeApps
+                            spacing: 2
+                            boundsBehavior: Flickable.StopAtBounds
+                            ScrollBar.vertical: ScrollBar {}
+                            delegate: LauncherResult {
+                                required property var modelData
+                                bar: root.bar
+                                title: modelData.name
+                                description: "Open app"
+                                imageSource: (modelData.icon || "").replace(/\/\d+$/, "/" + installedApps.iconRevision)
+                                selected: ListView.isCurrentItem
+                                onClicked: { installedApps.launch(modelData.id); panel.close() }
                             }
                         }
                     }
-                    ListView {
-                        id: commandResults
-                        clip: true
-                        model: root.commands
-                        delegate: LauncherResult {
-                            required property var modelData
-                            bar: root.bar
-                            title: modelData.title
-                            description: modelData.description
-                            glyph: Symbols[modelData.symbol]
-                            selected: ListView.isCurrentItem
-                            onClicked: root.dispatch(modelData)
-                        }
+                    Label {
+                        font.family: Typography.sans
+                        Layout.fillWidth: true
+                        visible: text !== ""
+                        text: root.errorMessage || (root.wallpaperMode
+                            ? WallpaperCatalog.scanning ? "Looking for wallpapers…" : !wallpaperResults.count ? "No wallpapers found. Set YASB_WALLPAPERS_PATH in .env." : ""
+                            : root.commandMode && !commandResults.count ? "No matching actions. Type > to see all actions."
+                            : root.homeMode ? installedApps.loading ? "Loading apps…" : !installedResults.count ? "No installed apps found." : ""
+                            : !root.commandMode && !appResults.count ? search.loading ? "Searching…" : "No results" : "")
+                        wrapMode: Text.Wrap
+                        font.pixelSize: 12
+                        color: root.bar.theme.colors.textSecondary
                     }
-                    WallpaperCarousel {
-                        id: wallpaperResults
-                        bar: root.bar
-                        images: root.images
-                        onNavigationStarted: root.positionOnOpen = false
-                        onBrowsed: path => {
-                            if (root.wallpaperMode && panel.visible) root.selectWallpaper(path)
-                        }
-                        onChosen: path => root.chooseWallpaper(path)
-                    }
-                    ListView {
-                        id: installedResults
-                        clip: true
-                        model: root.homeApps
-                        spacing: 2
-                        boundsBehavior: Flickable.StopAtBounds
-                        ScrollBar.vertical: ScrollBar {}
-                        delegate: LauncherResult {
-                            required property var modelData
-                            bar: root.bar
-                            title: modelData.name
-                            description: "Open app"
-                            imageSource: (modelData.icon || "").replace(/\/\d+$/, "/" + installedApps.iconRevision)
-                            selected: ListView.isCurrentItem
-                            onClicked: { installedApps.launch(modelData.id); panel.close() }
-                        }
-                    }
-                }
-                Label {
-                    font.family: Typography.sans
-                    Layout.fillWidth: true
-                    visible: text !== ""
-                    text: root.errorMessage || (root.wallpaperMode
-                        ? WallpaperCatalog.scanning ? "Looking for wallpapers…" : !wallpaperResults.count ? "No wallpapers found. Set YASB_WALLPAPERS_PATH in .env." : ""
-                        : root.commandMode && !commandResults.count ? "No matching actions. Type > to see all actions."
-                        : root.homeMode ? installedApps.loading ? "Loading apps…" : !installedResults.count ? "No installed apps found." : ""
-                        : !root.commandMode && !appResults.count ? search.loading ? "Searching…" : "No results" : "")
-                    wrapMode: Text.Wrap
-                    font.pixelSize: 12
-                    color: root.bar.theme.colors.textSecondary
                 }
                 Rectangle {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 42
+                    id: searchBox
+                    objectName: "launcherSearchBar"
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    y: launcherContent.searchTop ? 0 : parent.height - height
+                    height: 42
                     radius: 18
                     color: root.bar.theme.colors.card
                     RowLayout {

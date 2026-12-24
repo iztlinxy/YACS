@@ -24,7 +24,7 @@ Window {
         { page: audioPage, title: "Audio", glyph: Symbols.volume_up, description: "App volumes, sound devices" },
         { page: updatesPage, title: "Updates", glyph: Symbols.system_update_alt, description: "YACS releases and downloads" },
         { title: "Plugins", glyph: Symbols.extension, description: "Manage plugins" },
-        { title: "Panels", glyph: Symbols.desktop_windows, description: "Dashboard, taskbar, launcher, sidebar" },
+        { page: panelsPage, title: "Panels", glyph: Symbols.desktop_windows, description: "Dashboard, launcher, sidebar, desktop and indicators" },
         { title: "Apps", glyph: Symbols.apps, description: "Default apps, favourites, hidden apps" },
         { title: "Services", glyph: Symbols.settings_suggest, description: "Poll intervals, lyrics backend" },
         { title: "Language & region", glyph: Symbols.language, description: "UI language, weather location, display units" },
@@ -86,6 +86,12 @@ Window {
         AudioPage {
             output: root.output
             input: root.input
+            onRevealRequested: item => page.reveal(item)
+        }
+    }
+    Component {
+        id: panelsPage
+        PanelsPage {
             onRevealRequested: item => page.reveal(item)
         }
     }

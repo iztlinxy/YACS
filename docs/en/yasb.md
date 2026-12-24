@@ -75,8 +75,18 @@ wallpaper you selected.
 **Connected devices** manages saved Bluetooth devices. **Audio** selects devices,
 adjusts levels and controls mute. Use **App volumes** to refresh the application
 list and mix sessions independently. **Updates** compares the local YACS version
-with published YACS releases and applies file updates to copies installed from the release ZIP. The sections
-from **Plugins** through **About** are under development. User preferences
+with published YACS releases and applies file updates to copies installed from the release ZIP.
+
+**Panels** has expandable sections for the dashboard, launcher, sidebar, desktop
+and level indicators. In **Launcher**, enable **Search bar at the top** to move
+the search field above the results, or disable it to keep it at the bottom.
+You can also hide result icons and descriptions. The other sections control
+dashboard hover, the media visualiser, sidebar widgets, the desktop clock and
+visualiser, and volume, brightness and microphone feedback. Changes apply
+immediately and persist across restarts.
+
+**Plugins**, **Apps**, **Services**, **Language & region** and **About** are
+under development. User preferences
 are stored in `%LOCALAPPDATA%\YASB\data\IztliDots\preferences.json`.
 
 ![Audio mixer with example devices](../previews/ajustes.png)

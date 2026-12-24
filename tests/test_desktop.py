@@ -677,6 +677,86 @@ QtObject {
                     self.assertEqual(monitor.property("error"), error)
                     self.assertEqual(monitor.property("downloadUrl"), "")
 
+    def test_panel_settings(self):
+        with tempfile.TemporaryDirectory() as folder:
+            engine = launcher_engine(folder)
+            component = QQmlComponent(engine)
+            component.setData(f"""
+import QtQuick
+import Yasb
+import Yasb.Bar
+import "{(YASB / 'settings').as_uri()}"
+import "{(YASB / 'modules/settings').as_uri()}" as Settings
+import "{(YASB / 'modules/launcher').as_uri()}" as Launcher
+Item {{
+    width: 600
+    height: 1600
+    Settings.PanelsPage {{ id: panels; width: parent.width }}
+    Launcher.LauncherResult {{
+        id: result
+        objectName: "result"
+        y: panels.height
+        width: 300
+        title: "Example app"
+        description: "Open app"
+        bar: BarBase {{
+            theme: ({{ colors: {{ text: "white", textSecondary: "gray", selected: "black", hover: "black" }} }})
+        }}
+    }}
+    property string saved: FileStore.data
+    function restore() {{ Desktop.save({{}}) }}
+    function descriptionVisible() {{ return result.contentItem.children[1].children[1].visible }}
+    function find(name, item = panels) {{
+        if (item.objectName === name) return item
+        for (const child of item.children || []) {{
+            const match = find(name, child)
+            if (match) return match
+        }}
+        return null
+    }}
+}}
+""".encode(), QUrl())
+            page = component.create()
+            self.assertIsNotNone(page, component.errorString())
+            page.restore()
+            engine.globalObject().setProperty("page", engine.newQObject(page))
+            expected = {
+                "dashboard": ["dashboardHover", "visualizer"],
+                "launcher": ["launcherSearchTop", "launcherIcons", "launcherDescriptions"],
+                "sidebar": ["clock24", "notifications", "keyboard", "volume", "microphone",
+                            "network", "bluetooth", "battery", "powerPlans"],
+                "desktop": ["desktopClock", "desktopVisualizer"],
+                "indicators": ["osd", "micOsd"],
+            }
+            for panel, keys in expected.items():
+                with self.subTest(panel=panel):
+                    header = engine.evaluate(f'page.find("{panel}Panel")').toQObject()
+                    self.assertIsNotNone(header)
+                    self.assertFalse(header.property("checked"))
+                    header.setProperty("checked", True)
+                    for key in keys:
+                        row = engine.evaluate(f'page.find("{key}")').toQObject()
+                        self.assertIsNotNone(row, key)
+                        self.assertTrue(row.property("visible"), key)
+                        selected = row.property("selected")
+                        row.clicked.emit()
+                        self.assertEqual(row.property("selected"), not selected, key)
+                        self.assertEqual(json.loads(page.property("saved"))[key], not selected)
+                    header.setProperty("checked", False)
+                    for key in keys:
+                        self.assertFalse(engine.evaluate(f'page.find("{key}").visible').toBool(), key)
+
+            result = page.findChild(QObject, "result")
+            self.assertFalse(result.property("showIcon"))
+            description = engine.evaluate("page.descriptionVisible()")
+            self.assertFalse(description.isError(), description.toString())
+            self.assertFalse(description.toBool())
+            page.restore()
+            self.assertTrue(result.property("showIcon"))
+            self.assertTrue(engine.evaluate("page.descriptionVisible()").toBool())
+            self.assertFalse(engine.evaluate('page.find("launcherSearchTop").selected').toBool())
+            page.deleteLater()
+
     def test_preferences(self):
         with tempfile.TemporaryDirectory() as folder:
             engine = settings_engine(folder)

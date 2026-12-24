@@ -9,9 +9,12 @@ on:
       - version.json
       - 'Scripts/Build-Release.ps1'
       - 'Scripts/Build-WallpaperPalette.ps1'
+      - 'Scripts/Build-Updater.ps1'
+      - 'yasb/services/updates/UpdaterHost.cs'
       - 'yasb/services/wallpapers/Read-WallpaperPalette.cs'
       - 'tests/test_wallpaper.ps1'
       - 'tests/test_update.ps1'
+      - 'tests/test_updater_host.ps1'
   workflow_dispatch:
 
 permissions:

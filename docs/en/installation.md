@@ -17,7 +17,7 @@ Follow the [first-run steps in the README](../../README.md#install-from-the-rele
 
 ## Update or restore the files
 
-In **Settings → Updates**, choose **Update YACS files** when a new version is available. YACS checks the ZIP, closes the desktop apps in your session, preserves edits and personal files, and backs up the old folder as `YACS-backup-<version>-<id>` next to your current folder. If the replacement fails, YACS restores the old folder. For a Git checkout, use Git to update and rebuild the wallpaper palette reader when needed.
+In **Settings → Updates**, choose **Update YACS files** when a new version is available. YACS checks the ZIP, closes the desktop apps in your session, preserves edits and personal files, and backs up the old folder as `YACS-backup-<version>-<id>` next to your current folder. If the replacement fails, YACS restores the old folder. The compiled updater must be present in the extracted ZIP; if it is missing, extract the complete release again. Startup diagnostics are in `%LOCALAPPDATA%/YASB/data/IztliDots/update-launch.log`. For a Git checkout, use Git to update and rebuild the wallpaper palette reader when needed.
 
 To restore a previous version, close both apps, move the current folder aside, and move the backup to the original folder path before starting them again. Keep both folders until you have verified the restored desktop.
 

@@ -39,7 +39,9 @@ unavailable IPv6 route does not stall the connection.
 Thumbnail transfers use the same client and a local cache, so Qt only loads
 preview images from disk.
 Run `./Scripts/Build-WallpaperPalette.ps1`
-to build the palette reader for your working copy. For visual testing, run
+to build the palette reader for your working copy. `./Scripts/Build-Updater.ps1`
+builds the C# update host with the Windows .NET Framework compiler.
+For visual testing, run
 `yasbc reload` after YASB changes and press **Alt + Shift + R** to reload GlazeWM.
 
 [version.json](../../version.json) identifies a local copy offline. Versions use
@@ -55,11 +57,43 @@ On Windows with Git and PowerShell, run the following command from the repositor
 .\Scripts\Build-Release.ps1 -Test
 ```
 
-The script builds the wallpaper palette reader and packages the tracked runtime
+The script builds the wallpaper palette reader and the compiled update host, then packages the tracked runtime
 and license files in `dist\YACS-v<version>.zip`. The ZIP includes a file inventory
 for preserving local changes during later updates. The SHA-256 file goes beside
 the ZIP. Add new runtime files to Git before building. The test suite applies
-the package to a temporary installation and checks preservation and rollback.
+the package to temporary installations with both the legacy PowerShell engine
+and the compiled engine. It checks validation, preservation and failures before
+replacement. The host test checks detached startup, error reporting and path validation
+without downloading files or stopping the desktop.
+
+## Diagnose and measure the updater
+
+Settings runs `yasb/services/updates/UpdaterHost.exe` as a monitored short process.
+The host acknowledges startup and launches a copy of itself outside the installation,
+so replacing the installation does not lock the running executable. The worker
+downloads over HTTPS using Windows curl, checks the ZIP checksum and inventory,
+preserves local files and keeps the previous folder as a backup. The production
+update engine does not invoke a PowerShell script. The legacy
+`Scripts/Update-Yacs.ps1` remains available for manual use and comparison.
+
+The worker writes progress to `%LOCALAPPDATA%/YASB/data/IztliDots/update-result.json`
+and diagnostics to `update-launch.log` in that directory. The log includes process
+startup and download, verification, desktop stop, file merge and replacement timings.
+Settings displays launch errors immediately. A worker heartbeat updates progress
+timestamps during long operations.
+
+```powershell
+.\Scripts\Build-Updater.ps1
+.\tests\test_updater_host.ps1
+.\Scripts\Measure-UpdaterStartup.ps1
+.\Scripts\Measure-UpdaterInstall.ps1 -Package .\dist\YACS-v0.2.0.zip
+```
+
+The startup probe measures a new process and one line of output. The install
+benchmark uses temporary copies of the same ZIP with local edits and alternates
+the two engines after a warm-up. It does not stop the real desktop. Neither
+benchmark measures download or desktop restart latency. See the recorded
+[measurement and its limits](../benchmarks/updater.md).
 
 ## Publish a version
 

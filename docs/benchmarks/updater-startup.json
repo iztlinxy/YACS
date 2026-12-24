@@ -1,0 +1,38 @@
+{
+    "firstPowerShellMs":  266.96,
+    "scope":  "New process startup and one output line only; excludes network, package verification and installation.",
+    "powershell":  {
+                       "medianMs":  247.15,
+                       "minMs":  241.69,
+                       "maxMs":  251.21,
+                       "samples":  [
+                                       247.15,
+                                       241.81,
+                                       245.32,
+                                       247.02,
+                                       241.69,
+                                       250.22,
+                                       247.3,
+                                       248.75,
+                                       251.21
+                                   ]
+                   },
+    "compiled":  {
+                     "medianMs":  64.47,
+                     "minMs":  59.7,
+                     "maxMs":  67.62,
+                     "samples":  [
+                                     59.7,
+                                     60.72,
+                                     62.11,
+                                     65.52,
+                                     64.54,
+                                     63.72,
+                                     64.47,
+                                     67.62,
+                                     66.59
+                                 ]
+                 },
+    "firstCompiledMs":  70.52,
+    "measuredAtUtc":  "2026-12-24T19:21:13.3834109Z"
+}

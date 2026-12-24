@@ -31,7 +31,16 @@ QtObject {
     property double startedAt: 0
     property var result: null
 
-    readonly property Process updater: Process {}
+    readonly property Process updater: Process {
+        format: "json"
+        timeout: 10000
+        onFinished: {
+            const response = JSON.parse(output)
+            if (response?.error || !response?.started) root.failStart(response?.error || "The update host did not confirm startup.")
+            else root.readUpdateResult()
+        }
+        onFailed: message => root.failStart("Could not launch the update host: " + message)
+    }
     readonly property Timer updateStatus: Timer {
         interval: 1000
         repeat: true
@@ -98,11 +107,18 @@ QtObject {
 
     function applyUpdate() {
         if (applying || checking || !packageInstall || !downloadUrl) return
-        updater.command = ["powershell.exe", "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-ExecutionPolicy", "RemoteSigned", "-File",
-            FileStore.resolve(Qt.resolvedUrl("../../../Scripts/Update-Yacs.ps1").toString()), "-ConfigRoot", configPath(), "-Tag", latest.tag]
+        const host = FileStore.resolve(Qt.resolvedUrl("UpdaterHost.exe").toString())
+        if (!FileStore.exists(host)) { failStart("The compiled update host is missing. Re-extract the complete YACS release ZIP."); return }
+        updater.command = [host, "--root", configPath(), "--tag", latest.tag,
+            "--result", FileStore.resolve("%LOCALAPPDATA%/YASB/data/IztliDots/update-result.json")]
         startedAt = Date.now()
         result = { message: "Starting the YACS updater…" }
-        updater.start()
+        updater.run()
+    }
+
+    function failStart(message: string) {
+        startedAt = 0
+        result = { state: "failed", message: message }
     }
 
     function readInstalledVersion(): var {

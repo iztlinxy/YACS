@@ -1,8 +1,15 @@
 #Requires -Version 5.1
-param([Parameter(Mandatory)][string]$Package)
+param([Parameter(Mandatory)][string]$Package, [string]$NativeHost)
 $ErrorActionPreference = 'Stop'
 $Package = (Get-Item -LiteralPath $Package).FullName
 . "$PSScriptRoot/../Scripts/Update-Yacs.ps1"
+if ($NativeHost) {
+    [void][Reflection.Assembly]::Load([IO.File]::ReadAllBytes((Get-Item -LiteralPath $NativeHost).FullName))
+    function Install-YacsUpdate([string]$Root, [string]$Package, [string]$Version, [scriptblock]$BeforeReplace = {}) {
+        try { [UpdaterHost]::Install($Root, $Package, $Version, [Action]$BeforeReplace).Backup }
+        catch { throw $_.Exception.GetBaseException() }
+    }
+}
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
 
 function Assert-Update($Condition, [string]$Message) {
@@ -32,6 +39,9 @@ try {
     $inventory.version = '0.0.9'
     $inventory | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $inventoryPath -Encoding UTF8
     Set-Content -LiteralPath (Join-Path $root 'version.json') -Value '{"name":"YACS","version":"0.0.9"}' -Encoding UTF8
+    # Windows resolves these names without case sensitivity; merging must do the same.
+    [IO.File]::Move((Join-Path $root 'version.json'), (Join-Path $root 'version.tmp'))
+    [IO.File]::Move((Join-Path $root 'version.tmp'), (Join-Path $root 'VERSION.JSON'))
 
     $badZip = Join-Path $fixture 'invalid.zip'
     $archive = [IO.Compression.ZipFile]::Open($badZip, [IO.Compression.ZipArchiveMode]::Create)
@@ -40,6 +50,31 @@ try {
     $failed = $false
     try { Install-YacsUpdate $root $badZip $current } catch { $failed = $_.Exception.Message -like 'Invalid YACS package path*' }
     Assert-Update ($failed -and !(Test-Path -LiteralPath (Join-Path $fixture 'outside.txt'))) 'Reject ZIP paths outside the package'
+
+    $duplicateZip = Join-Path $fixture 'duplicate.zip'
+    $archive = [IO.Compression.ZipFile]::Open($duplicateZip, [IO.Compression.ZipArchiveMode]::Create)
+    try {
+        [void]$archive.CreateEntry('version.json')
+        [void]$archive.CreateEntry('VERSION.JSON')
+    } finally { $archive.Dispose() }
+    $failed = $false
+    try { Install-YacsUpdate $root $duplicateZip $current }
+    catch { $failed = $_.Exception.Message -eq 'The YACS ZIP contains duplicate file paths.' }
+    Assert-Update $failed 'Reject duplicate ZIP names with Windows case rules'
+
+    $tamperedZip = Join-Path $fixture 'tampered.zip'
+    Copy-Item -LiteralPath $Package -Destination $tamperedZip
+    $archive = [IO.Compression.ZipFile]::Open($tamperedZip, [IO.Compression.ZipArchiveMode]::Update)
+    try {
+        $archive.GetEntry('glazewm/config.yaml').Delete()
+        $writer = [IO.StreamWriter]::new($archive.CreateEntry('glazewm/config.yaml').Open())
+        try { $writer.Write('# Does not match inventory') } finally { $writer.Dispose() }
+    } finally { $archive.Dispose() }
+    $failed = $false
+    try { Install-YacsUpdate $root $tamperedZip $current { throw 'Validation ran too late' } }
+    catch { $failed = $_.Exception.Message -like 'YACS package file failed verification:*' }
+    Assert-Update ($failed -and (Get-YacsInventory $root).Version -eq '0.0.9') 'Reject changed package contents before stopping the desktop'
+
     $failed = $false
     try { Install-YacsUpdate $root $Package $current { throw 'Desktop did not stop' } }
     catch {

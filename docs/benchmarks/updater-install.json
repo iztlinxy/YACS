@@ -1,0 +1,65 @@
+{
+    "scope":  "Warm offline installation of the same ZIP: extraction, inventory/hash checks, preservation and folder replacement. Excludes fixture setup, process startup, downloads and desktop restart.",
+    "powershell":  {
+                       "medianMs":  931.66,
+                       "minMs":  901.71,
+                       "maxMs":  935.46,
+                       "samples":  [
+                                       {
+                                           "totalMs":  931.66
+                                       },
+                                       {
+                                           "totalMs":  909.61
+                                       },
+                                       {
+                                           "totalMs":  934.87
+                                       },
+                                       {
+                                           "totalMs":  901.71
+                                       },
+                                       {
+                                           "totalMs":  935.46
+                                       }
+                                   ]
+                   },
+    "packageSha256":  "0F52CC853E2BB06F5A19004C6DBC405FE3998A61BF7CECB1A09F5BB0D1004374",
+    "compiled":  {
+                     "medianMs":  520.32,
+                     "minMs":  507.72,
+                     "maxMs":  540.69,
+                     "samples":  [
+                                     {
+                                         "replaceMs":  2,
+                                         "mergeMs":  87,
+                                         "verifyMs":  449,
+                                         "totalMs":  540.69
+                                     },
+                                     {
+                                         "replaceMs":  4,
+                                         "mergeMs":  90,
+                                         "verifyMs":  427,
+                                         "totalMs":  522.78
+                                     },
+                                     {
+                                         "replaceMs":  4,
+                                         "mergeMs":  84,
+                                         "verifyMs":  429,
+                                         "totalMs":  520.32
+                                     },
+                                     {
+                                         "replaceMs":  3,
+                                         "mergeMs":  85,
+                                         "verifyMs":  418,
+                                         "totalMs":  508.38
+                                     },
+                                     {
+                                         "replaceMs":  4,
+                                         "mergeMs":  88,
+                                         "verifyMs":  413,
+                                         "totalMs":  507.72
+                                     }
+                                 ]
+                 },
+    "package":  "YACS-v0.2.0.zip",
+    "measuredAtUtc":  "2026-12-24T19:21:27.2598200Z"
+}

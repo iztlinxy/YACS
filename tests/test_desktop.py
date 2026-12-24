@@ -795,10 +795,11 @@ QtObject {
     property int timeout
     property bool running: false
     property var data: releaseResponse.data
-    property string output: releaseResponse.output
+    property bool launching: false
+    property string output: launching ? '{"error":"Expected launch diagnostic"}' : releaseResponse.output
     signal finished(int code)
     signal failed(string message)
-    function run() { finished(0) }
+    function run() { launching = command[0].endsWith("UpdaterHost.exe"); finished(0) }
 }
 """)
             copy_service(folder, "YacsUpdates")
@@ -828,6 +829,15 @@ QtObject {
                     self.assertEqual(monitor.property("packageInstall"), packaged)
                     self.assertTrue(monitor.property("downloadUrl").endswith("/YACS-v0.2.0.zip"))
                     self.assertTrue(monitor.property("checked").isValid())
+                    if packaged:
+                        monitor.applyUpdate()
+                        self.assertTrue(monitor.property("updateFailed"))
+                        self.assertEqual(monitor.property("updateMessage"), "Expected launch diagnostic")
+                        self.assertEqual(monitor.property("startedAt"), 0)
+                        engine.globalObject().setProperty("updates", engine.newQObject(monitor))
+                        self.assertTrue(engine.evaluate('updates.updater.command[0].endsWith("UpdaterHost.exe")').toBool())
+                        engine.evaluate('updates.updater.failed("Access denied")')
+                        self.assertIn("Access denied", monitor.property("updateMessage"))
             payload["releases"][0]["assets"].pop()
             response.changed.emit()
             obj.check(True)

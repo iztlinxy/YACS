@@ -88,6 +88,7 @@ QtObject {
     readonly property string power_settings_new: "\uf8c7"
     readonly property string globe: "\ue80b"
     readonly property string public_off: "\uf1ca"
+    readonly property string push_pin: "\uf10d"
     readonly property string rainy: "\uf176"
     readonly property string refresh: "\ue5d5"
     readonly property string restart_alt: "\uf053"

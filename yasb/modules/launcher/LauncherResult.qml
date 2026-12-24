@@ -13,12 +13,28 @@ Button {
     property string glyph: Symbols.apps
     property bool selected: false
     property bool thumbnail: false
+    property string appId: ""
+    readonly property bool pinned: appId !== "" && Desktop.pinnedApps.includes(appId)
     readonly property bool showIcon: thumbnail || Desktop.enabled("launcherIcons")
+    signal contextMenuRequested(real x, real y)
     width: ListView.view ? ListView.view.width : implicitWidth
     height: thumbnail ? 88 : 56
     padding: 10
     hoverEnabled: true
-    Accessible.name: title + ". " + description
+    Accessible.name: title + ". " + description + (pinned ? ". Pinned" : "")
+    Accessible.description: appId ? "Right-click for pin options" : ""
+    TapHandler {
+        enabled: root.appId !== ""
+        acceptedButtons: Qt.RightButton
+        onTapped: eventPoint => root.contextMenuRequested(eventPoint.position.x, eventPoint.position.y)
+    }
+    Keys.onPressed: event => {
+        if (root.appId && (event.key === Qt.Key_Menu
+            || (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier)))) {
+            root.contextMenuRequested(width / 2, height / 2)
+            event.accepted = true
+        }
+    }
     background: Rectangle {
         radius: 18
         color: root.selected ? root.bar.theme.colors.selected
@@ -51,6 +67,7 @@ Button {
             anchors.left: artwork.right
             anchors.leftMargin: root.showIcon ? 12 : 0
             anchors.right: parent.right
+            anchors.rightMargin: pin.visible ? 26 : 0
             anchors.verticalCenter: parent.verticalCenter
             spacing: 3
             Label {
@@ -72,6 +89,15 @@ Button {
                 color: root.bar.theme.colors.textSecondary
                 elide: Text.ElideRight
             }
+        }
+        MaterialIcon {
+            id: pin
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            visible: root.pinned
+            text: Symbols.push_pin
+            font.pixelSize: 18
+            color: root.bar.theme.colors.textSecondary
         }
     }
 }

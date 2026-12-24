@@ -9,6 +9,7 @@ import "../../components"
 import "../../services"
 import "../../settings"
 import "Actions.js" as Actions
+import "Apps.js" as Apps
 
 Item {
     id: root
@@ -21,7 +22,7 @@ Item {
     readonly property string query: field.text.trim()
     readonly property bool commandMode: !wallpaperMode && query.startsWith(">")
     readonly property bool homeMode: !wallpaperMode && query === ""
-    readonly property var homeApps: installedApps.apps.slice().sort((a, b) => a.name.localeCompare(b.name))
+    readonly property var homeApps: Apps.ordered(installedApps.apps, Desktop.pinnedApps)
     readonly property var commands: commandMode ? Actions.matching(query.slice(1)) : []
     readonly property var images: wallpaperChoices.items.filter(item =>
         item.name.toLowerCase().includes(query.toLowerCase()))
@@ -150,6 +151,19 @@ Item {
         else if (homeMode) { installedApps.launch(homeApps[index].id); panel.close() }
         else search.execute(index)
     }
+    function openAppMenu(appId: string, item: Item, x: real, y: real) {
+        if (!appId) return
+        appMenu.appId = appId
+        appMenu.popup(item, x, y)
+    }
+    function togglePin(appId: string) {
+        const selectedId = homeApps[installedResults.currentIndex]?.id
+        Desktop.togglePinnedApp(appId)
+        if (homeMode) Qt.callLater(() => {
+            installedResults.currentIndex = Math.max(0, homeApps.findIndex(app => app.id === selectedId))
+            installedResults.positionViewAtIndex(installedResults.currentIndex, ListView.Contain)
+        })
+    }
     LaunchpadApps { id: installedApps }
     AppSearch {
         id: search
@@ -168,6 +182,7 @@ Item {
         anchor: root
         backdropItem: frame
         onVisibleChanged: if (!visible) {
+            appMenu.close()
             search.deactivate()
             root.positionOnOpen = false
         }
@@ -229,6 +244,7 @@ Item {
                             boundsBehavior: Flickable.StopAtBounds
                             ScrollBar.vertical: ScrollBar {}
                             delegate: LauncherResult {
+                                id: searchResult
                                 required property int index
                                 required property var model
                                 bar: root.bar
@@ -241,6 +257,9 @@ Item {
                                 selected: ListView.isCurrentItem && !model.separator
                                 enabled: !model.separator
                                 height: model.separator ? 28 : 56
+                                appId: !model.separator && !/^[=@~]/.test(root.query)
+                                    ? Apps.idForResult(installedApps.apps, model.title, model.path) : ""
+                                onContextMenuRequested: (x, y) => root.openAppMenu(appId, searchResult, x, y)
                                 onClicked: search.execute(index)
                             }
                             Connections {
@@ -285,13 +304,29 @@ Item {
                             spacing: 2
                             boundsBehavior: Flickable.StopAtBounds
                             ScrollBar.vertical: ScrollBar {}
+                            section.property: "group"
+                            section.criteria: ViewSection.FullString
+                            section.delegate: UiText {
+                                required property string section
+                                width: installedResults.width
+                                height: 30
+                                text: section
+                                verticalAlignment: Text.AlignVCenter
+                                font.pixelSize: 12
+                                color: root.bar.theme.colors.textSecondary
+                                Accessible.role: Accessible.Heading
+                                Accessible.name: text
+                            }
                             delegate: LauncherResult {
+                                id: installedResult
                                 required property var modelData
                                 bar: root.bar
                                 title: modelData.name
                                 description: "Open app"
                                 imageSource: (modelData.icon || "").replace(/\/\d+$/, "/" + installedApps.iconRevision)
                                 selected: ListView.isCurrentItem
+                                appId: modelData.id
+                                onContextMenuRequested: (x, y) => root.openAppMenu(appId, installedResult, x, y)
                                 onClicked: { installedApps.launch(modelData.id); panel.close() }
                             }
                         }
@@ -376,6 +411,12 @@ Item {
                             onClicked: panel.close()
                         }
                     }
+                }
+                AppPinMenu {
+                    id: appMenu
+                    bar: root.bar
+                    onToggleRequested: appId => root.togglePin(appId)
+                    onClosed: if (panel.visible) field.forceActiveFocus()
                 }
             }
         }

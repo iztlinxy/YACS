@@ -41,6 +41,8 @@ QtObject {
     readonly property string settingsKey: "alt+z"
     readonly property string shortcutsKey: "alt+shift+b"
     property var overrides: ({})
+    readonly property var pinnedApps: Array.isArray(overrides.launcherPinnedApps)
+        ? Array.from(new Set(overrides.launcherPinnedApps.filter(id => typeof id === "string" && id.trim()))) : []
     property var wallpaperPalette: null
     property string warning: ""
     signal openControls(string screenName)
@@ -63,6 +65,14 @@ QtObject {
     function toggle(key: string) {
         const next = Object.assign({}, overrides)
         next[key] = !enabled(key)
+        save(next)
+    }
+
+    function togglePinnedApp(id: string) {
+        if (!id.trim()) return
+        const next = Object.assign({}, overrides)
+        next.launcherPinnedApps = pinnedApps.includes(id)
+            ? pinnedApps.filter(appId => appId !== id) : [...pinnedApps, id]
         save(next)
     }
 

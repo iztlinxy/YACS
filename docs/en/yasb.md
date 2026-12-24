@@ -27,7 +27,11 @@ reserve 48 px and 8 px. The top and bottom edges each reserve 20 px for the
 ## Launcher
 
 Type to filter, use the arrow keys and press Enter to select a result. Applications
-are initially listed alphabetically.
+are initially listed alphabetically. Right-click an app and choose **Pin app**
+to keep it in the **Pinned** section above **All apps**. Right-click it again
+and choose **Unpin app** to remove it from that section. Pins are saved across
+restarts. The menu also works on app search results; with an app focused,
+press **Menu** or **Shift + F10** to open it from the keyboard.
 
 | Input | Result |
 | --- | --- |

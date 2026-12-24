@@ -11,7 +11,7 @@ from pathlib import Path
 
 import PySide6
 import yaml
-from PySide6.QtCore import QObject, Property, QUrl, Signal
+from PySide6.QtCore import QObject, QPoint, Property, Qt, QUrl, Signal
 from PySide6.QtGui import QGuiApplication, QRawFont
 from PySide6.QtQml import QJSEngine, QQmlComponent, QQmlEngine
 from PySide6.QtTest import QTest
@@ -38,7 +38,7 @@ WALLPAPER_PALETTES = {
 }
 
 
-def settings_engine(folder):
+def settings_engine(folder, initial_data="invalid"):
     # Load the real singletons against an in-memory store, never the user profile.
     module = Path(folder) / "Yasb"
     module.mkdir()
@@ -46,13 +46,13 @@ def settings_engine(folder):
     (module / "FileStore.qml").write_text("""pragma Singleton
 import QtQml
 QtObject {
-    property string data: "invalid"
+    property string data: INITIAL_DATA
     property bool managed: true
     function exists(path) { return managed }
     function read(path) { return data }
     function write(path, text) { data = text; return true }
 }
-""")
+""".replace("INITIAL_DATA", json.dumps(initial_data)))
     engine = QQmlEngine()
     engine.addImportPath(folder)
     return engine
@@ -756,6 +756,119 @@ Item {{
             self.assertTrue(engine.evaluate("page.descriptionVisible()").toBool())
             self.assertFalse(engine.evaluate('page.find("launcherSearchTop").selected').toBool())
             page.deleteLater()
+
+    def test_pinned_apps(self):
+        saved = json.dumps({"volume": False, "launcherPinnedApps": ["beta", "missing", "beta", None, ""]})
+        for session in range(2):
+            with self.subTest(session=session), tempfile.TemporaryDirectory() as folder:
+                engine = settings_engine(folder, saved)
+                component = QQmlComponent(engine)
+                component.setData(f"""
+import QtQml
+import Yasb
+import "{(YASB / 'settings').as_uri()}"
+import "{(YASB / 'modules/launcher/Apps.js').as_uri()}" as Apps
+QtObject {{
+    property var apps: [{{ id: "alpha", name: "Alpha" }}, {{ id: "beta", name: "Beta" }},
+        {{ id: "other", name: "Alpha" }}, {{ id: "gamma", name: "Gamma" }}]
+    property string ordered: JSON.stringify(Apps.ordered(apps, Desktop.pinnedApps))
+    property string saved: FileStore.data
+    property bool volume: Desktop.enabled("volume")
+    function toggle(id) {{ Desktop.togglePinnedApp(id) }}
+    function match(title, path) {{ return Apps.idForResult(apps, title, path) }}
+}}
+""".encode(), QUrl())
+                obj = component.create()
+                self.assertIsNotNone(obj, component.errorString())
+                self.assertFalse(obj.property("volume"))
+                self.assertEqual([app["id"] for app in json.loads(obj.property("ordered"))],
+                                 ["beta", "alpha", "other", "gamma"] if session == 0
+                                 else ["gamma", "alpha", "other", "beta"])
+                self.assertEqual(obj.match("Alpha", ""), "")
+                self.assertEqual(obj.match("Alpha", "other"), "other")
+                self.assertEqual(obj.match("Beta", ""), "beta")
+                self.assertEqual(obj.match("Calculator", ""), "")
+                if session == 0:
+                    obj.toggle("gamma")
+                    self.assertEqual([app["id"] for app in json.loads(obj.property("ordered"))],
+                                     ["beta", "gamma", "alpha", "other"])
+                    obj.toggle("beta")
+                    saved = obj.property("saved")
+                    self.assertEqual(json.loads(saved)["launcherPinnedApps"], ["missing", "gamma"])
+                    obj.toggle("   ")
+                    self.assertEqual(obj.property("saved"), saved)
+                self.assertEqual([app["group"] for app in json.loads(obj.property("ordered"))],
+                                 ["Pinned", "All apps", "All apps", "All apps"])
+                obj.deleteLater()
+
+    def test_app_pin_menu(self):
+        with tempfile.TemporaryDirectory() as folder:
+            engine = launcher_engine(folder)
+            component = QQmlComponent(engine)
+            component.setData(f"""
+import QtQuick
+import Yasb.Bar
+import "{(YASB / 'settings').as_uri()}"
+import "{(YASB / 'modules/launcher').as_uri()}" as Launcher
+Window {{
+    width: 360; height: 200; visible: true
+    property int launches: 0
+    property bool pinned: row.pinned
+    property bool menuVisible: menu.visible
+    property string menuText: menu.itemAt(0).text
+    property string menuAppId: menu.appId
+    property string pins: JSON.stringify(Desktop.pinnedApps)
+    BarBase {{
+        id: bar
+        theme: ({{ colors: {{ text: "white", textSecondary: "gray", card: "black", selected: "black", hover: "black" }} }})
+    }}
+    Launcher.LauncherResult {{
+        id: row
+        width: 300
+        bar: bar
+        appId: "example"
+        title: "Example"
+        description: "Open app"
+        onClicked: launches++
+        onContextMenuRequested: (x, y) => {{ menu.appId = appId; menu.popup(row, x, y) }}
+    }}
+    Launcher.AppPinMenu {{
+        id: menu
+        bar: bar
+        onToggleRequested: appId => Desktop.togglePinnedApp(appId)
+    }}
+    function focusApp() {{ row.forceActiveFocus() }}
+    function clear() {{ Desktop.save({{}}) }}
+}}
+""".encode(), QUrl())
+            window = component.create()
+            self.assertIsNotNone(window, component.errorString())
+            window.clear()
+            QTest.qWait(30)
+            QTest.mouseClick(window, Qt.RightButton, Qt.NoModifier, QPoint(50, 25))
+            QTest.qWait(30)
+            self.assertTrue(window.property("menuVisible"))
+            self.assertEqual(window.property("launches"), 0)
+            self.assertEqual(window.property("menuText"), "Pin app")
+            self.assertEqual(window.property("menuAppId"), "example")
+            QTest.keyClick(window, Qt.Key_Down)
+            QTest.keyClick(window, Qt.Key_Return)
+            self.assertTrue(window.property("pinned"), window.property("pins"))
+            self.assertEqual(window.property("launches"), 0)
+            QTest.qWait(200)
+            window.focusApp()
+            QTest.keyClick(window, Qt.Key_F10, Qt.ShiftModifier)
+            QTest.qWait(30)
+            self.assertTrue(window.property("menuVisible"))
+            self.assertEqual(window.property("menuText"), "Unpin app")
+            QTest.keyClick(window, Qt.Key_Down)
+            QTest.keyClick(window, Qt.Key_Return)
+            self.assertFalse(window.property("pinned"))
+            QTest.qWait(200)
+            QTest.mouseClick(window, Qt.LeftButton, Qt.NoModifier, QPoint(50, 25))
+            self.assertEqual(window.property("launches"), 1)
+            window.close()
+            window.deleteLater()
 
     def test_preferences(self):
         with tempfile.TemporaryDirectory() as folder:

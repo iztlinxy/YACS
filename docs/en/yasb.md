@@ -27,13 +27,13 @@ reserve 48 px and 8 px. The top and bottom edges each reserve 20 px for the
 ## Launcher
 
 Type to filter, use the arrow keys and press Enter to select a result. Applications
-are initially listed alphabetically. Right-click an app and choose **Pin app**
+are initially listed alphabetically. Right-click an app and choose **Pin to launcher**
 to keep it in the **Pinned** section above **All apps**. Right-click it again
-and choose **Unpin app** to remove it from that section. Pins are saved across
+and choose **Unpin from launcher** to remove it from that section. Pins are saved across
 restarts. The menu also works on app search results; with an app focused,
 press **Menu** or **Shift + F10** to open it from the keyboard.
-The menu identifies the app by its name and icon and explains where pinning or
-unpinning will place it. Pinned apps have an accent badge beside their names.
+The compact menu shows the app's name, icon and pin state above the action.
+Pinned apps have an accent badge beside their names.
 
 | Input | Result |
 | --- | --- |

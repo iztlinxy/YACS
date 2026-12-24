@@ -853,11 +853,9 @@ Window {{
             QTest.qWait(30)
             self.assertTrue(window.property("menuVisible"))
             self.assertEqual(window.property("launches"), 0)
-            self.assertEqual(window.property("menuText"), "Pin app")
+            self.assertEqual(window.property("menuText"), "Pin to launcher")
             self.assertEqual(window.property("menuAppId"), "example")
             self.assertEqual(window.findChild(QObject, "pinMenuAppTitle").property("text"), "Example")
-            self.assertEqual(window.findChild(QObject, "pinMenuDescription").property("text"),
-                             "Keep this app at the top")
             QTest.keyClick(window, Qt.Key_Down)
             QTest.keyClick(window, Qt.Key_Return)
             self.assertTrue(window.property("pinned"), window.property("pins"))
@@ -867,9 +865,7 @@ Window {{
             QTest.keyClick(window, Qt.Key_F10, Qt.ShiftModifier)
             QTest.qWait(30)
             self.assertTrue(window.property("menuVisible"))
-            self.assertEqual(window.property("menuText"), "Unpin app")
-            self.assertEqual(window.findChild(QObject, "pinMenuDescription").property("text"),
-                             "Move back to All apps")
+            self.assertEqual(window.property("menuText"), "Unpin from launcher")
             QTest.keyClick(window, Qt.Key_Down)
             QTest.keyClick(window, Qt.Key_Return)
             self.assertFalse(window.property("pinned"))

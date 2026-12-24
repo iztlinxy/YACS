@@ -12,34 +12,34 @@ Menu {
     signal toggleRequested(string appId)
 
     popupType: Popup.Item
-    implicitWidth: 284
+    implicitWidth: 268
     padding: 8
-    topPadding: header.implicitHeight + 24
+    topPadding: header.implicitHeight + 28
     margins: 8
     font.family: Typography.sans
     background: Rectangle {
-        radius: 20
+        radius: 18
         color: Caelestia.low
-        border.color: Caelestia.divider
+        border.color: Qt.alpha(Caelestia.outline, 0.3)
 
         RowLayout {
             id: header
-            x: 14
-            y: 14
-            width: parent.width - 28
+            x: 16
+            y: 12
+            width: parent.width - 32
             spacing: 10
 
             Rectangle {
-                Layout.preferredWidth: 40
-                Layout.preferredHeight: 40
-                radius: 14
-                color: Caelestia.high
+                Layout.preferredWidth: 36
+                Layout.preferredHeight: 36
+                radius: 12
+                color: Qt.alpha(Caelestia.primary, 0.1)
 
                 Image {
                     id: artwork
                     anchors.centerIn: parent
-                    width: 26
-                    height: 26
+                    width: 24
+                    height: 24
                     source: root.appIcon
                     sourceSize: Qt.size(52, 52)
                     fillMode: Image.PreserveAspectFit
@@ -48,13 +48,13 @@ Menu {
                     anchors.centerIn: parent
                     visible: artwork.status !== Image.Ready
                     text: Symbols.apps
-                    font.pixelSize: 24
+                    font.pixelSize: 22
                     color: Caelestia.muted
                 }
             }
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: 3
+                spacing: 2
 
                 UiText {
                     objectName: "pinMenuAppTitle"
@@ -68,21 +68,28 @@ Menu {
                 }
                 UiText {
                     Layout.fillWidth: true
-                    text: root.pinned ? "Pinned to launcher" : "Launcher app"
+                    text: root.pinned ? "Pinned" : "Not pinned"
                     elide: Text.ElideRight
-                    font.pixelSize: 12
+                    font.pixelSize: 11
                     color: Caelestia.muted
                 }
             }
+        }
+        Rectangle {
+            x: 16
+            y: header.y + header.height + 10
+            width: parent.width - 32
+            height: 1
+            color: Qt.alpha(Caelestia.divider, 0.65)
         }
     }
     MenuItem {
         id: action
         readonly property string description: root.pinned ? "Move back to All apps" : "Keep this app at the top"
-        implicitHeight: Math.max(66, labels.implicitHeight + 20)
-        leftPadding: 12
-        rightPadding: 12
-        text: root.pinned ? "Unpin app" : "Pin app"
+        implicitHeight: 44
+        leftPadding: 10
+        rightPadding: 10
+        text: root.pinned ? "Unpin from launcher" : "Pin to launcher"
         enabled: root.appId !== ""
         hoverEnabled: true
         opacity: enabled ? 1 : 0.45
@@ -90,42 +97,43 @@ Menu {
         onTriggered: root.toggleRequested(root.appId)
 
         background: Rectangle {
-            radius: 14
-            color: action.down ? Caelestia.secondaryContainer
-                : action.highlighted || action.hovered ? Caelestia.primaryContainer : Caelestia.high
+            radius: 10
+            color: action.down ? Qt.alpha(Caelestia.primary, 0.18)
+                : action.highlighted || action.hovered ? Qt.alpha(Caelestia.primary, 0.1) : "transparent"
             border.width: action.visualFocus ? 2 : 0
             border.color: Caelestia.primary
             Behavior on color { ColorAnimation { duration: 100 } }
         }
         contentItem: RowLayout {
-            spacing: 12
+            spacing: 10
 
-            MaterialIcon {
-                Layout.preferredWidth: 26
-                text: root.pinned ? Symbols.close : Symbols.push_pin
-                font.pixelSize: 22
-                color: Caelestia.primary
-            }
-            ColumnLayout {
-                id: labels
-                Layout.fillWidth: true
-                spacing: 3
+            Item {
+                Layout.preferredWidth: 22
+                Layout.preferredHeight: 22
 
-                UiText {
-                    Layout.fillWidth: true
-                    text: action.text
-                    font.pixelSize: 14
-                    font.weight: Font.DemiBold
-                    color: Caelestia.text
+                MaterialIcon {
+                    anchors.centerIn: parent
+                    text: Symbols.push_pin
+                    font.pixelSize: 20
+                    color: root.pinned ? Caelestia.muted : Caelestia.primary
                 }
-                UiText {
-                    objectName: "pinMenuDescription"
-                    Layout.fillWidth: true
-                    text: action.description
-                    wrapMode: Text.WordWrap
-                    font.pixelSize: 12
+                Rectangle {
+                    anchors.centerIn: parent
+                    visible: root.pinned
+                    width: 22
+                    height: 1.5
+                    radius: height / 2
+                    rotation: -45
                     color: Caelestia.muted
                 }
+            }
+            UiText {
+                Layout.fillWidth: true
+                text: action.text
+                elide: Text.ElideRight
+                font.pixelSize: 13
+                font.weight: Font.Medium
+                color: Caelestia.text
             }
         }
     }

@@ -48,10 +48,9 @@ to launch; right-click does not launch apps or open a floating menu.
 
 ## Personalization
 
-**Wallpaper & Style** shows the current background. **Wallpapers** opens the
-library inside Settings; use its back arrow or **Esc** to return to the style
-options. The gallery is loaded only when opened. Selecting a wallpaper keeps
-the gallery open, and **Choose file…** lets you use an image outside the library.
+**Wallpaper & Style** shows the current background. **Wallpapers** opens a
+separate view inside Settings. This view currently contains only a back arrow;
+use it or **Esc** to return to the style options.
 The theme follows the wallpaper automatically.
 The dominant colour sets the frame, and the theme builds a tonal palette in
 OKLCH for the background, cards, selection and accent. Pressed controls use the same hue.
@@ -74,9 +73,9 @@ YASB includes subfolders. Use forward slashes. The recording panel reads local
 OBS settings. `OBS_PASSWORD` overrides the WebSocket password. `OBS_EXECUTABLE`
 points to `obs64.exe` for a custom installation. Keep credentials and `.env` files local.
 
-Use the arrow keys in either wallpaper selector, or scroll through the launcher carousel,
-to change the desktop wallpaper while the selector stays open. YASB applies every
-wallpaper choice with transitions disabled. Closing the selector keeps the last
+Use the arrow keys or scroll through the launcher wallpaper carousel
+to change the desktop wallpaper while the launcher stays open. YASB applies every
+wallpaper choice with transitions disabled. Closing the launcher keeps the last
 wallpaper you selected.
 
 **Network** scans for Wi-Fi networks and displays the Ethernet connection.

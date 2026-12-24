@@ -305,12 +305,6 @@ Item {
             self.assertIsNone(probe.findChild(QObject, "wallpaperGallery"))
             appearance = probe.findChild(QObject, "wallpaperAppearance")
             self.assertTrue(appearance.property("visible"))
-            engine.globalObject().setProperty("galleryImages", engine.evaluate(json.dumps([
-                {"name": "Library image", "path": (YASB / "modules/dashboard/dashboard-cat.svg").as_posix()},
-                {"name": "External image", "path": (YASB_INSTALL_DIR / "core/qml/Yasb/Widgets/QuickLaunch/icons/apps.svg").as_posix()},
-            ])))
-            engine.evaluate("probe.catalog.images = [galleryImages[0]]; probe.catalog.screenWallpaperIndex = 0; "
-                            "probe.catalog.currentChanged()")
             probe.findChild(QObject, "paletteToggle").toggle()
             probe.findChild(QObject, "openWallpapers").clicked.emit()
             QTest.qWait(30)
@@ -319,17 +313,9 @@ Item {
             self.assertTrue(engine.evaluate("probe.appearance.browsingWallpapers").toBool())
             self.assertFalse(appearance.property("visible"))
             self.assertEqual(gallery.property("height"), 400)
-            self.assertEqual(gallery.findChild(QObject, "wallpaperGrid").property("count"), 1)
             engine.globalObject().setProperty("gallery", engine.newQObject(gallery))
-            engine.evaluate("gallery.chooseWallpaper(galleryImages[1].path)")
-            self.assertEqual(engine.evaluate("probe.catalog.applied").toString(),
-                             engine.evaluate("galleryImages[1].path").toString())
-            self.assertTrue(engine.evaluate("probe.appearance.browsingWallpapers").toBool())
-            self.assertEqual(gallery.findChild(QObject, "wallpaperGrid").property("count"), 2)
-            gallery.chooseWallpaper("unsupported")
-            self.assertNotEqual(gallery.property("errorMessage"), "")
-            engine.evaluate("gallery.chooseWallpaper(galleryImages[1].path)")
-            self.assertEqual(gallery.property("errorMessage"), "")
+            self.assertEqual(engine.evaluate("gallery.children.length").toInt(), 1)
+            self.assertEqual(engine.evaluate("gallery.children[0].objectName").toString(), "backFromWallpapers")
             gallery.findChild(QObject, "backFromWallpapers").clicked.emit()
             QTest.qWait(30)
             self.assertFalse(engine.evaluate("probe.appearance.browsingWallpapers").toBool())

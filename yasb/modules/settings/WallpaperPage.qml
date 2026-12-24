@@ -13,8 +13,7 @@ Item {
     required property string screenName
     required property Theme theme
     signal revealRequested(Item item)
-    readonly property bool dialogVisible: !!(galleryLoader.item as WallpaperGallery)?.dialogVisible
-        || !!openFontPicker?.popup.visible
+    readonly property bool dialogVisible: !!openFontPicker?.popup.visible
     readonly property size dialogBounds: Qt.size(Window.width - 20, Window.height - 20)
     property string currentWallpaper: ""
     property ComboBox openFontPicker: null
@@ -50,7 +49,6 @@ Item {
         visible: active
         sourceComponent: WallpaperGallery {
             objectName: "wallpaperGallery"
-            currentPath: root.currentWallpaper
             onBackRequested: root.goBack()
         }
     }

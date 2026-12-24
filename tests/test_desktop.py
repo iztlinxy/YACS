@@ -49,6 +49,7 @@ QtObject {
     property string data: INITIAL_DATA
     property bool managed: true
     function exists(path) { return managed }
+    function resolve(path) { return path }
     function read(path) { return data }
     function write(path, text) { data = text; return true }
 }
@@ -88,12 +89,136 @@ def copy_service(folder, name):
                  if len(line.split()) >= 3 and line.split()[-3] == name)
     feature_dir = Path(entry.split()[-1]).parent
     destination = Path(folder) / "services"
-    destination.mkdir()
-    (destination / "qmldir").write_text(entry + "\n", encoding="utf-8")
+    destination.mkdir(exist_ok=True)
+    with (destination / "qmldir").open("a", encoding="utf-8") as file:
+        file.write(entry + "\n")
     shutil.copytree(source / feature_dir, destination / feature_dir)
 
 
+def wallhaven_engine(folder):
+    engine = settings_engine(folder, "{}")
+    module = Path(folder) / "Yasb"
+    with (module / "qmldir").open("a") as file:
+        file.write("Process 1.0 Process.qml\n")
+    (module / "Process.qml").write_text("""import QtQml
+QtObject {
+    property var command: []
+    property string format
+    property int timeout
+    property bool running: false
+    property string output: ""
+    signal finished(int code)
+    signal failed(string message)
+    function run() { running = true }
+    function complete(text) { output = text; running = false; finished(0) }
+}
+""")
+    services = Path(folder) / "services"
+    services.mkdir()
+    (services / "qmldir").write_text("singleton WallpaperCatalog 1.0 WallpaperCatalog.qml\n")
+    (services / "WallpaperCatalog.qml").write_text("""pragma Singleton
+import QtQml
+QtObject {
+    property string applied: ""
+    property int refreshes: 0
+    function refresh() { refreshes++ }
+    function imageUrl(path) { return path }
+    function applyWallpaper(path) { if (path === "cannot-apply") return false; applied = path; return true }
+}
+""")
+    copy_service(folder, "Wallhaven")
+    for name in ("settings", "components", "modules/settings"):
+        shutil.copytree(YASB / name, Path(folder) / name)
+    return engine
+
+
 class DesktopTests(unittest.TestCase):
+    def test_wallhaven_workflow(self):
+        with tempfile.TemporaryDirectory() as folder:
+            engine = wallhaven_engine(folder)
+            component = QQmlComponent(engine)
+            component.setData(b"""
+import QtQuick
+import "modules/settings" as Settings
+import "services"
+Item {
+    width: 640; height: 540
+    property var monitor: Wallhaven
+    property var catalog: WallpaperCatalog
+    property bool back: false
+    Settings.WallpaperGallery { width: parent.width; height: parent.height; onBackRequested: parent.back = true }
+}
+""", QUrl.fromLocalFile(str(Path(folder) / "Probe.qml")))
+            probe = component.create()
+            self.assertIsNotNone(probe, component.errorString())
+            engine.globalObject().setProperty("probe", engine.newQObject(probe))
+            monitor = probe.property("monitor")
+            search = engine.evaluate("probe.monitor.searchJob").toQObject()
+            download = engine.evaluate("probe.monitor.downloadJob").toQObject()
+            throttle = engine.evaluate("probe.monitor.throttle").toQObject()
+            thumbnail = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNwaDjwHwAFBAKAPJ4DgAAAAABJRU5ErkJggg=="
+            items = [{"id": key, "resolution": "2560x1440", "size": 1048576, "thumbnail": thumbnail}
+                     for key in ("abc123", "def456")]
+            response = json.dumps({"items": items, "page": 1, "lastPage": 2, "total": 26})
+            self.assertTrue(monitor.property("searching"))
+            self.assertNotIn("-Query", search.property("command").toVariant())
+            search.complete(response)
+            throttle.stop()
+            QTest.qWait(20)
+            grid = probe.findChild(QObject, "wallhavenResults")
+            self.assertEqual(grid.property("count"), 2)
+            probe.findChild(QObject, "wallhavenQuery").setProperty("text", "space & mountains")
+            probe.findChild(QObject, "wallhavenResolution").setProperty("currentIndex", 2)
+            probe.findChild(QObject, "wallhavenSearch").clicked.emit()
+            args = search.property("command").toVariant()
+            self.assertEqual(args[args.index("-Query") + 1], "space & mountains")
+            self.assertEqual(args[args.index("-Resolution") + 1], "2560x1440")
+            search.complete(response)
+            throttle.stop()
+            QTest.qWait(20)
+            probe.findChild(QObject, "wallhavenNext").clicked.emit()
+            args = search.property("command").toVariant()
+            self.assertEqual(args[args.index("-Page") + 1], "2")
+            search.complete(response)
+            throttle.stop()
+            QTest.qWait(20)
+            grid.setProperty("currentIndex", 1)
+            probe.findChild(QObject, "wallhavenDownload").clicked.emit()
+            self.assertTrue(monitor.property("downloading"))
+            self.assertFalse(probe.findChild(QObject, "wallhavenApply").property("enabled"))
+            grid.setProperty("currentIndex", 0)
+            download.complete(json.dumps({"id": "def456", "path": "saved-def.png"}))
+            self.assertEqual(probe.property("catalog").property("applied"), "")
+            self.assertEqual(monitor.property("savedPath"), "saved-def.png")
+            throttle.stop()
+            probe.findChild(QObject, "wallhavenApply").clicked.emit()
+            grid.setProperty("currentIndex", 1)
+            download.complete(json.dumps({"id": "abc123", "path": "saved-abc.png"}))
+            self.assertEqual(probe.property("catalog").property("applied"), "saved-abc.png")
+            self.assertEqual(probe.property("catalog").property("refreshes"), 2)
+            throttle.stop()
+            probe.findChild(QObject, "wallhavenApply").clicked.emit()
+            download.complete(json.dumps({"id": "def456", "path": "cannot-apply"}))
+            self.assertIn("Windows", monitor.property("downloadError"))
+            throttle.stop()
+            probe.findChild(QObject, "wallhavenSearch").clicked.emit()
+            search.complete(json.dumps({"error": "Rate limited", "retryAfter": 60}))
+            self.assertEqual(monitor.property("error"), "Rate limited")
+            self.assertFalse(monitor.property("ready"))
+            self.assertEqual(throttle.property("interval"), 60000)
+            throttle.stop()
+            probe.findChild(QObject, "wallhavenSearch").clicked.emit()
+            search.complete("null")
+            self.assertIn("readable", monitor.property("error"))
+            throttle.stop()
+            probe.findChild(QObject, "wallhavenSearch").clicked.emit()
+            search.complete(json.dumps({"items": [], "page": 1, "lastPage": 1, "total": 0}))
+            self.assertEqual(monitor.property("error"), "")
+            self.assertEqual(grid.property("count"), 0)
+            probe.findChild(QObject, "backFromWallpapers").clicked.emit()
+            self.assertTrue(probe.property("back"))
+            probe.deleteLater()
+
     def test_wallpaper_apply(self):
         with tempfile.TemporaryDirectory() as folder:
             engine = settings_engine(folder)
@@ -140,6 +265,7 @@ QtObject {
 QtObject {
     property var command
     property int timeout
+    property string format
     property bool running: false
     property string output: ""
     property string errorOutput: ""
@@ -154,6 +280,7 @@ QtObject {
             shutil.copytree(YASB / "components", Path(folder) / "components")
             shutil.copytree(YASB / "modules/settings", Path(folder) / "modules/settings")
             copy_service(folder, "WallpaperCatalog")
+            copy_service(folder, "Wallhaven")
             component = QQmlComponent(engine)
             component.setData(b"""
 import QtQuick
@@ -314,8 +441,8 @@ Item {
             self.assertFalse(appearance.property("visible"))
             self.assertEqual(gallery.property("height"), 400)
             engine.globalObject().setProperty("gallery", engine.newQObject(gallery))
-            self.assertEqual(engine.evaluate("gallery.children.length").toInt(), 1)
-            self.assertEqual(engine.evaluate("gallery.children[0].objectName").toString(), "backFromWallpapers")
+            self.assertIsNotNone(gallery.findChild(QObject, "wallhavenQuery"))
+            self.assertIsNotNone(gallery.findChild(QObject, "wallhavenResults"))
             gallery.findChild(QObject, "backFromWallpapers").clicked.emit()
             QTest.qWait(30)
             self.assertFalse(engine.evaluate("probe.appearance.browsingWallpapers").toBool())

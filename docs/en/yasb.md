@@ -48,9 +48,19 @@ to launch; right-click does not launch apps or open a floating menu.
 
 ## Personalization
 
-**Wallpaper & Style** shows the current background. **Wallpapers** opens a
-separate view inside Settings. This view currently contains only a back arrow;
-use it or **Esc** to return to the style options.
+**Wallpaper & Style** shows the current background. **Wallpapers** opens the
+Wallhaven browser inside Settings. Search by keyword and choose a minimum
+resolution, category and sort order, then press **Search**. Use the page arrows
+to browse more results and click a thumbnail to select a wallpaper.
+**Download** saves the original JPG or PNG to `%USERPROFILE%\Pictures\Wallhaven`.
+**Download and apply** also sets it as the desktop wallpaper. Downloads appear
+in the launcher's wallpaper library alongside `YASB_WALLPAPERS_PATH`, and
+existing complete downloads are reused. The folder button opens the download
+directory; the external-link button opens the selected wallpaper on Wallhaven.
+Searches use public SFW results without an API key. Requests are spaced out,
+and connection failures or rate limits display a retry message. The back arrow
+or **Esc** returns to the style options; leaving this view does not cancel an
+active download.
 The theme follows the wallpaper automatically.
 The dominant colour sets the frame, and the theme builds a tonal palette in
 OKLCH for the background, cards, selection and accent. Pressed controls use the same hue.

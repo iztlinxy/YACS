@@ -8,7 +8,9 @@ WallpaperLibrary {
     id: root
     folders: {
         const path = Environment.value("YASB_WALLPAPERS_PATH").trim()
-        return path ? [path] : []
+        const downloads = FileStore.resolve("%USERPROFILE%/Pictures/Wallhaven")
+        return path && path.replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase() !== downloads.replace(/\\/g, "/").toLowerCase()
+            ? [path, downloads] : [downloads]
     }
     transition: ""
     transitionDuration: 0

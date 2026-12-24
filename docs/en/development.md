@@ -23,12 +23,15 @@ outside `C:\Program Files\YASB`, set `YASB_INSTALL_DIR` to the folder containing
 python -m pip install -r tests/requirements.txt
 python -B tests/test_desktop.py -v
 .\tests\test_wallpaper.ps1
+.\tests\test_wallhaven.ps1
 .\tests\test_version.ps1
 .\Scripts\Get-DotfilesVersion.ps1
 ```
 
 The suite checks frame configuration, hotkeys, the palette, launcher actions,
-in-memory preferences and QML linting. Run `./Scripts/Build-WallpaperPalette.ps1`
+in-memory preferences and QML linting. Wallhaven tests use simulated network
+responses to cover search, pagination, downloads, cached files and failures.
+Run `./Scripts/Build-WallpaperPalette.ps1`
 to build the palette reader for your working copy. For visual testing, run
 `yasbc reload` after YASB changes and press **Alt + Shift + R** to reload GlazeWM.
 

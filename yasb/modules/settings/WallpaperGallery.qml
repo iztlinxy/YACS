@@ -4,7 +4,6 @@ import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import QtQuick.Templates as T
-import Yasb
 import "../../components"
 import "../../services"
 import "../../settings"
@@ -12,10 +11,9 @@ import "../../settings"
 ColumnLayout {
     id: root
     property var monitor: Wallhaven
-    readonly property bool dialogVisible: resolution.popup.visible || category.popup.visible || sorting.popup.visible
+    readonly property bool dialogVisible: category.popup.visible || sorting.popup.visible
     readonly property var selection: monitor.results[grid.currentIndex] ?? null
     readonly property bool compact: width < 560
-    property string localError: ""
     signal backRequested()
     spacing: 8
 
@@ -24,16 +22,11 @@ ColumnLayout {
         if (!monitor.searched && !monitor.searching && !monitor.error) startSearch()
     }
     function startSearch(page = 1) {
-        localError = ""
-        monitor.search(searchField.text, resolution.currentValue ?? "", category.currentValue ?? "111",
+        monitor.search(searchField.text, "", category.currentValue ?? "111",
             sorting.currentValue ?? "date_added", page)
     }
     function downloadSelection(apply: bool) {
         if (selection) monitor.download(selection, apply)
-    }
-    function openFolder() {
-        localError = Qt.openUrlExternally(WallpaperCatalog.imageUrl(monitor.downloadFolder))
-            ? "" : "Could not open the download folder."
     }
 
     RowLayout {
@@ -55,33 +48,18 @@ ColumnLayout {
             font.weight: Font.DemiBold
             color: Caelestia.text
         }
-        UiText {
-            visible: root.monitor.searched
-            text: root.monitor.total + " wallpapers"
-            font.pixelSize: 12
-            color: Caelestia.muted
-        }
-        ActionTile {
-            Layout.preferredWidth: 36
-            Layout.preferredHeight: 36
-            iconOnly: true
-            text: "Open downloaded wallpapers"
-            glyph: Symbols.folder_open
-            enabled: !!root.monitor.savedPath || FileStore.exists(root.monitor.downloadFolder)
-            onClicked: root.openFolder()
-        }
     }
     RowLayout {
         Layout.fillWidth: true
-        spacing: 8
+        spacing: 6
         TextField {
             id: searchField
             objectName: "wallhavenQuery"
             Layout.fillWidth: true
             Layout.minimumWidth: 0
-            Layout.preferredHeight: 32
+            Layout.preferredHeight: 30
             text: root.monitor.query
-            placeholderText: "Search wallpapers…"
+            placeholderText: root.compact ? "Search…" : "Search wallpapers…"
             Accessible.name: "Search Wallhaven"
             font.family: Typography.sans
             font.pixelSize: 13
@@ -102,31 +80,19 @@ ColumnLayout {
         }
         ActionTile {
             objectName: "wallhavenSearch"
-            Layout.preferredWidth: root.compact ? 36 : 96
-            Layout.preferredHeight: 32
+            Layout.preferredWidth: 30
+            Layout.preferredHeight: 30
             text: "Search"
-            iconOnly: root.compact
+            iconOnly: true
             glyph: Symbols.search
             enabled: !root.monitor.searching && root.monitor.ready
             selected: true
             onClicked: root.startSearch()
         }
-    }
-    GridLayout {
-        Layout.fillWidth: true
-        columns: 3
-        columnSpacing: 8
-        rowSpacing: 6
-        Filter {
-            id: resolution
-            objectName: "wallhavenResolution"
-            Accessible.name: "Minimum resolution"
-            model: [ { label: "Any resolution", value: "" }, { label: "1080p or larger", value: "1920x1080" },
-                { label: "1440p or larger", value: "2560x1440" }, { label: "4K or larger", value: "3840x2160" } ]
-            currentIndex: Math.max(0, model.findIndex(item => item.value === root.monitor.resolution))
-        }
         Filter {
             id: category
+            objectName: "wallhavenCategory"
+            Layout.preferredWidth: root.compact ? 106 : 140
             Accessible.name: "Category"
             model: [ { label: "All categories", value: "111" }, { label: "General", value: "100" },
                 { label: "Anime", value: "010" }, { label: "People", value: "001" } ]
@@ -134,6 +100,8 @@ ColumnLayout {
         }
         Filter {
             id: sorting
+            objectName: "wallhavenSorting"
+            Layout.preferredWidth: root.compact ? 90 : 116
             Accessible.name: "Sort wallpapers"
             model: [ { label: "Latest", value: "date_added" }, { label: "Relevance", value: "relevance" },
                 { label: "Popular", value: "toplist" }, { label: "Random", value: "random" } ]
@@ -168,9 +136,6 @@ ColumnLayout {
                 focusPolicy: Qt.NoFocus
                 Accessible.name: "Wallhaven " + modelData.id + ", " + modelData.resolution
                 Accessible.selected: selected
-                ToolTip.visible: hovered
-                ToolTip.text: modelData.resolution + " · " + (modelData.size / 1048576).toFixed(1) + " MB · #" + modelData.id
-                ToolTip.delay: 500
                 HoverHandler { cursorShape: Qt.PointingHandCursor }
                 onClicked: { grid.currentIndex = index; grid.forceActiveFocus() }
                 background: Rectangle {
@@ -245,7 +210,7 @@ ColumnLayout {
             width: parent.width
             visible: !root.monitor.searching && !grid.count
             text: root.monitor.error ? "Search unavailable. Try again."
-                : root.monitor.searched ? "No wallpapers found. Try another search or resolution." : "Search for a wallpaper."
+                : root.monitor.searched ? "No wallpapers found. Try another search or category." : "Search for a wallpaper."
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
             font.pixelSize: 13
@@ -255,11 +220,11 @@ ColumnLayout {
     UiText {
         Layout.fillWidth: true
         visible: text !== ""
-        text: root.monitor.error || root.monitor.downloadError || root.localError || (root.monitor.downloading
+        text: root.monitor.error || root.monitor.downloadError || (root.monitor.downloading
             ? "Downloading wallpaper…" : root.monitor.message)
         wrapMode: Text.WordWrap
         font.pixelSize: 12
-        color: root.monitor.error || root.monitor.downloadError || root.localError ? Caelestia.error : Caelestia.muted
+        color: root.monitor.error || root.monitor.downloadError ? Caelestia.error : Caelestia.muted
         Accessible.role: Accessible.StaticText
         Accessible.name: text
     }
@@ -281,7 +246,7 @@ ColumnLayout {
                 glyph: Symbols.chevron_left
                 iconOnly: true
                 enabled: !root.monitor.searching && root.monitor.ready && root.monitor.page > 1
-                onClicked: root.monitor.search(root.monitor.query, root.monitor.resolution, root.monitor.categories, root.monitor.sorting, root.monitor.page - 1)
+                onClicked: root.monitor.search(root.monitor.query, "", root.monitor.categories, root.monitor.sorting, root.monitor.page - 1)
             }
             UiText {
                 Layout.minimumWidth: 44
@@ -299,7 +264,7 @@ ColumnLayout {
                 glyph: Symbols.chevron_right
                 iconOnly: true
                 enabled: !root.monitor.searching && root.monitor.ready && root.monitor.page < root.monitor.lastPage
-                onClicked: root.monitor.search(root.monitor.query, root.monitor.resolution, root.monitor.categories, root.monitor.sorting, root.monitor.page + 1)
+                onClicked: root.monitor.search(root.monitor.query, "", root.monitor.categories, root.monitor.sorting, root.monitor.page + 1)
             }
             Item { Layout.fillWidth: true }
             ActionTile {
@@ -337,7 +302,7 @@ ColumnLayout {
 
     component Filter: ComboBox {
         id: control
-        Layout.fillWidth: true
+        Layout.fillWidth: false
         Layout.minimumWidth: 0
         Layout.preferredHeight: 30
         enabled: !root.monitor.searching

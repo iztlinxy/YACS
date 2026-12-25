@@ -52,22 +52,25 @@ to launch; right-click does not launch apps or open a floating menu.
 Wallhaven browser inside Settings. Search by keyword, category and sort order,
 then press **Search**. Each page shows up to four wallpapers in a fixed grid
 without scrolling. Use the page arrows to browse more results and click a
-thumbnail for a larger preview that loads the full image. The compact viewer
-offers **Fit / 100 %**, dragging to inspect at 100 %, and arrows to move between
-the four wallpapers.
-**Download** and **Download and apply** ask whether to keep the original or
-**Fit** in the **Scale & crop** dialog. The image at the top shades the discarded
-area. The crop starts at your screen's pixel dimensions; choose a preset or edit
+thumbnail for a larger preview that loads the full image. The integrated viewer
+keeps **Preview** and **Scale & crop** in the same window. It offers **Fit / 100 %**,
+dragging to inspect at 100 %, and arrows to move between the four wallpapers.
+**Download** from Preview switches to the crop settings before confirming.
+**Download** and **Download and apply** in the gallery open those settings directly.
+Choose **Original** or **Fit**. The crop settings sit beside the image in wide
+windows and below it in narrow windows. The discarded area is shaded; drag the
+crop frame or use its arrow keys to move it. **Grid** toggles guides and **Center**
+resets the position. The crop starts at your screen's pixel dimensions; choose a preset or edit
 width and height. Selecting **Original** disables crop settings. **Download**
 confirms the selection, and **Apply after download** can be changed before saving.
-It scales proportionally and crops at the center, saving a separate
+It scales proportionally and crops at the chosen position, saving a separate
 PNG and preserving the original JPG or PNG in `%USERPROFILE%\Pictures\Wallhaven`.
 **Download and apply** sets the chosen original or cropped image as the desktop wallpaper. Downloads appear
 in the launcher's wallpaper library alongside `YASB_WALLPAPERS_PATH`, and
 existing complete downloads are reused. The external-link button opens the
 selected wallpaper on Wallhaven.
-When download options are opened from the viewer, **Back** or **Esc** returns
-to the same image without starting a download.
+**Back** or **Esc** in Scale & crop returns to Preview while preserving the
+settings. **Esc** in Preview or the close button returns to the gallery.
 Searches use public SFW results without an API key. Requests are spaced out,
 and connection failures or rate limits display a retry message. The back arrow
 or **Esc** returns to the style options; leaving this view does not cancel an

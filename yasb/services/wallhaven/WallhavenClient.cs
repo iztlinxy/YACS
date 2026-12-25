@@ -14,6 +14,7 @@ public sealed class WallhavenOptions
 {
     public string Operation = "Search", Query = "", Resolution = "", Categories = "111", Sorting = "date_added", Id = "", Destination = "";
     public int Page = 1, Width = 0, Height = 0;
+    public double CropX = 0.5, CropY = 0.5;
     public static WallhavenOptions Parse(string[] args)
     {
         WallhavenOptions value = new WallhavenOptions();
@@ -34,6 +35,8 @@ public sealed class WallhavenOptions
                 case "-destination": value.Destination = text; break;
                 case "-width": if (!Int32.TryParse(text, out value.Width)) throw new ArgumentException("Invalid crop width."); break;
                 case "-height": if (!Int32.TryParse(text, out value.Height)) throw new ArgumentException("Invalid crop height."); break;
+                case "-cropx": if (!Double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value.CropX)) throw new ArgumentException("Invalid crop position."); break;
+                case "-cropy": if (!Double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value.CropY)) throw new ArgumentException("Invalid crop position."); break;
                 default: throw new ArgumentException("Unknown Wallhaven argument: " + args[i]);
             }
         }
@@ -49,6 +52,11 @@ public sealed class WallhavenOptions
         if (Page < 1 || Page > 10000) throw new ArgumentException("Invalid Wallhaven page.");
         if ((Width != 0 || Height != 0) && (Operation != "Download" || Width < 1 || Height < 1 || Width > 8192 || Height > 8192 || (long)Width * Height > 40000000))
             throw new ArgumentException("Choose crop dimensions from 1 to 8192 pixels, up to 40 megapixels.");
+        if (Double.IsNaN(CropX) || Double.IsNaN(CropY) || CropX < 0 || CropX > 1 || CropY < 0 || CropY > 1 ||
+            ((CropX != 0.5 || CropY != 0.5) && (Operation != "Download" || Width == 0)))
+            throw new ArgumentException("Choose a crop position between 0 and 1 for a scaled download.");
+        CropX = Math.Round(CropX, 4, MidpointRounding.AwayFromZero);
+        CropY = Math.Round(CropY, 4, MidpointRounding.AwayFromZero);
         if (Operation != "Search" && (!Regex.IsMatch(Id, @"\A[a-z0-9]{6}\z") || String.IsNullOrWhiteSpace(Destination)))
             throw new ArgumentException("Choose a wallpaper and a download folder.");
     }
@@ -192,7 +200,9 @@ public sealed class WallhavenClient
     }
     private static object ScaleWallpaper(WallhavenOptions options, string original)
     {
-        string target = Path.Combine(Path.GetDirectoryName(original), "wallhaven-" + options.Id + "-" + options.Width + "x" + options.Height + ".png");
+        string position = options.CropX == 0.5 && options.CropY == 0.5 ? "" : "-x" + options.CropX.ToString("0.####", CultureInfo.InvariantCulture)
+            + "-y" + options.CropY.ToString("0.####", CultureInfo.InvariantCulture);
+        string target = Path.Combine(Path.GetDirectoryName(original), "wallhaven-" + options.Id + "-" + options.Width + "x" + options.Height + position + ".png");
         if (File.Exists(target))
         {
             try
@@ -223,7 +233,7 @@ public sealed class WallhavenClient
                     graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
                     attributes.SetWrapMode(WrapMode.TileFlipXY);
                     graphics.DrawImage(source, new Rectangle(0, 0, options.Width, options.Height),
-                        (source.Width - cropWidth) / 2, (source.Height - cropHeight) / 2, cropWidth, cropHeight, GraphicsUnit.Pixel, attributes);
+                        (float)((source.Width - cropWidth) * options.CropX), (float)((source.Height - cropHeight) * options.CropY), cropWidth, cropHeight, GraphicsUnit.Pixel, attributes);
                     result.Save(temporary, ImageFormat.Png);
                 }
             }

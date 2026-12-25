@@ -161,9 +161,15 @@ public static class WallhavenFixture
         Fails(delegate { WallhavenOptions.Parse(new[] { "-Operation", "Download", "-Id", "abc123", "-Destination", folder, "-Width", "1920" }); }, "dimensions");
         Fails(delegate { WallhavenOptions.Parse(new[] { "-Operation", "Download", "-Id", "abc123", "-Destination", folder, "-Width", "8192", "-Height", "8192" }); }, "dimensions");
         Fails(delegate { WallhavenOptions.Parse(new[] { "-Width", "1920", "-Height", "1080" }); }, "dimensions");
+        Fails(delegate { WallhavenOptions.Parse(new[] { "-CropX", "NaN" }); }, "position");
+        Fails(delegate { WallhavenOptions.Parse(new[] { "-CropY", "1.1" }); }, "position");
+        Fails(delegate { WallhavenOptions.Parse(new[] { "-Operation", "Download", "-Id", "abc123", "-Destination", folder, "-CropX", "0" }); }, "position");
+        var positioned = WallhavenOptions.Parse(new[] { "-Operation", "Download", "-Id", "abc123", "-Destination", folder,
+            "-Width", "40", "-Height", "40", "-CropX", "0.123456", "-CropY", "0.75" });
+        Assert(positioned.CropX == 0.1235 && positioned.CropY == 0.75, "CLI crop coordinates did not retain normalized precision.");
         TestScale(folder);
         Assert(WallhavenClient.Quote("a\"b\\") == "\"a\\\"b\\\\\"", "Windows argument quoting changed.");
-        Console.WriteLine("Compiled Wallhaven tests passed: filters, pagination, SFW/URL validation, cache, downloads, centered scale/crop, preservation, partial cleanup and diagnostics.");
+        Console.WriteLine("Compiled Wallhaven tests passed: filters, pagination, SFW/URL validation, cache, downloads, positioned scale/crop, preservation, partial cleanup and diagnostics.");
     }
     private static void TestScale(string folder)
     {
@@ -204,6 +210,16 @@ public static class WallhavenFixture
                 }
                 Assert(Convert.ToBase64String(File.ReadAllBytes(original)) == Convert.ToBase64String(payload), "Original image changed during crop.");
                 Assert((bool)Map(client.Execute(options))["cached"] && downloads == 1, "Crop cache downloaded the image again.");
+                if (portrait) options.CropY = 0; else options.CropX = 0;
+                var leading = Map(client.Execute(options));
+                Assert((string)leading["path"] != target, "Positioned crop reused the centered filename.");
+                using (Bitmap moved = new Bitmap((string)leading["path"]))
+                    Assert(moved.GetPixel(5, 5).G > 200, "Leading crop did not include the selected green region.");
+                Assert((bool)Map(client.Execute(options))["cached"] && downloads == 1, "Positioned crop was not cached independently.");
+                if (portrait) options.CropY = 1; else options.CropX = 1;
+                using (Bitmap moved = new Bitmap((string)Map(client.Execute(options))["path"]))
+                    Assert(moved.GetPixel(34, 34).B > 200, "Trailing crop did not include the selected blue region.");
+                options.CropX = 0.5; options.CropY = 0.5;
                 options.Width = 80; options.Height = 80;
                 using (Bitmap upscaled = new Bitmap((string)Map(client.Execute(options))["path"]))
                     Assert(upscaled.Width == 80 && upscaled.Height == 80 && upscaled.GetPixel(40, 40).R > 220, "Upscaling failed.");

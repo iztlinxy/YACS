@@ -188,14 +188,15 @@ QtObject {
         throttle.restart()
         searchJob.run()
     }
-    function download(item, apply, width = 0, height = 0) {
+    function download(item, apply, width = 0, height = 0, cropX = 0.5, cropY = 0.5) {
         if (downloading || !ready || !/^[a-z0-9]{6}$/.test(item?.id ?? "")) return
         downloadError = ""
         message = ""
         savedPath = ""
         pendingDownload = { id: item.id, apply: apply }
         downloadJob.command = command("Download").concat(["-Id", item.id, "-Destination", downloadFolder])
-            .concat(width > 0 && height > 0 ? ["-Width", String(width), "-Height", String(height)] : [])
+            .concat(width > 0 && height > 0 ? ["-Width", String(width), "-Height", String(height),
+                "-CropX", String(cropX), "-CropY", String(cropY)] : [])
         throttle.interval = 1600
         throttle.restart()
         downloadJob.run()

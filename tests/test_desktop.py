@@ -14,6 +14,7 @@ import yaml
 from PySide6.QtCore import QObject, QPoint, Property, Qt, QUrl, Signal
 from PySide6.QtGui import QGuiApplication, QRawFont
 from PySide6.QtQml import QJSEngine, QQmlComponent, QQmlEngine
+from PySide6.QtQuick import QQuickWindow
 from PySide6.QtTest import QTest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -142,13 +143,15 @@ import QtQuick
 import Yasb
 import "modules/settings" as Settings
 import "services"
-Item {
+Window {
+    id: window
     width: 640; height: 540
+    visible: true
     property var store: FileStore
     property var monitor: Wallhaven
     property var catalog: WallpaperCatalog
     property bool back: false
-    Settings.WallpaperGallery { width: parent.width; height: parent.height; onBackRequested: parent.back = true }
+    Settings.WallpaperGallery { objectName: "gallery"; width: parent.width; height: parent.height; onBackRequested: window.back = true }
 }
 """, QUrl.fromLocalFile(str(Path(folder) / "Probe.qml")))
             probe = component.create()
@@ -161,7 +164,7 @@ Item {
             throttle = engine.evaluate("probe.monitor.throttle").toQObject()
             thumbnail = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNwaDjwHwAFBAKAPJ4DgAAAAABJRU5ErkJggg=="
             items = [{"id": key, "resolution": "2560x1440", "size": 1048576, "thumbnail": thumbnail}
-                     for key in ("abc123", "def456")]
+                     for key in ("abc123", "def456", "ghi789", "jkl012", "mno345", "pqr678", "stu901", "vwx234")]
             response = json.dumps({"items": items, "page": 1, "lastPage": 2, "total": 26})
             self.assertTrue(monitor.property("searching"))
             self.assertNotIn("-Query", search.property("command").toVariant())
@@ -169,7 +172,8 @@ Item {
             throttle.stop()
             QTest.qWait(20)
             grid = probe.findChild(QObject, "wallhavenResults")
-            self.assertEqual(grid.property("count"), 2)
+            self.assertEqual(grid.property("count"), 4)
+            self.assertFalse(grid.property("interactive"))
             grid.setProperty("currentIndex", 1)
             thumbnail_job.complete(json.dumps({"id": "abc123", "path": thumbnail}))
             QTest.qWait(20)
@@ -178,6 +182,16 @@ Item {
             self.assertEqual(engine.evaluate("probe.monitor.thumbnailId").toString(), "def456")
             thumbnail_job.complete(json.dumps({"id": "def456", "path": thumbnail}))
             self.assertEqual(grid.property("currentIndex"), 1)
+            grid.property("currentItem").clicked.emit()
+            QTest.qWait(20)
+            self.assertTrue(probe.findChild(QObject, "wallhavenPreview").property("visible"))
+            self.assertTrue(probe.findChild(QObject, "gallery").property("dialogVisible"))
+            preview_job = engine.evaluate("probe.monitor.previewJob").toQObject()
+            self.assertTrue(preview_job.property("running"))
+            preview_job.complete(json.dumps({"id": "def456", "path": thumbnail}))
+            self.assertEqual(engine.evaluate("probe.monitor.previews.def456").toString(), thumbnail)
+            probe.findChild(QObject, "wallhavenClosePreview").clicked.emit()
+            throttle.stop()
             probe.findChild(QObject, "wallhavenQuery").setProperty("text", "space & mountains")
             probe.findChild(QObject, "wallhavenCategory").setProperty("currentIndex", 2)
             probe.findChild(QObject, "wallhavenSorting").setProperty("currentIndex", 1)
@@ -194,16 +208,25 @@ Item {
             QTest.qWait(20)
             probe.findChild(QObject, "wallhavenNext").clicked.emit()
             args = search.property("command").toVariant()
-            self.assertEqual(args[args.index("-Page") + 1], "2")
+            self.assertEqual(args[args.index("-Page") + 1], "1")
+            self.assertFalse(monitor.property("searching"))
+            self.assertEqual(monitor.property("page"), 2)
+            self.assertEqual(engine.evaluate("probe.monitor.results[0].id").toString(), "mno345")
             self.assertNotIn("-Resolution", args)
             self.assertEqual(args[args.index("-Categories") + 1], "010")
             self.assertEqual(args[args.index("-Sorting") + 1], "relevance")
-            search.complete(response)
-            throttle.stop()
+            probe.findChild(QObject, "wallhavenPrevious").clicked.emit()
             QTest.qWait(20)
             grid.setProperty("currentIndex", 1)
             probe.findChild(QObject, "wallhavenDownload").clicked.emit()
+            self.assertFalse(monitor.property("downloading"))
+            self.assertTrue(probe.findChild(QObject, "wallhavenDownloadOptions").property("visible"))
+            probe.findChild(QObject, "wallhavenCancelDownload").clicked.emit()
+            self.assertFalse(monitor.property("downloading"))
+            probe.findChild(QObject, "wallhavenDownload").clicked.emit()
+            probe.findChild(QObject, "wallhavenKeepOriginal").clicked.emit()
             self.assertTrue(monitor.property("downloading"))
+            self.assertNotIn("-Width", download.property("command").toVariant())
             self.assertFalse(probe.findChild(QObject, "wallhavenApply").property("enabled"))
             grid.setProperty("currentIndex", 0)
             download.complete(json.dumps({"id": "def456", "path": "saved-def.png"}))
@@ -211,12 +234,31 @@ Item {
             self.assertEqual(monitor.property("savedPath"), "saved-def.png")
             throttle.stop()
             probe.findChild(QObject, "wallhavenApply").clicked.emit()
+            self.assertFalse(monitor.property("downloading"))
+            probe.findChild(QObject, "wallhavenCropWidth").setProperty("text", "1920")
+            probe.findChild(QObject, "wallhavenCropHeight").setProperty("text", "0")
+            self.assertFalse(probe.findChild(QObject, "wallhavenScaleCrop").property("enabled"))
+            probe.findChild(QObject, "wallhavenCropHeight").setProperty("text", "1080")
+            probe.findChild(QObject, "wallhavenScaleCrop").clicked.emit()
+            args = download.property("command").toVariant()
+            self.assertEqual(args[args.index("-Width") + 1], "1920")
+            self.assertEqual(args[args.index("-Height") + 1], "1080")
             grid.setProperty("currentIndex", 1)
             download.complete(json.dumps({"id": "abc123", "path": "saved-abc.png"}))
             self.assertEqual(probe.property("catalog").property("applied"), "saved-abc.png")
             self.assertEqual(probe.property("catalog").property("refreshes"), 2)
             throttle.stop()
+            probe.findChild(QObject, "wallhavenDownload").clicked.emit()
+            probe.findChild(QObject, "wallhavenCropWidth").setProperty("text", "2560")
+            probe.findChild(QObject, "wallhavenCropHeight").setProperty("text", "1440")
+            probe.findChild(QObject, "wallhavenScaleCrop").clicked.emit()
+            self.assertFalse(engine.evaluate("probe.monitor.pendingDownload.apply").toBool())
+            download.complete(json.dumps({"id": "def456", "path": "saved-def-crop.png"}))
+            self.assertEqual(monitor.property("savedPath"), "saved-def-crop.png")
+            self.assertEqual(probe.property("catalog").property("applied"), "saved-abc.png")
+            throttle.stop()
             probe.findChild(QObject, "wallhavenApply").clicked.emit()
+            probe.findChild(QObject, "wallhavenKeepOriginal").clicked.emit()
             download.complete(json.dumps({"id": "def456", "path": "cannot-apply"}))
             self.assertIn("Windows", monitor.property("downloadError"))
             throttle.stop()
@@ -242,6 +284,68 @@ Item {
             probe.property("store").setProperty("managed", True)
             probe.findChild(QObject, "backFromWallpapers").clicked.emit()
             self.assertTrue(probe.property("back"))
+            probe.deleteLater()
+
+    def test_wallhaven_pagination_and_preview(self):
+        with tempfile.TemporaryDirectory() as folder:
+            engine = wallhaven_engine(folder)
+            component = QQmlComponent(engine)
+            component.setData(b'''
+import QtQml
+import "services"
+QtObject { property var monitor: Wallhaven }
+''', QUrl.fromLocalFile(str(Path(folder) / "Pagination.qml")))
+            probe = component.create()
+            self.assertIsNotNone(probe, component.errorString())
+            engine.globalObject().setProperty("probe", engine.newQObject(probe))
+            monitor = probe.property("monitor")
+            search = engine.evaluate("probe.monitor.searchJob").toQObject()
+            throttle = engine.evaluate("probe.monitor.throttle").toQObject()
+            items = [{"id": f"{i:06x}", "resolution": "1920x1080", "size": 1024} for i in range(26)]
+            first = json.dumps({"items": items[:24], "page": 1, "lastPage": 2, "total": 26, "pageSize": 24})
+            engine.evaluate('probe.monitor.search("", "", "111", "date_added", 1)')
+            search.complete(first)
+            throttle.stop()
+            self.assertEqual(monitor.property("lastPage"), 7)
+            seen = []
+            for page in range(1, 7):
+                engine.evaluate(f'probe.monitor.search("", "", "111", "date_added", {page})')
+                self.assertFalse(search.property("running"))
+                batch = monitor.property("results").toVariant()
+                self.assertEqual(len(batch), 4)
+                seen.extend(item["id"] for item in batch)
+            self.assertEqual(seen, [item["id"] for item in items[:24]])
+            engine.evaluate('probe.monitor.search("", "", "111", "date_added", 7)')
+            args = search.property("command").toVariant()
+            self.assertEqual(args[args.index("-Page") + 1], "2")
+            search.complete(json.dumps({"items": items[24:], "page": 2, "lastPage": 2, "total": 26, "pageSize": 24}))
+            throttle.stop()
+            self.assertEqual(monitor.property("results").toVariant(), items[24:])
+            engine.evaluate('probe.monitor.search("", "", "111", "date_added", 6)')
+            args = search.property("command").toVariant()
+            self.assertEqual(args[args.index("-Page") + 1], "1")
+            search.complete(first)
+            throttle.stop()
+            self.assertEqual(monitor.property("results").toVariant(), items[20:24])
+            engine.evaluate('probe.monitor.search("", "", "100", "date_added", 1)')
+            self.assertTrue(search.property("running"))
+            search.complete(first)
+            throttle.stop()
+            preview = engine.evaluate("probe.monitor.previewJob").toQObject()
+            engine.evaluate('probe.monitor.preview({id: "000000"})')
+            engine.evaluate('probe.monitor.preview({id: "000001"})')
+            preview.complete(json.dumps({"id": "000000", "path": "first.png"}))
+            throttle.stop()
+            QTest.qWait(20)
+            self.assertEqual(monitor.property("loadingPreviewId"), "000001")
+            self.assertEqual(engine.evaluate("probe.monitor.previews['000000']").toString(), "first.png")
+            preview.complete(json.dumps({"error": "Rate limited", "retryAfter": 60}))
+            self.assertEqual(monitor.property("previewError"), "Rate limited")
+            self.assertFalse(monitor.property("ready"))
+            engine.evaluate('probe.monitor.preview({id: "000000"})')
+            self.assertFalse(preview.property("running"))
+            engine.evaluate("probe.monitor.preview(null)")
+            self.assertEqual(monitor.property("previewId"), "")
             probe.deleteLater()
 
     def test_wallpaper_apply(self):

@@ -49,14 +49,18 @@ to launch; right-click does not launch apps or open a floating menu.
 ## Personalization
 
 **Wallpaper & Style** shows the current background. **Wallpapers** opens the
-Wallhaven browser inside Settings. Search by keyword and choose a minimum
-resolution, category and sort order, then press **Search**. Use the page arrows
-to browse more results and click a thumbnail to select a wallpaper.
-**Download** saves the original JPG or PNG to `%USERPROFILE%\Pictures\Wallhaven`.
-**Download and apply** also sets it as the desktop wallpaper. Downloads appear
+Wallhaven browser inside Settings. Search by keyword, category and sort order,
+then press **Search**. Each page shows up to four wallpapers in a fixed grid
+without scrolling. Use the page arrows to browse more results and click a
+thumbnail for a larger preview that loads the full image.
+**Download** and **Download and apply** ask whether to keep the original or
+**Scale & crop**. The crop starts at your screen's pixel dimensions, which you
+can edit. It scales proportionally and crops at the center, saving a separate
+PNG and preserving the original JPG or PNG in `%USERPROFILE%\Pictures\Wallhaven`.
+**Download and apply** sets the chosen original or cropped image as the desktop wallpaper. Downloads appear
 in the launcher's wallpaper library alongside `YASB_WALLPAPERS_PATH`, and
-existing complete downloads are reused. The folder button opens the download
-directory; the external-link button opens the selected wallpaper on Wallhaven.
+existing complete downloads are reused. The external-link button opens the
+selected wallpaper on Wallhaven.
 Searches use public SFW results without an API key. Requests are spaced out,
 and connection failures or rate limits display a retry message. The back arrow
 or **Esc** returns to the style options; leaving this view does not cancel an

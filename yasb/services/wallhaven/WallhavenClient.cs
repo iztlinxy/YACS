@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
 using System.Globalization;
 using System.IO;
 using System.Text;
@@ -10,7 +13,7 @@ using System.Web.Script.Serialization;
 public sealed class WallhavenOptions
 {
     public string Operation = "Search", Query = "", Resolution = "", Categories = "111", Sorting = "date_added", Id = "", Destination = "";
-    public int Page = 1;
+    public int Page = 1, Width = 0, Height = 0;
     public static WallhavenOptions Parse(string[] args)
     {
         WallhavenOptions value = new WallhavenOptions();
@@ -29,6 +32,8 @@ public sealed class WallhavenOptions
                 case "-page": if (!Int32.TryParse(text, out value.Page)) throw new ArgumentException("Invalid Wallhaven page."); break;
                 case "-id": value.Id = text; break;
                 case "-destination": value.Destination = text; break;
+                case "-width": if (!Int32.TryParse(text, out value.Width)) throw new ArgumentException("Invalid crop width."); break;
+                case "-height": if (!Int32.TryParse(text, out value.Height)) throw new ArgumentException("Invalid crop height."); break;
                 default: throw new ArgumentException("Unknown Wallhaven argument: " + args[i]);
             }
         }
@@ -42,6 +47,8 @@ public sealed class WallhavenOptions
         if (Categories != "111" && Categories != "100" && Categories != "010" && Categories != "001") throw new ArgumentException("Invalid Wallhaven category.");
         if (Sorting != "date_added" && Sorting != "relevance" && Sorting != "toplist" && Sorting != "random") throw new ArgumentException("Invalid Wallhaven sorting.");
         if (Page < 1 || Page > 10000) throw new ArgumentException("Invalid Wallhaven page.");
+        if ((Width != 0 || Height != 0) && (Operation != "Download" || Width < 1 || Height < 1 || Width > 8192 || Height > 8192 || (long)Width * Height > 40000000))
+            throw new ArgumentException("Choose crop dimensions from 1 to 8192 pixels, up to 40 megapixels.");
         if (Operation != "Search" && (!Regex.IsMatch(Id, @"\A[a-z0-9]{6}\z") || String.IsNullOrWhiteSpace(Destination)))
             throw new ArgumentException("Choose a wallpaper and a download folder.");
     }
@@ -133,7 +140,9 @@ public sealed class WallhavenClient
                 !ValidUrl(Text(item, "path"), "w.wallhaven.cc") || (type != "image/jpeg" && type != "image/png")) continue;
             items.Add(new { id = id, thumbnail = preview, resolution = Text(item, "resolution"), size = Number(item, "file_size", 0), url = "https://wallhaven.cc/w/" + id });
         }
-        return new { items = items, page = (int)page, lastPage = (int)Math.Max(1, last), total = (int)total };
+        long pageSize = Number(meta, "per_page", 24);
+        if (pageSize < 4 || pageSize > 100 || pageSize % 4 != 0) throw new IOException("Wallhaven returned an unreadable page size.");
+        return new { items = items, page = (int)page, lastPage = (int)Math.Max(1, last), total = (int)total, pageSize = (int)pageSize };
     }
     private static bool ValidFile(string path, long size, bool png)
     {
@@ -162,19 +171,67 @@ public sealed class WallhavenClient
             throw new IOException("Wallhaven did not provide a supported wallpaper (JPG/PNG, up to 50 MB).");
         bool png = type == "image/png";
         string folder = Folder(options.Destination), target = Path.Combine(folder, "wallhaven-" + options.Id + (png ? ".png" : ".jpg"));
-        if (File.Exists(target))
+        bool cached = File.Exists(target);
+        if (cached)
         {
             if (!ValidFile(target, size, png)) throw new IOException("A different or incomplete file already exists at the download path. Rename it and try again.");
-            return new { path = target, id = options.Id, cached = true };
         }
-        string temporary = Path.Combine(folder, ".wallhaven-" + options.Id + "-" + Guid.NewGuid().ToString("N").Substring(0, 16) + ".part");
+        else
+        {
+            string temporary = Path.Combine(folder, ".wallhaven-" + options.Id + "-" + Guid.NewGuid().ToString("N").Substring(0, 16) + ".part");
+            try
+            {
+                transfer(uri, temporary, 90, ImageLimit);
+                if (!ValidFile(temporary, size, png)) throw new IOException("The wallpaper download was incomplete or was not an image. Try again.");
+                File.Move(temporary, target); // Same-directory rename; never overwrite an existing destination.
+            }
+            finally { if (File.Exists(temporary)) File.Delete(temporary); }
+        }
+        if (options.Width > 0) return ScaleWallpaper(options, target);
+        return new { path = target, id = options.Id, cached = cached };
+    }
+    private static object ScaleWallpaper(WallhavenOptions options, string original)
+    {
+        string target = Path.Combine(Path.GetDirectoryName(original), "wallhaven-" + options.Id + "-" + options.Width + "x" + options.Height + ".png");
+        if (File.Exists(target))
+        {
+            try
+            {
+                using (Image image = Image.FromFile(target))
+                    if (image.Width == options.Width && image.Height == options.Height && image.RawFormat.Guid == ImageFormat.Png.Guid)
+                        return new { path = target, id = options.Id, cached = true };
+            }
+            catch (ArgumentException) { }
+            catch (OutOfMemoryException) { } // GDI+ also uses this for invalid image data.
+            throw new IOException("A different or incomplete file already exists at the crop path. Rename it and try again.");
+        }
+        string temporary = target + "." + Guid.NewGuid().ToString("N").Substring(0, 16) + ".part";
         try
         {
-            transfer(uri, temporary, 90, ImageLimit);
-            if (!ValidFile(temporary, size, png)) throw new IOException("The wallpaper download was incomplete or was not an image. Try again.");
-            File.Move(temporary, target); // Same-directory rename; never overwrite an existing destination.
+            using (Image source = Image.FromFile(original))
+            {
+                if ((long)source.Width * source.Height > 100000000) throw new IOException("This wallpaper is too large to scale safely.");
+                double scale = Math.Max(options.Width / (double)source.Width, options.Height / (double)source.Height);
+                float cropWidth = (float)(options.Width / scale), cropHeight = (float)(options.Height / scale);
+                using (Bitmap result = new Bitmap(options.Width, options.Height, PixelFormat.Format32bppArgb))
+                using (Graphics graphics = Graphics.FromImage(result))
+                using (ImageAttributes attributes = new ImageAttributes())
+                {
+                    graphics.CompositingMode = CompositingMode.SourceCopy;
+                    graphics.CompositingQuality = CompositingQuality.HighQuality;
+                    graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                    graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                    attributes.SetWrapMode(WrapMode.TileFlipXY);
+                    graphics.DrawImage(source, new Rectangle(0, 0, options.Width, options.Height),
+                        (source.Width - cropWidth) / 2, (source.Height - cropHeight) / 2, cropWidth, cropHeight, GraphicsUnit.Pixel, attributes);
+                    result.Save(temporary, ImageFormat.Png);
+                }
+            }
+            File.Move(temporary, target);
             return new { path = target, id = options.Id, cached = false };
         }
+        catch (ArgumentException) { throw new IOException("The wallpaper could not be scaled. The original has been kept."); }
+        catch (OutOfMemoryException) { throw new IOException("The wallpaper could not be decoded or scaled. The original has been kept."); }
         finally { if (File.Exists(temporary)) File.Delete(temporary); }
     }
     private object SaveThumbnail(WallhavenOptions options)

@@ -9,6 +9,7 @@ QtObject {
     readonly property string clientPath: FileStore.resolve(Qt.resolvedUrl("WallhavenClient.exe").toString())
     readonly property string downloadFolder: FileStore.resolve("%USERPROFILE%/Pictures/Wallhaven")
     readonly property string thumbnailFolder: FileStore.resolve("%LOCALAPPDATA%/YASB/data/IztliDots/wallhaven-thumbnails")
+    readonly property string previewFolder: FileStore.resolve("%LOCALAPPDATA%/YASB/data/IztliDots/wallhaven-previews")
     readonly property bool searching: searchJob.running
     readonly property bool downloading: downloadJob.running
     readonly property bool ready: !throttle.running
@@ -29,6 +30,16 @@ QtObject {
     property string message: ""
     property string savedPath: ""
     property var pendingDownload: null
+    property var batchResults: []
+    property int batchPage: 0
+    property int batchSize: 24
+    property int requestedPage: 1
+    property string previewId: ""
+    property string loadingPreviewId: ""
+    property var previews: ({})
+    property string previewError: ""
+    readonly property bool previewing: previewJob.running
+    onReadyChanged: if (ready) loadPreview()
 
     readonly property Timer throttle: Timer { interval: 1600 }
     readonly property Process searchJob: Process {
@@ -41,13 +52,18 @@ QtObject {
                 root.error = "Wallhaven returned an unreadable result list."
                 return
             }
-            root.results = response.items
-            root.page = response.page
-            root.lastPage = response.lastPage
+            const size = response.pageSize ?? 24
+            if (!Number.isInteger(size) || size < 4 || size > 100 || size % 4 !== 0) {
+                root.error = "Wallhaven returned an unreadable page size."
+                return
+            }
+            root.batchSize = size
+            root.batchResults = response.items
+            root.batchPage = response.page
             root.total = response.total ?? response.items.length
+            root.lastPage = Math.max(1, Math.min(Math.ceil(root.total / 4), response.lastPage * (size / 4)))
             root.searched = true
-            root.thumbnailQueue = response.items.filter(item => !root.thumbnails[item.id]).map(item => item.id)
-            root.loadNextThumbnail()
+            root.showPage(root.requestedPage)
         }
         onFailed: root.error = root.serviceFailure("The Wallhaven search did not finish. Check your connection and try again.")
     }
@@ -65,6 +81,47 @@ QtObject {
         timeout: 22000
         onFinished: code => root.finishThumbnail(root.readResponse(output, code))
         onFailed: root.finishThumbnail({})
+    }
+    readonly property Process previewJob: Process {
+        format: "json"
+        timeout: 125000
+        onFinished: code => root.finishPreview(root.readResponse(output, code))
+        onFailed: root.finishPreview({ error: root.serviceFailure("The full preview could not be loaded. Try again.") })
+    }
+
+    function preview(item: var) {
+        previewId = item?.id ?? ""
+        previewError = ""
+        loadPreview()
+    }
+    function loadPreview() {
+        if (!previewId || previews[previewId] || previewJob.running || previewError || !ready) return
+        loadingPreviewId = previewId
+        previewJob.command = command("Download").concat(["-Id", previewId, "-Destination", previewFolder])
+        throttle.interval = 1600
+        throttle.restart()
+        previewJob.run()
+    }
+    function finishPreview(response: var) {
+        const id = loadingPreviewId
+        limit(response)
+        if (response.id === id && typeof response.path === "string" && FileStore.exists(response.path)) {
+            const next = Object.assign({}, previews)
+            next[id] = Services.WallpaperCatalog.imageUrl(response.path)
+            previews = next
+        } else if (previewId === id) {
+            previewError = response.error || "The full preview could not be loaded. Try again."
+        }
+        loadingPreviewId = ""
+        Qt.callLater(loadPreview)
+    }
+
+    function showPage(targetPage: int) {
+        const offset = ((targetPage - 1) % (batchSize / 4)) * 4
+        results = batchResults.slice(offset, offset + 4)
+        page = targetPage
+        thumbnailQueue = results.filter(item => !thumbnails[item.id]).map(item => item.id)
+        loadNextThumbnail()
     }
 
     function loadNextThumbnail() {
@@ -106,8 +163,18 @@ QtObject {
             throttle.restart()
         }
     }
-    function search(text: string, minimum: string, category: string, order: string, targetPage: int) {
-        if (searching || !ready) return
+    function search(text, minimum, category, order, targetPage, refresh = false) {
+        if (searching) return
+        const targetBatch = Math.floor((targetPage - 1) / (batchSize / 4)) + 1
+        if (!refresh && targetBatch === batchPage && query === text.trim() && resolution === minimum && categories === category && sorting === order) {
+            error = ""
+            showPage(targetPage)
+            return
+        }
+        if (!ready) return
+        requestedPage = targetPage
+        batchPage = 0
+        batchResults = []
         query = text.trim()
         resolution = minimum
         categories = category
@@ -116,18 +183,19 @@ QtObject {
         results = []
         thumbnailQueue = []
         searchJob.command = command("Search").concat(query ? ["-Query", query] : [], resolution ? ["-Resolution", resolution] : [],
-            ["-Categories", categories, "-Sorting", sorting, "-Page", String(targetPage)])
+            ["-Categories", categories, "-Sorting", sorting, "-Page", String(targetBatch)])
         throttle.interval = 1600
         throttle.restart()
         searchJob.run()
     }
-    function download(item: var, apply: bool) {
+    function download(item, apply, width = 0, height = 0) {
         if (downloading || !ready || !/^[a-z0-9]{6}$/.test(item?.id ?? "")) return
         downloadError = ""
         message = ""
         savedPath = ""
         pendingDownload = { id: item.id, apply: apply }
         downloadJob.command = command("Download").concat(["-Id", item.id, "-Destination", downloadFolder])
+            .concat(width > 0 && height > 0 ? ["-Width", String(width), "-Height", String(height)] : [])
         throttle.interval = 1600
         throttle.restart()
         downloadJob.run()

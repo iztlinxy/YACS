@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Diagnostics;
+using System.Drawing;
+using System.Drawing.Imaging;
 using System.Text;
 using System.Web.Script.Serialization;
 
@@ -156,7 +158,61 @@ public static class WallhavenFixture
         Fails(delegate { WallhavenOptions.Parse(new[] { "-Id", "../abc" , "-Operation", "Thumbnail", "-Destination", folder }); }, "Choose");
         Fails(delegate { WallhavenOptions.Parse(new[] { "-Page", "0" }); }, "page");
         Fails(delegate { WallhavenOptions.Parse(new[] { "-Operation", "Search", "-Operation", "Download" }); }, "repeated");
+        Fails(delegate { WallhavenOptions.Parse(new[] { "-Operation", "Download", "-Id", "abc123", "-Destination", folder, "-Width", "1920" }); }, "dimensions");
+        Fails(delegate { WallhavenOptions.Parse(new[] { "-Operation", "Download", "-Id", "abc123", "-Destination", folder, "-Width", "8192", "-Height", "8192" }); }, "dimensions");
+        Fails(delegate { WallhavenOptions.Parse(new[] { "-Width", "1920", "-Height", "1080" }); }, "dimensions");
+        TestScale(folder);
         Assert(WallhavenClient.Quote("a\"b\\") == "\"a\\\"b\\\\\"", "Windows argument quoting changed.");
-        Console.WriteLine("Compiled Wallhaven tests passed: filters, pagination, SFW/URL validation, cache, downloads, preservation, partial cleanup and diagnostics.");
+        Console.WriteLine("Compiled Wallhaven tests passed: filters, pagination, SFW/URL validation, cache, downloads, centered scale/crop, preservation, partial cleanup and diagnostics.");
+    }
+    private static void TestScale(string folder)
+    {
+        foreach (bool portrait in new[] { false, true })
+        {
+            foreach (bool jpeg in new[] { false, true })
+            {
+                byte[] payload;
+                using (Bitmap source = new Bitmap(portrait ? 60 : 120, portrait ? 120 : 60))
+                using (Graphics graphics = Graphics.FromImage(source))
+                using (MemoryStream buffer = new MemoryStream())
+                {
+                    graphics.Clear(Color.Blue);
+                    graphics.FillRectangle(Brushes.Lime, 0, 0, portrait ? 60 : 30, portrait ? 30 : 60);
+                    graphics.FillRectangle(Brushes.Red, portrait ? 0 : 30, portrait ? 30 : 0, 60, 60);
+                    source.Save(buffer, jpeg ? ImageFormat.Jpeg : ImageFormat.Png);
+                    payload = buffer.ToArray();
+                }
+                int downloads = 0;
+                var client = new WallhavenClient(delegate(string uri, string file, int seconds, long limit)
+                {
+                    if (uri.StartsWith("https://w.wallhaven.cc/")) { downloads++; File.WriteAllBytes(file, payload); }
+                    else File.WriteAllText(file, Json.Serialize(new { data = new { id = "abc123", purity = "sfw", file_type = jpeg ? "image/jpeg" : "image/png",
+                        file_size = payload.Length, path = "https://w.wallhaven.cc/full/ab/wallhaven-abc123" + (jpeg ? ".jpg" : ".png") } }));
+                });
+                var options = WallhavenOptions.Parse(new[] { "-Operation", "Download", "-Id", "abc123", "-Destination",
+                    Path.Combine(folder, "Crop-" + portrait + "-" + jpeg), "-Width", "40", "-Height", "40" });
+                var saved = Map(client.Execute(options));
+                string target = (string)saved["path"], original = Path.Combine(options.Destination, "wallhaven-abc123" + (jpeg ? ".jpg" : ".png"));
+                using (Bitmap cropped = new Bitmap(target))
+                {
+                    Assert(cropped.Width == 40 && cropped.Height == 40, "Crop dimensions changed.");
+                    foreach (Point point in new[] { new Point(5, 5), new Point(20, 20), new Point(34, 34) })
+                    {
+                        Color pixel = cropped.GetPixel(point.X, point.Y);
+                        Assert(pixel.R > 220 && pixel.G < 35 && pixel.B < 35, "Crop did not preserve the centered region and aspect ratio.");
+                    }
+                }
+                Assert(Convert.ToBase64String(File.ReadAllBytes(original)) == Convert.ToBase64String(payload), "Original image changed during crop.");
+                Assert((bool)Map(client.Execute(options))["cached"] && downloads == 1, "Crop cache downloaded the image again.");
+                options.Width = 80; options.Height = 80;
+                using (Bitmap upscaled = new Bitmap((string)Map(client.Execute(options))["path"]))
+                    Assert(upscaled.Width == 80 && upscaled.Height == 80 && upscaled.GetPixel(40, 40).R > 220, "Upscaling failed.");
+                options.Width = 40; options.Height = 40;
+                File.WriteAllText(target, "my image");
+                Fails(delegate { client.Execute(options); }, "already exists");
+                Assert(File.ReadAllText(target) == "my image", "Existing crop overwritten.");
+                Assert(Directory.GetFiles(options.Destination, "*.part").Length == 0, "Crop leaked a partial file.");
+            }
+        }
     }
 }

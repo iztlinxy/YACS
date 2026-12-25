@@ -6,6 +6,6 @@ $source = Join-Path (Split-Path -Parent $PSScriptRoot) 'yasb/services/wallhaven/
 if (!$OutputPath) { $OutputPath = Join-Path (Split-Path -Parent $source) 'WallhavenClient.exe' }
 $OutputPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputPath)
 $compiler = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
-& $compiler /nologo /target:exe /platform:x64 /optimize+ /codepage:65001 /r:System.Web.Extensions.dll "/out:$OutputPath" $source
+& $compiler /nologo /target:exe /platform:x64 /optimize+ /codepage:65001 /r:System.Web.Extensions.dll /r:System.Drawing.dll "/out:$OutputPath" $source
 if ($LASTEXITCODE -ne 0) { throw 'Could not compile the Wallhaven service.' }
 $OutputPath

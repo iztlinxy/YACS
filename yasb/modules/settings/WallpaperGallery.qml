@@ -29,9 +29,14 @@ ColumnLayout {
         if (selection) downloadPopup.choose(selection, apply)
     }
     function enlarge(item: var) {
-        previewPopup.wallpaper = item
-        monitor.preview(item)
-        previewPopup.open()
+        previewPopup.show(item)
+    }
+    function imageSource(item: var): string {
+        return monitor.previews[item?.id ?? ""] || monitor.thumbnails[item?.id ?? ""] || ""
+    }
+    function imageAspect(item: var): real {
+        const dimensions = /^(\d+)[x×](\d+)$/.exec(item?.resolution ?? "")
+        return dimensions && Number(dimensions[1]) > 0 && Number(dimensions[2]) > 0 ? Number(dimensions[1]) / Number(dimensions[2]) : 16 / 9
     }
 
     RowLayout {
@@ -317,18 +322,48 @@ ColumnLayout {
         id: previewPopup
         objectName: "wallhavenPreview"
         property var wallpaper: null
+        property bool actualSize: false
         width: Math.min(1000, parent.width - 24)
         height: Math.min(720, parent.height - 24)
         onClosed: root.monitor.preview(null)
+        onActualSizeChanged: Qt.callLater(centerImage)
+
+        function centerImage() {
+            previewViewport.contentX = Math.max(0, (previewViewport.contentWidth - previewViewport.width) / 2)
+            previewViewport.contentY = Math.max(0, (previewViewport.contentHeight - previewViewport.height) / 2)
+        }
+        function show(item: var) {
+            wallpaper = item
+            actualSize = false
+            previewApply.checked = false
+            root.monitor.preview(item)
+            open()
+        }
+        function navigate(direction: int) {
+            if (!grid.count) return
+            grid.currentIndex = (grid.currentIndex + direction + grid.count) % grid.count
+            wallpaper = root.selection
+            actualSize = false
+            root.monitor.preview(wallpaper)
+        }
+        Shortcut { sequence: "Left"; enabled: previewPopup.visible; onActivated: previewPopup.navigate(-1) }
+        Shortcut { sequence: "Right"; enabled: previewPopup.visible; onActivated: previewPopup.navigate(1) }
         contentItem: ColumnLayout {
             spacing: 10
             RowLayout {
                 Layout.fillWidth: true
+                MaterialIcon { text: Symbols.wallpaper; font.pixelSize: 20; color: Caelestia.muted }
                 UiText {
                     Layout.fillWidth: true
-                    text: previewPopup.wallpaper?.resolution ?? "Wallpaper preview"
+                    text: "Wallhaven"
                     font.pixelSize: 18
+                    font.weight: Font.DemiBold
                     color: Caelestia.text
+                }
+                UiText {
+                    text: "#" + (previewPopup.wallpaper?.id ?? "")
+                    font.pixelSize: 12
+                    color: Caelestia.muted
                 }
                 ActionTile {
                     objectName: "wallhavenClosePreview"
@@ -340,53 +375,123 @@ ColumnLayout {
                     onClicked: previewPopup.close()
                 }
             }
-            Image {
-                id: fullPreview
-                objectName: "wallhavenPreviewImage"
+            Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 Layout.minimumHeight: 80
-                source: previewPopup.visible ? root.monitor.previews[previewPopup.wallpaper?.id ?? ""]
-                    || root.monitor.thumbnails[previewPopup.wallpaper?.id ?? ""] || "" : ""
-                sourceSize: Qt.size(2048, 2048)
-                fillMode: Image.PreserveAspectFit
-                asynchronous: true
-                UiText {
-                    anchors.centerIn: parent
-                    visible: fullPreview.status !== Image.Ready
-                    text: root.monitor.previewError || (fullPreview.status === Image.Error ? "Preview unavailable" : "Loading preview…")
-                    width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.WordWrap
-                    font.pixelSize: 13
-                    color: Caelestia.muted
+                color: Caelestia.low
+                clip: true
+                Flickable {
+                    id: previewViewport
+                    objectName: "wallhavenPreviewViewport"
+                    anchors.fill: parent
+                    contentWidth: Math.max(width, fullPreview.width)
+                    contentHeight: Math.max(height, fullPreview.height)
+                    interactive: previewPopup.actualSize
+                    boundsBehavior: Flickable.StopAtBounds
+                    Image {
+                        id: fullPreview
+                        objectName: "wallhavenPreviewImage"
+                        width: previewPopup.actualSize ? implicitWidth / root.Screen.devicePixelRatio : previewViewport.width
+                        height: previewPopup.actualSize ? implicitHeight / root.Screen.devicePixelRatio : previewViewport.height
+                        x: Math.max(0, (previewViewport.width - width) / 2)
+                        y: Math.max(0, (previewViewport.height - height) / 2)
+                        source: previewPopup.visible ? root.imageSource(previewPopup.wallpaper) : ""
+                        sourceSize: previewPopup.actualSize ? Qt.size(-1, -1) : Qt.size(2048, 2048)
+                        fillMode: Image.PreserveAspectFit
+                        asynchronous: true
+                        onStatusChanged: if (status === Image.Ready) Qt.callLater(previewPopup.centerImage)
+                    }
                 }
+                ImageBadge {
+                    anchors.left: parent.left
+                    anchors.bottom: parent.bottom
+                    anchors.margins: 10
+                    text: previewPopup.wallpaper?.resolution ?? ""
+                }
+                Rectangle {
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    anchors.margins: 10
+                    width: zoomControls.implicitWidth + 6
+                    height: 34
+                    radius: 12
+                    color: Caelestia.surface
+                    RowLayout {
+                        id: zoomControls
+                        anchors.centerIn: parent
+                        spacing: 3
+                        ActionTile {
+                            objectName: "wallhavenZoomFit"
+                            Layout.preferredWidth: 56
+                            Layout.preferredHeight: 28
+                            text: "Fit"
+                            selected: !previewPopup.actualSize
+                            onClicked: previewPopup.actualSize = false
+                        }
+                        ActionTile {
+                            objectName: "wallhavenZoomActual"
+                            Layout.preferredWidth: 66
+                            Layout.preferredHeight: 28
+                            text: "100 %"
+                            selected: previewPopup.actualSize
+                            onClicked: previewPopup.actualSize = true
+                        }
+                    }
+                }
+                ImageStatus { photo: fullPreview; wallpaper: previewPopup.wallpaper }
             }
-            UiText {
+            GridLayout {
                 Layout.fillWidth: true
-                visible: text !== ""
-                text: root.monitor.previewError || (root.monitor.previewing ? "Loading full image…" : "")
-                wrapMode: Text.WordWrap
-                font.pixelSize: 12
-                color: root.monitor.previewError ? Caelestia.error : Caelestia.muted
-            }
-            RowLayout {
-                Layout.fillWidth: true
-                ActionTile {
+                columns: previewPopup.width < 560 ? 2 : 3
+                columnSpacing: 10
+                rowSpacing: 4
+                RowLayout {
+                    Layout.row: 0
+                    Layout.column: 0
                     Layout.fillWidth: true
-                    text: "Download"
+                    spacing: 2
+                    ActionTile {
+                        objectName: "wallhavenPreviewPrevious"
+                        Layout.preferredWidth: 32
+                        Layout.preferredHeight: 32
+                        text: "Previous wallpaper"
+                        glyph: Symbols.chevron_left
+                        iconOnly: true
+                        enabled: grid.count > 1
+                        onClicked: previewPopup.navigate(-1)
+                    }
+                    UiText { text: (grid.currentIndex + 1) + " / " + grid.count; font.pixelSize: 12; color: Caelestia.muted }
+                    ActionTile {
+                        objectName: "wallhavenPreviewNext"
+                        Layout.preferredWidth: 32
+                        Layout.preferredHeight: 32
+                        text: "Next wallpaper"
+                        glyph: Symbols.chevron_right
+                        iconOnly: true
+                        enabled: grid.count > 1
+                        onClicked: previewPopup.navigate(1)
+                    }
+                    Item { Layout.fillWidth: true }
+                }
+                ApplyOption {
+                    id: previewApply
+                    objectName: "wallhavenPreviewApply"
+                    Layout.row: previewPopup.width < 560 ? 1 : 0
+                    Layout.column: previewPopup.width < 560 ? 0 : 1
+                    Layout.columnSpan: previewPopup.width < 560 ? 2 : 1
+                }
+                ActionTile {
+                    objectName: "wallhavenPreviewDownload"
+                    Layout.row: 0
+                    Layout.column: previewPopup.width < 560 ? 1 : 2
+                    Layout.preferredWidth: previewApply.checked && previewPopup.width >= 560 ? 182 : 122
+                    Layout.preferredHeight: 36
+                    text: previewApply.checked && previewPopup.width >= 560 ? "Download and apply" : "Download"
                     glyph: Symbols.arrow_downward
-                    enabled: !root.monitor.downloading && root.monitor.ready
-                    onClicked: downloadPopup.choose(previewPopup.wallpaper, false)
-                }
-                ActionTile {
-                    Layout.fillWidth: true
-                    text: "Download and apply"
-                    glyph: Symbols.wallpaper
-                    iconOnly: previewPopup.width < 400
                     selected: true
                     enabled: !root.monitor.downloading && root.monitor.ready
-                    onClicked: downloadPopup.choose(previewPopup.wallpaper, true)
+                    onClicked: downloadPopup.choose(previewPopup.wallpaper, previewApply.checked)
                 }
             }
         }
@@ -396,37 +501,66 @@ ColumnLayout {
         id: downloadPopup
         objectName: "wallhavenDownloadOptions"
         property var wallpaper: null
-        property bool apply: false
+        property bool crop: true
+        property bool returnToPreview: false
         readonly property bool validSize: cropWidth.acceptableInput && cropHeight.acceptableInput
             && Number(cropWidth.text) * Number(cropHeight.text) <= 40000000
-        readonly property real aspect: validSize ? Number(cropWidth.text) / Number(cropHeight.text) : 16 / 9
-        width: Math.min(460, parent.width - 24)
+        readonly property real aspect: validSize ? Number(cropWidth.text) / Number(cropHeight.text) : sourceAspect
+        readonly property real sourceAspect: root.imageAspect(wallpaper)
+        readonly property int screenWidth: Math.min(8192, Math.max(1, Math.round(root.Screen.width * root.Screen.devicePixelRatio)))
+        readonly property int screenHeight: Math.min(8192, Math.max(1, Math.round(root.Screen.height * root.Screen.devicePixelRatio)))
+        width: Math.min(640, parent.width - 24)
         implicitHeight: downloadForm.implicitHeight + topPadding + bottomPadding
+        height: Math.min(parent.height - 24, implicitHeight)
+        onClosed: {
+            root.monitor.preview(null)
+            if (returnToPreview) {
+                returnToPreview = false
+                Qt.callLater(() => {
+                    previewPopup.open()
+                    root.monitor.preview(previewPopup.wallpaper)
+                })
+            }
+        }
 
         function choose(item: var, applyWallpaper: bool) {
+            returnToPreview = previewPopup.visible
+            previewPopup.close()
             wallpaper = item
-            apply = applyWallpaper
-            cropWidth.text = String(Math.min(8192, Math.max(1, Math.round(root.Screen.width * root.Screen.devicePixelRatio))))
-            cropHeight.text = String(Math.min(8192, Math.max(1, Math.round(root.Screen.height * root.Screen.devicePixelRatio))))
+            crop = true
+            downloadApply.checked = applyWallpaper
+            applyPreset(0)
+            root.monitor.preview(item)
             open()
         }
-        function save(crop: bool) {
+        function applyPreset(index: int) {
+            const sizes = [ [screenWidth, screenHeight], [1920, 1080], [2560, 1440], [2560, 1600], [3840, 2160] ]
+            if (index < sizes.length) {
+                cropWidth.text = String(sizes[index][0])
+                cropHeight.text = String(sizes[index][1])
+            }
+            sizePreset.currentIndex = index
+        }
+        function save() {
             if (!wallpaper || (crop && !validSize) || !root.monitor.ready || root.monitor.downloading) return
-            root.monitor.download(wallpaper, apply, crop ? Number(cropWidth.text) : 0, crop ? Number(cropHeight.text) : 0)
+            root.monitor.download(wallpaper, downloadApply.checked, crop ? Number(cropWidth.text) : 0, crop ? Number(cropHeight.text) : 0)
+            returnToPreview = false
             close()
-            previewPopup.close()
         }
         contentItem: ColumnLayout {
             id: downloadForm
-            spacing: 10
+            spacing: 8
             RowLayout {
                 Layout.fillWidth: true
+                MaterialIcon { text: Symbols.crop; font.pixelSize: 20; color: Caelestia.muted }
                 UiText {
                     Layout.fillWidth: true
-                    text: downloadPopup.apply ? "Download and apply" : "Download wallpaper"
+                    text: "Scale & crop"
                     font.pixelSize: 18
+                    font.weight: Font.DemiBold
                     color: Caelestia.text
                 }
+                UiText { text: "#" + (downloadPopup.wallpaper?.id ?? ""); font.pixelSize: 12; color: Caelestia.muted }
                 ActionTile {
                     objectName: "wallhavenCancelDownload"
                     Layout.preferredWidth: 32
@@ -437,72 +571,288 @@ ColumnLayout {
                     onClicked: downloadPopup.close()
                 }
             }
-            UiText {
+            Rectangle {
                 Layout.fillWidth: true
-                text: "Scale and crop to fit your screen? Choose a size or keep the original."
-                wrapMode: Text.WordWrap
-                font.pixelSize: 13
-                color: Caelestia.text
+                Layout.fillHeight: true
+                Layout.minimumHeight: 60
+                Layout.preferredHeight: 220
+                Layout.maximumHeight: 260
+                color: Caelestia.low
+                clip: true
+                Item {
+                    id: cropImageArea
+                    anchors.centerIn: parent
+                    width: Math.min(parent.width, parent.height * downloadPopup.sourceAspect)
+                    height: width / downloadPopup.sourceAspect
+                    Image {
+                        id: cropPhoto
+                        objectName: "wallhavenCropImage"
+                        anchors.fill: parent
+                        source: downloadPopup.visible ? root.imageSource(downloadPopup.wallpaper) : ""
+                        sourceSize: Qt.size(1280, 1280)
+                        fillMode: Image.PreserveAspectFit
+                        asynchronous: true
+                    }
+                    Item {
+                        anchors.fill: parent
+                        visible: downloadPopup.crop && downloadPopup.validSize
+                        Rectangle { x: 0; width: cropFrame.x; height: parent.height; color: Qt.alpha(Caelestia.scrim, 0.58) }
+                        Rectangle { x: cropFrame.x + cropFrame.width; width: parent.width - x; height: parent.height; color: Qt.alpha(Caelestia.scrim, 0.58) }
+                        Rectangle { x: cropFrame.x; width: cropFrame.width; height: cropFrame.y; color: Qt.alpha(Caelestia.scrim, 0.58) }
+                        Rectangle { x: cropFrame.x; y: cropFrame.y + cropFrame.height; width: cropFrame.width; height: parent.height - y; color: Qt.alpha(Caelestia.scrim, 0.58) }
+                        Rectangle {
+                            id: cropFrame
+                            objectName: "wallhavenCropFrame"
+                            anchors.centerIn: parent
+                            width: Math.min(parent.width, parent.height * downloadPopup.aspect)
+                            height: width / downloadPopup.aspect
+                            color: "transparent"
+                            border.width: 2
+                            border.color: Caelestia.primary
+                        }
+                    }
+                }
+                ImageBadge {
+                    anchors.left: parent.left
+                    anchors.bottom: parent.bottom
+                    anchors.margins: 10
+                    text: (downloadPopup.wallpaper?.resolution ?? "") + " · Original"
+                }
+                ImageStatus { photo: cropPhoto; wallpaper: downloadPopup.wallpaper }
+            }
+            GridLayout {
+                Layout.fillWidth: true
+                columns: downloadPopup.width < 420 && downloadPopup.parent.height >= 580 ? 1 : 2
+                uniformCellWidths: true
+                columnSpacing: 12
+                rowSpacing: 8
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 4
+                    UiText { text: "Save as"; color: Caelestia.muted; font.pixelSize: 12 }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 4
+                        ModeButton {
+                            objectName: "wallhavenKeepOriginal"
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: 0
+                            Layout.preferredHeight: 32
+                            text: "Original"
+                            selected: !downloadPopup.crop
+                            onClicked: downloadPopup.crop = false
+                        }
+                        ModeButton {
+                            objectName: "wallhavenScaleCrop"
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: 0
+                            Layout.preferredHeight: 32
+                            text: "Fit"
+                            selected: downloadPopup.crop
+                            onClicked: downloadPopup.crop = true
+                        }
+                    }
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 4
+                    UiText { text: "Output size"; color: Caelestia.muted; font.pixelSize: 12 }
+                    Filter {
+                        id: sizePreset
+                        objectName: "wallhavenSizePreset"
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 32
+                        enabled: downloadPopup.crop
+                        Accessible.name: "Output size preset"
+                        model: [ { label: "My screen", value: "screen" }, { label: "Full HD · 1920 × 1080", value: "1080p" },
+                            { label: "QHD · 2560 × 1440", value: "1440p" }, { label: "16:10 · 2560 × 1600", value: "16:10" },
+                            { label: "4K · 3840 × 2160", value: "4k" }, { label: "Custom", value: "custom" } ]
+                        onActivated: index => downloadPopup.applyPreset(index)
+                    }
+                }
             }
             RowLayout {
                 Layout.fillWidth: true
+                spacing: 8
                 ColumnLayout {
                     Layout.fillWidth: true
-                    UiText { text: "Width (px)"; color: Caelestia.muted; font.pixelSize: 12 }
-                    Dimension { id: cropWidth; objectName: "wallhavenCropWidth"; Accessible.name: "Crop width in pixels" }
+                    spacing: 4
+                    UiText { text: "Width · px"; color: Caelestia.muted; font.pixelSize: 12 }
+                    Dimension {
+                        id: cropWidth
+                        objectName: "wallhavenCropWidth"
+                        enabled: downloadPopup.crop
+                        Accessible.name: "Crop width in pixels"
+                        onTextEdited: sizePreset.currentIndex = 5
+                    }
                 }
                 ColumnLayout {
                     Layout.fillWidth: true
-                    UiText { text: "Height (px)"; color: Caelestia.muted; font.pixelSize: 12 }
-                    Dimension { id: cropHeight; objectName: "wallhavenCropHeight"; Accessible.name: "Crop height in pixels" }
-                }
-            }
-            Item {
-                Layout.fillWidth: true
-                Layout.preferredHeight: 150
-                Rectangle {
-                    anchors.centerIn: parent
-                    width: Math.min(parent.width, parent.height * downloadPopup.aspect)
-                    height: width / downloadPopup.aspect
-                    color: Caelestia.low
-                    clip: true
-                    Image {
-                        anchors.fill: parent
-                        source: downloadPopup.visible ? root.monitor.previews[downloadPopup.wallpaper?.id ?? ""]
-                            || root.monitor.thumbnails[downloadPopup.wallpaper?.id ?? ""] || "" : ""
-                        sourceSize: Qt.size(640, 640)
-                        fillMode: Image.PreserveAspectCrop
-                        asynchronous: true
+                    spacing: 4
+                    UiText { text: "Height · px"; color: Caelestia.muted; font.pixelSize: 12 }
+                    Dimension {
+                        id: cropHeight
+                        objectName: "wallhavenCropHeight"
+                        enabled: downloadPopup.crop
+                        Accessible.name: "Crop height in pixels"
+                        onTextEdited: sizePreset.currentIndex = 5
                     }
                 }
             }
             UiText {
+                objectName: "wallhavenOutputSummary"
                 Layout.fillWidth: true
-                text: downloadPopup.validSize ? "The image is scaled proportionally and cropped at the center. The original is kept."
-                    : "Enter dimensions from 1 to 8192 pixels, up to 40 megapixels."
+                text: !downloadPopup.crop ? (downloadPopup.wallpaper?.resolution ?? "") + " px · Original"
+                    : downloadPopup.validSize ? cropWidth.text + " × " + cropHeight.text + " px · PNG · Centered crop"
+                    : "Choose 1–8192 px per side, up to 40 megapixels."
                 wrapMode: Text.WordWrap
                 font.pixelSize: 12
-                color: downloadPopup.validSize ? Caelestia.muted : Caelestia.error
+                color: !downloadPopup.crop || downloadPopup.validSize ? Caelestia.text : Caelestia.error
             }
+            UiText { text: "The original is kept."; color: Caelestia.muted; font.pixelSize: 12 }
             RowLayout {
                 Layout.fillWidth: true
                 ActionTile {
-                    objectName: "wallhavenKeepOriginal"
-                    Layout.fillWidth: true
-                    text: "Original"
-                    glyph: Symbols.arrow_downward
-                    enabled: !root.monitor.downloading && root.monitor.ready
-                    onClicked: downloadPopup.save(false)
+                    objectName: "wallhavenDownloadBack"
+                    Layout.preferredWidth: 110
+                    Layout.preferredHeight: 36
+                    text: downloadPopup.returnToPreview ? "Back" : "Cancel"
+                    glyph: Symbols.arrow_back
+                    onClicked: downloadPopup.close()
                 }
+                Item { Layout.fillWidth: true }
                 ActionTile {
-                    objectName: "wallhavenScaleCrop"
-                    Layout.fillWidth: true
-                    text: "Scale & crop"
-                    glyph: Symbols.crop
+                    objectName: "wallhavenConfirmDownload"
+                    Layout.preferredWidth: downloadApply.checked && downloadPopup.width >= 420 ? 182 : 122
+                    Layout.preferredHeight: 36
+                    text: downloadApply.checked && downloadPopup.width >= 420 ? "Download and apply" : "Download"
+                    glyph: Symbols.arrow_downward
                     selected: true
-                    enabled: downloadPopup.validSize && !root.monitor.downloading && root.monitor.ready
-                    onClicked: downloadPopup.save(true)
+                    enabled: (!downloadPopup.crop || downloadPopup.validSize) && !root.monitor.downloading && root.monitor.ready
+                    onClicked: downloadPopup.save()
                 }
+            }
+            ApplyOption { id: downloadApply; objectName: "wallhavenDownloadApply" }
+        }
+    }
+
+    component ImageBadge: Rectangle {
+        id: badge
+        required property string text
+        width: badgeContent.implicitWidth + 12
+        height: badgeContent.implicitHeight + 6
+        radius: 6
+        color: Qt.alpha(Caelestia.scrim, 0.7)
+        RowLayout {
+            id: badgeContent
+            anchors.centerIn: parent
+            spacing: 4
+            MaterialIcon { text: Symbols.straighten; font.pixelSize: 14; color: Caelestia.darkPalette.text }
+            UiText { text: badge.text; font.pixelSize: 11; color: Caelestia.darkPalette.text }
+        }
+    }
+
+    component ApplyOption: CheckBox {
+        id: option
+        text: "Apply after download"
+        font.family: Typography.sans
+        font.pixelSize: 12
+        palette.windowText: Caelestia.text
+        palette.highlight: Caelestia.primary
+        palette.highlightedText: Caelestia.primaryInk
+        padding: 0
+        spacing: 6
+        implicitHeight: 28
+        background: Rectangle { radius: 6; color: "transparent"; border.width: option.visualFocus ? 2 : 0; border.color: Caelestia.primary }
+        indicator: Rectangle {
+            width: 18
+            height: 18
+            y: (option.height - height) / 2
+            radius: 4
+            color: option.checked ? Caelestia.primary : Caelestia.high
+            border.width: option.checked ? 0 : 1
+            border.color: option.visualFocus ? Caelestia.primary : Caelestia.outline
+            MaterialIcon { anchors.centerIn: parent; text: Symbols.check; font.pixelSize: 14; color: Caelestia.primaryInk; visible: option.checked }
+        }
+        contentItem: UiText {
+            text: option.text
+            leftPadding: 26
+            font.pixelSize: 12
+            color: Caelestia.text
+            verticalAlignment: Text.AlignVCenter
+        }
+    }
+
+    component ModeButton: T.Button {
+        id: mode
+        property bool selected: false
+        padding: 6
+        hoverEnabled: true
+        focusPolicy: Qt.StrongFocus
+        Accessible.name: text
+        Accessible.selected: selected
+        HoverHandler { cursorShape: Qt.PointingHandCursor }
+        background: Rectangle {
+            radius: 12
+            color: mode.selected ? Caelestia.primaryContainer : mode.hovered ? Caelestia.highest : Caelestia.high
+            border.width: mode.visualFocus ? 2 : 0
+            border.color: Caelestia.primary
+            Rectangle { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 3; width: 16; height: 2; radius: 1; color: Caelestia.primary; visible: mode.selected }
+        }
+        contentItem: UiText {
+            text: mode.text
+            font.pixelSize: 12
+            font.weight: mode.selected ? Font.DemiBold : Font.Normal
+            color: Caelestia.text
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            elide: Text.ElideRight
+        }
+    }
+
+    component ImageStatus: Rectangle {
+        id: status
+        required property Image photo
+        required property var wallpaper
+        readonly property bool loading: root.monitor.previewing && root.monitor.loadingPreviewId === (wallpaper?.id ?? "")
+        anchors.top: parent.top
+        anchors.right: parent.right
+        anchors.margins: 10
+        width: Math.min(parent.width - 20, statusRow.implicitWidth + 16)
+        height: statusRow.implicitHeight + 12
+        radius: 10
+        color: Qt.alpha(Caelestia.surface, 0.94)
+        visible: !!root.monitor.previewError || loading || photo.status !== Image.Ready
+        RowLayout {
+            id: statusRow
+            anchors.fill: parent
+            anchors.margins: 6
+            spacing: 6
+            BusyIndicator {
+                Layout.preferredWidth: 22
+                Layout.preferredHeight: 22
+                visible: !root.monitor.previewError && status.photo.status !== Image.Error
+                running: visible && status.visible
+                palette.dark: Caelestia.primary
+            }
+            UiText {
+                Layout.fillWidth: true
+                text: root.monitor.previewError || (status.photo.status === Image.Error ? "Preview unavailable"
+                    : status.loading ? "Loading full image…" : "Loading preview…")
+                wrapMode: Text.WordWrap
+                font.pixelSize: 12
+                color: root.monitor.previewError ? Caelestia.error : Caelestia.muted
+                Accessible.name: text
+            }
+            ActionTile {
+                Layout.preferredWidth: 30
+                Layout.preferredHeight: 30
+                text: "Retry preview"
+                glyph: Symbols.refresh
+                iconOnly: true
+                visible: !!root.monitor.previewError
+                enabled: root.monitor.ready
+                onClicked: root.monitor.preview(status.wallpaper)
             }
         }
     }
@@ -513,7 +863,7 @@ ColumnLayout {
         padding: 16
         modal: true
         focus: true
-        onClosed: grid.forceActiveFocus()
+        onClosed: if (!previewPopup.visible && !downloadPopup.visible) grid.forceActiveFocus()
         background: Rectangle {
             radius: 20
             color: Caelestia.surface

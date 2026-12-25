@@ -1,9 +1,10 @@
 # Propuesta de UI para Wallhaven
 
-Estado: propuesta de diseño. En esta tarea se aplica la resolución con icono en
-la esquina inferior izquierda; el rediseño del visor y del recorte queda propuesto.
+Estado: variante **Diálogo compacto** elegida y aplicada. La resolución con icono
+permanece en la esquina inferior izquierda. El visor integrado queda como
+alternativa de diseño.
 
-## Revisión de la interfaz actual
+## Revisión de la interfaz anterior
 
 - **Scale & crop:** la vista de resultado mide solo 150 px de alto y no muestra
   qué parte del original queda fuera. Los dos botones finales tienen el mismo
@@ -41,13 +42,23 @@ La propuesta conserva la cuadrícula 2 × 2 sin scroll, los tooltips desactivado
 en las miniaturas y los dos accesos de la galería: Descargar y Descargar y aplicar.
 Ambos llevan al mismo editor, con Aplicar al terminar preseleccionado según el acceso.
 
-## Alternativa: diálogo compacto
+## Variante aplicada: diálogo compacto
 
-Mantener el visor y el diálogo de descarga separados, pero sustituir el pequeño
-resultado por una imagen más grande en la parte superior. Elegir Original o
-Ajustar antes de confirmar, agrupar los campos de tamaño y usar una sola acción
-principal. Mantener el recorte centrado simplifica la implementación, aunque
-ofrece menos control del encuadre y conserva el salto entre diálogos.
+El visor y el diálogo de descarga se mantienen separados. El visor incluye
+Fit / 100 %, desplazamiento de la imagen ampliada, navegación entre los cuatro
+wallpapers y una opción Apply after download junto a una única acción Download.
+
+El diálogo de descarga muestra primero el original con el encuadre centrado y
+las zonas descartadas sombreadas. Original / Fit elige el modo sin descargar;
+los presets de pantalla, Full HD, QHD, 16:10, 4K y Custom agrupan el tamaño de
+salida con los campos de ancho y alto. Original desactiva los ajustes de recorte.
+El resultado identifica dimensiones, formato y conservación del original.
+
+Download confirma la elección. Apply after download parte del acceso utilizado
+en la galería o del valor elegido en el visor y puede cambiarse antes de guardar.
+No se superponen ambos diálogos: Back o Escape regresa al visor si se abrió desde
+él, y Cancel vuelve a la galería en los demás casos. La carga o el error tienen
+un único indicador sobre la imagen, con reintento en caso de fallo de conexión.
 
 ## Criterios para implementar el rediseño
 

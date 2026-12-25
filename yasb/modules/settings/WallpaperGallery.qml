@@ -164,19 +164,27 @@ ColumnLayout {
                         color: Caelestia.muted
                     }
                     Rectangle {
-                        anchors.right: parent.right
+                        anchors.left: parent.left
                         anchors.bottom: parent.bottom
                         anchors.margins: 8
-                        width: resolutionLabel.implicitWidth + 12
-                        height: resolutionLabel.implicitHeight + 6
+                        width: resolutionBadge.implicitWidth + 12
+                        height: resolutionBadge.implicitHeight + 6
                         radius: 6
                         color: Qt.alpha(Caelestia.scrim, 0.7)
-                        UiText {
-                            id: resolutionLabel
+                        RowLayout {
+                            id: resolutionBadge
                             anchors.centerIn: parent
-                            text: tile.modelData.resolution
-                            font.pixelSize: 11
-                            color: Caelestia.darkPalette.text
+                            spacing: 4
+                            MaterialIcon {
+                                text: Symbols.straighten
+                                font.pixelSize: 14
+                                color: Caelestia.darkPalette.text
+                            }
+                            UiText {
+                                text: tile.modelData.resolution
+                                font.pixelSize: 11
+                                color: Caelestia.darkPalette.text
+                            }
                         }
                     }
                     Rectangle {

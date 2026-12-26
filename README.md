@@ -46,6 +46,8 @@ If you used YACS 0.3.x, extract this ZIP into a new folder once and run the setu
 
 [Installation and removal](docs/en/installation.md) · [Panels and settings](docs/en/yasb.md) · [Window shortcuts](docs/en/glazewm.md) · [Development and releases](docs/en/development.md)
 
+[Documentation index](docs/README.md) · [Organización del proyecto y documentación](docs/es/organizacion.md)
+
 Anyone may use, change and distribute original YACS work under the [MIT License](LICENSE).
 Keep the notices when sharing copies. [Third-party credits and GPLv3 files](docs/licenses/notices.md#english).
 

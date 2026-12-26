@@ -10,8 +10,20 @@
 | [glazewm](../../glazewm/) | Tiling, rules, shortcuts, margins and workspaces. See [GlazeWM](glazewm.md). |
 | [Scripts](../../Scripts/) | Manual configuration, version lookup, ZIP packaging and file updates. |
 | [tests](../../tests/) | Desktop, version and file update tests. |
-| [docs](../) | English guides, previews, release notes and [licenses](../licenses/notices.md). |
+| [docs](../README.md) | User and development guides, organization, previews, release notes and [licenses](../licenses/notices.md). |
 | [.github/workflows](../../.github/workflows/) | GitHub Releases automation. |
+
+See the [documentation index](../README.md) and the
+[project organization proposal](../es/organizacion.md) for folder conventions,
+document maintenance and safe cleanup of a checkout used by the desktop.
+Keep `yasb`, `glazewm` and `Scripts` at their current paths: the installed desktop,
+relative QML imports, build scripts and update inventory depend on them.
+
+Generated files are not all disposable. A running checkout needs its private
+`yasb/.env` when configured, the three compiled service executables and its active
+log. Inspect ignored files before removing them; do not run `git clean -fdx`
+against the active installation. Rebuild executables only when needed using the
+existing build scripts below.
 
 ## Check a working copy
 

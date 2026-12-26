@@ -4,6 +4,7 @@
 
 | Versión | Notas |
 | --- | --- |
+| 0.2.2 | [v0.2.2](v0.2.2.md) |
 | 0.2.1 | [v0.2.1](v0.2.1.md) |
 
 Crear `v<versión>.md` para la versión de `version.json` y añadirla a este índice.

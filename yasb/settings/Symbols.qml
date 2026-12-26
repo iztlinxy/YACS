@@ -91,6 +91,7 @@ QtObject {
     readonly property string push_pin: "\uf10d"
     readonly property string rainy: "\uf176"
     readonly property string refresh: "\ue5d5"
+    readonly property string radio_button_checked: "\ue837"
     readonly property string restart_alt: "\uf053"
     readonly property string rocket_launch: "\ueb9b"
     readonly property string schedule: "\uefd6"

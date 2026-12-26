@@ -36,6 +36,11 @@ Bar {
     }
 
     Loader {
+        active: root.edge === "top" && root.screenName === (Application.screens[0]?.name ?? "")
+        sourceComponent: Controls.NoticeHost { anchor: root }
+    }
+
+    Loader {
         parent: root.background
         anchors.fill: parent
         active: !root.vertical

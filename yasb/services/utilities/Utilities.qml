@@ -9,6 +9,7 @@ QtObject {
     property string obsStartMessage: ""
     property bool waitingForObs: false
     readonly property bool obsStarting: obsLauncher.running || obsStartWait.running
+    signal areaRecorderOpened()
 
     // Keep only one request alive across monitors and panel closures.
     readonly property Process awake: Process {
@@ -19,6 +20,7 @@ QtObject {
     }
     readonly property Process snippingTool: Process {
         command: ["SnippingTool.exe"]
+        onRunningChanged: if (running) root.areaRecorderOpened()
     }
     readonly property ObsStudio recorder: ObsStudio {
         host: "127.0.0.1"
@@ -109,6 +111,7 @@ QtObject {
     }
 
     function openScreenRecorder() {
-        if (!Qt.openUrlExternally("ms-screenclip://capture/video?user-agent=IztliDots")) snippingTool.start()
+        if (Qt.openUrlExternally("ms-screenclip://capture/video?user-agent=IztliDots")) areaRecorderOpened()
+        else snippingTool.start()
     }
 }

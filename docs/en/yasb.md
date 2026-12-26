@@ -24,6 +24,22 @@ reserve 48 px and 8 px. The top and bottom edges each reserve 20 px for the
 - **Recording.** **Record** uses the active OBS scene and can launch OBS to record. Enable its local WebSocket server to pause, resume or stop from the panel. **Area → Snipping Tool** opens Snipping Tool for region capture. **Recordings** lists recent OBS and Snipping Tool videos. Click a file to open it.
 - **Background.** Enable the clock and visualizer independently in preferences. They run behind apps. Show Desktop or animated wallpapers can obscure them.
 
+New notifications and desktop actions appear in a banner attached to the top
+right corner of the first display. A circular icon sits beside the title and
+relative time, with the message below. Expand the chevron to read more or dismiss
+the banner. Hovering or expanding pauses its five-second timeout. Clicking an
+app notification opens its source; dismissing the banner preserves Windows history.
+
+Banners cover OBS recording start, pause, resume and stop, recording errors,
+Keep awake, Do Not Disturb, dark/light theme, power profiles and GlazeWM binding
+modes. OBS must confirm a recording state before a recording banner appears.
+Snipping Tool prompts you to select an area; it does not report an unconfirmed
+recording as started. Existing notifications are not replayed at startup. Do Not
+Disturb silences app banners while explicit desktop actions still give feedback.
+The banner hides with the frame in full screen and never takes keyboard focus.
+Disable it in **Settings → Panels → Level indicators → Notifications and action banners**.
+These YACS banners are independent of the native Windows banner settings.
+
 ## Launcher
 
 Type to filter, use the arrow keys and press Enter to select a result. Applications

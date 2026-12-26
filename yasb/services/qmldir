@@ -1,4 +1,6 @@
 singleton Utilities 1.0 utilities/Utilities.qml
+singleton Notices 1.0 notices/Notices.qml
+singleton NoticeEvents 1.0 notice-events/NoticeEvents.qml
 singleton WallpaperCatalog 1.0 wallpapers/WallpaperCatalog.qml
 singleton Wallhaven 1.0 wallhaven/Wallhaven.qml
 singleton YacsUpdates 1.0 updates/YacsUpdates.qml

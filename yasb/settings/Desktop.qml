@@ -28,6 +28,7 @@ QtObject {
         { key: "desktopClock", group: "desktop", label: "Clock over the wallpaper", initial: false },
         { key: "desktopVisualizer", group: "desktop", label: "Visualiser over the wallpaper", initial: false },
         { key: "osd", group: "panels", label: "Level indicators", initial: true },
+        { key: "eventBanners", group: "panels", label: "Notifications and action banners", initial: true },
         { key: "micOsd", group: "panels", label: "Microphone indicator", initial: false }
     ]
     readonly property int frameLine: 8

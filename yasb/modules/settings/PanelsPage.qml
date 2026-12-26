@@ -18,7 +18,7 @@ Column {
         { key: "desktop", title: "Desktop", glyph: Symbols.desktop_windows,
             description: "Clock and visualiser over the wallpaper", options: ["desktopClock", "desktopVisualizer"] },
         { key: "indicators", title: "Level indicators", glyph: Symbols.volume_up,
-            description: "Volume, brightness and microphone feedback", options: ["osd", "micOsd"] }
+            description: "Notifications, actions and level feedback", options: ["osd", "micOsd", "eventBanners"] }
     ]
 
     UiText {

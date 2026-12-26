@@ -41,6 +41,13 @@ python -B tests/test_desktop.py -v
 .\Scripts\Get-DotfilesVersion.ps1
 ```
 
+The desktop runner discovers the suites in `tests/test_desktop_*.py`.
+They cover notices, Wallhaven, wallpaper, appearance, launcher, updates
+and settings. Shared Qt setup and fixtures live in `tests/desktop_support.py`
+and `tests/notice_fixtures.py`. Run an individual suite with, for example,
+`python -B tests/test_desktop_launcher.py` or use
+`python -B -m unittest discover -s tests -p "test_desktop_*.py" -v`.
+
 The documentation check needs only PowerShell 5.1 or later. It checks the stable
 folder layout, local inline Markdown and HTML link destinations, and that every
 Markdown page under `docs`, the project skills and `AGENTS.md` is reachable from

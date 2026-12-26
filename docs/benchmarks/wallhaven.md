@@ -1,5 +1,7 @@
 # Wallhaven C# migration measurements
 
+[Measurements](README.md) · [Current development guide](../en/development.md)
+
 Measured locally on 2026-12-24 on Windows 10.0.26300, AMD64, Windows PowerShell 5.1.
 C# was built as an optimized x64 .NET Framework executable with the Windows compiler.
 Raw samples, source SHA-256 values and environment: [wallhaven-measurements.json](wallhaven-measurements.json).

@@ -1,5 +1,7 @@
 # Updater measurements
 
+[Measurements](README.md) · [Current development guide](../en/development.md)
+
 Measured locally on 2026-12-24 on Windows 10.0.26300, AMD64 Family 25 Model 33,
 using Windows PowerShell 5.1 and the optimized x64 C# .NET Framework executable.
 These results describe this machine and filesystem cache state, not a universal guarantee.

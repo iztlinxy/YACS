@@ -1,7 +1,10 @@
 # Organización del proyecto y limpieza segura
 
-Estado: propuesta de organización documentada. Se mantienen las rutas del código
-actual; este cambio añade el índice y la plantilla sin trasladar archivos de ejecución.
+[Documentación](../README.md) · [Guías en español](README.md)
+
+Estado: aplicada. La estructura del código conserva sus rutas de ejecución.
+La documentación tiene índices por idioma y categoría, una plantilla común y
+una comprobación reproducible de estructura, enlaces locales y páginas accesibles.
 
 ## Objetivo
 
@@ -9,7 +12,7 @@ Separar configuración del escritorio, herramientas de desarrollo, documentació
 y archivos generados. La copia de trabajo puede ser también la instalación activa
 de YASB, por lo que un archivo ignorado por Git no implica que se pueda borrar.
 
-## Estructura recomendada
+## Estructura aplicada
 
 ```text
 YACS/
@@ -29,14 +32,14 @@ YACS/
 ├── tests/                   Pruebas y fixtures
 ├── docs/
 │   ├── README.md            Índice de documentación
-│   ├── en/                  Guías actuales en inglés
-│   ├── es/                  Guías en español
-│   ├── design/              Propuestas y decisiones con estado explícito
-│   ├── benchmarks/          Informes y datos de medición reproducibles
-│   ├── releases/            Notas por versión
-│   ├── previews/            Capturas publicadas y enlazadas
+│   ├── en/                  Índice y guías actuales en inglés
+│   ├── es/                  Índice y guías en español
+│   ├── design/              Índice de propuestas y decisiones con estado
+│   ├── benchmarks/          Índice, informes y muestras reproducibles
+│   ├── releases/            Índice y notas por versión
+│   ├── previews/            Catálogo de capturas publicadas y enlazadas
 │   ├── licenses/            Avisos y licencias
-│   └── templates/           Plantillas de documentación
+│   └── templates/           Índice y plantilla de documentación
 ├── README.md                Presentación e inicio rápido
 ├── AGENTS.md                Instrucciones para agentes
 ├── LICENSE
@@ -122,3 +125,19 @@ partida para una guía o propuesta; adaptar los apartados a su propósito.
 El código y las guías vigentes cambian en el mismo commit. Las decisiones conservan
 su contexto histórico con estado explícito. Las tareas se siguen en GitHub Issues;
 las capturas de experimentos y los logs permanecen fuera de la documentación publicada.
+
+## Comprobar la organización
+
+Desde la raíz del proyecto:
+
+```powershell
+.\tests\test_documentation.ps1
+git diff --check
+```
+
+La comprobación valida las carpetas de ejecución y documentación, los índices,
+los destinos de enlaces Markdown en línea y atributos HTML `href`/`src` locales,
+y que todas las páginas Markdown de `docs/` sean accesibles desde el índice.
+Ignora bloques de código y no comprueba URLs externas ni fragmentos de sección.
+No modifica el escritorio ni exige Python. Para comprobar otra copia, usar
+`-ConfigRoot 'D:\My dots'`.

@@ -1,4 +1,4 @@
-[YACS](../../README.md#overview) · [Installation](installation.md) · [Panels](yasb.md) · [Windows and shortcuts](glazewm.md)
+[Documentation](../README.md) · [English guides](README.md) · [Installation](installation.md) · [Panels](yasb.md) · [Windows and shortcuts](glazewm.md)
 
 # Development and releases
 
@@ -14,7 +14,7 @@
 | [.github/workflows](../../.github/workflows/) | GitHub Releases automation. |
 
 See the [documentation index](../README.md) and the
-[project organization proposal](../es/organizacion.md) for folder conventions,
+[project organization](../es/organizacion.md) for folder conventions,
 document maintenance and safe cleanup of a checkout used by the desktop.
 Keep `yasb`, `glazewm` and `Scripts` at their current paths: the installed desktop,
 relative QML imports, build scripts and update inventory depend on them.
@@ -32,6 +32,7 @@ PySide6, PyYAML and the QML modules from YASB 3. If YASB is installed
 outside `C:\Program Files\YASB`, set `YASB_INSTALL_DIR` to the folder containing `core`.
 
 ```powershell
+.\tests\test_documentation.ps1
 python -m pip install -r tests/requirements.txt
 python -B tests/test_desktop.py -v
 .\tests\test_wallpaper.ps1
@@ -39,6 +40,13 @@ python -B tests/test_desktop.py -v
 .\tests\test_version.ps1
 .\Scripts\Get-DotfilesVersion.ps1
 ```
+
+The documentation check needs only PowerShell 5.1 or later. It checks the stable
+folder layout, local inline Markdown and HTML link destinations, and that every
+Markdown page under `docs` is reachable from its index. It skips fenced code,
+external URLs and section fragments. Run it whenever documentation or paths change.
+The [documentation workflow](../../.github/workflows/documentation.yml) runs the
+same check for relevant pushes and pull requests.
 
 The suite checks frame configuration, hotkeys, the palette, launcher actions,
 in-memory preferences and QML linting. Wallhaven tests use simulated network

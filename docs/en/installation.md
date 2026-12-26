@@ -1,4 +1,4 @@
-[YACS](../../README.md#overview) · [Panels](yasb.md) · [Windows and shortcuts](glazewm.md) · [Development](development.md)
+[Documentation](../README.md) · [English guides](README.md) · [Panels](yasb.md) · [Windows and shortcuts](glazewm.md) · [Development](development.md)
 
 # Install YACS on Windows 11 x64
 

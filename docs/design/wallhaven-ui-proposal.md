@@ -1,5 +1,7 @@
 # Propuesta de UI para Wallhaven
 
+[Diseño](README.md) · [Guía vigente de paneles y ajustes](../en/yasb.md)
+
 Estado: variante **Visor integrado** elegida y aplicada. Una sola ventana reúne
 la vista previa y los ajustes de descarga. La resolución con icono permanece en
 la esquina inferior izquierda.

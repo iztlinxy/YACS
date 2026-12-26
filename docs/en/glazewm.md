@@ -1,4 +1,4 @@
-[YACS](../../README.md#overview) · [Installation](installation.md) · [Panels](yasb.md) · [Development](development.md)
+[Documentation](../README.md) · [English guides](README.md) · [Installation](installation.md) · [Panels](yasb.md) · [Development](development.md)
 
 # Window management with GlazeWM
 

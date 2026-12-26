@@ -1,4 +1,4 @@
-[YACS](../../README.md#overview) · [Installation](installation.md) · [Windows and shortcuts](glazewm.md) · [Development](development.md)
+[Documentation](../README.md) · [English guides](README.md) · [Installation](installation.md) · [Windows and shortcuts](glazewm.md) · [Development](development.md)
 
 # Using the YASB desktop
 

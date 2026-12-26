@@ -6,7 +6,7 @@ $ErrorActionPreference = 'Stop'
 $folder = Join-Path ([IO.Path]::GetTempPath()) ('opencode\wallpaper-tests-' + [guid]::NewGuid().ToString('N'))
 [void][IO.Directory]::CreateDirectory($folder)
 if (!$Runner) {
-    $Runner = & "$PSScriptRoot\..\Scripts\Build-WallpaperPalette.ps1" -OutputPath (Join-Path $folder 'Read-WallpaperPalette.exe')
+    $Runner = & "$PSScriptRoot\..\..\Scripts\build\Build-WallpaperPalette.ps1" -OutputPath (Join-Path $folder 'Read-WallpaperPalette.exe')
 }
 Add-Type -AssemblyName System.Drawing
 $solidColors = @('Red', 'Yellow', 'Lime', 'Cyan', 'Blue', 'Magenta')

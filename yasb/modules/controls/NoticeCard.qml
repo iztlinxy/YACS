@@ -14,8 +14,8 @@ Item {
     readonly property bool hovered: hover.hovered
     signal activated()
     signal dismissed()
-    implicitWidth: 480
-    implicitHeight: content.implicitHeight + 32
+    implicitWidth: 440
+    implicitHeight: content.implicitHeight + 28
     onNoticeChanged: expanded = false
 
     function age(): string {
@@ -33,7 +33,7 @@ Item {
         onWidthChanged: requestPaint()
         onHeightChanged: requestPaint()
         onPaint: {
-            const ctx = getContext("2d"), w = width, h = height, r = 22
+            const ctx = getContext("2d"), w = width, h = height, r = 20
             ctx.reset()
             ctx.beginPath()
             ctx.moveTo(0, 0)
@@ -62,17 +62,17 @@ Item {
     ColumnLayout {
         id: content
         x: 38
-        y: 16
-        width: Math.max(0, root.width - x - 16)
+        y: 14
+        width: Math.max(0, root.width - x - 14)
         spacing: 8
         RowLayout {
             Layout.fillWidth: true
-            spacing: 12
+            spacing: 10
             Rectangle {
                 Layout.alignment: Qt.AlignTop
-                Layout.preferredWidth: 42
-                Layout.preferredHeight: 42
-                radius: 21
+                Layout.preferredWidth: 40
+                Layout.preferredHeight: 40
+                radius: 20
                 color: Caelestia.high
                 Image {
                     id: appIcon
@@ -87,8 +87,8 @@ Item {
                     anchors.centerIn: parent
                     visible: appIcon.status !== Image.Ready
                     text: root.notice?.glyph || Symbols.notifications
-                    font.pixelSize: 23
-                    color: Caelestia.text
+                    font.pixelSize: 22
+                    color: Caelestia.secondary
                 }
             }
             T.Button {
@@ -115,7 +115,7 @@ Item {
                             Layout.maximumWidth: Math.max(0, body.width - ageLabel.implicitWidth - 6)
                             text: root.notice?.title ?? ""
                             textFormat: Text.PlainText
-                            font.pixelSize: 14
+                            font.pixelSize: 15
                             font.weight: Font.DemiBold
                             color: Caelestia.text
                             elide: Text.ElideRight
@@ -123,7 +123,7 @@ Item {
                         UiText {
                             id: ageLabel
                             text: "· " + root.age()
-                            font.pixelSize: 12
+                            font.pixelSize: 13
                             color: Caelestia.muted
                         }
                         Item { Layout.fillWidth: true }
@@ -133,7 +133,7 @@ Item {
                         Layout.fillWidth: true
                         text: root.notice?.body ?? ""
                         textFormat: Text.PlainText
-                        font.pixelSize: 13
+                        font.pixelSize: 14
                         color: Caelestia.muted
                         wrapMode: root.expanded ? Text.WordWrap : Text.NoWrap
                         maximumLineCount: root.expanded ? 6 : 1
@@ -142,16 +142,23 @@ Item {
                 }
             }
             ActionTile {
+                id: expandButton
                 objectName: "noticeExpand"
                 Layout.alignment: Qt.AlignTop
-                Layout.preferredWidth: 28
-                Layout.preferredHeight: 28
+                Layout.preferredWidth: 32
+                Layout.preferredHeight: 32
                 text: root.expanded ? "Collapse notification" : "Expand notification"
                 glyph: root.expanded ? Symbols.expand_less : Symbols.expand_more
                 iconOnly: true
                 Accessible.expanded: root.expanded
                 onClicked: root.expanded = !root.expanded
-                background: Rectangle { radius: 14; color: "transparent" }
+                glyphColor: Caelestia.muted
+                background: Rectangle {
+                    radius: 16
+                    color: expandButton.down ? Caelestia.secondaryContainer : expandButton.hovered ? Caelestia.highest : "transparent"
+                    border.width: expandButton.visualFocus ? 1 : 0
+                    border.color: Caelestia.primary
+                }
             }
         }
         RowLayout {

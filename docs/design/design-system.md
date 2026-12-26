@@ -67,6 +67,7 @@ elipsis según la función del texto y permitir nombres y descripciones largos.
 | [BarPopup](../../yasb/components/BarPopup.qml) | Ventana emergente vinculada al tema, visibilidad y geometría de su barra. |
 | [SidePanel](../../yasb/components/SidePanel.qml) y [DockedSurface](../../yasb/components/DockedSurface.qml) | Panel lateral integrado al marco. La superficie usa una curva de 22 px y solapa el borde 1 px. |
 | [PopupHover](../../yasb/components/PopupHover.qml) | Coordinación del puntero entre disparador y panel con los tiempos de `Desktop`. |
+| [NoticeCard](../../yasb/modules/controls/NoticeCard.qml) y [NoticeHost](../../yasb/modules/controls/NoticeHost.qml) | Aviso compacto unido al marco superior derecho, con icono circular, título, antigüedad y expansión sin tomar el foco. Usa las superficies y el texto de la paleta activa. |
 
 Seguir los márgenes, espaciados y radios del componente vecino antes de crear
 otros. Las medidas anteriores documentan el código actual y se pueden adaptar

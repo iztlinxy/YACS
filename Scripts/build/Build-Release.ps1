@@ -9,8 +9,8 @@ Ejecuta las pruebas del paquete y de actualizacion en una carpeta temporal.
 param([switch]$Test)
 
 $ErrorActionPreference = 'Stop'
-$root = Split-Path -Parent $PSScriptRoot
-$version = (& "$PSScriptRoot\Get-DotfilesVersion.ps1").Version
+$root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+$version = (& "$root\Scripts\Get-DotfilesVersion.ps1").Version
 $out = Join-Path $root 'dist'
 [void][IO.Directory]::CreateDirectory($out)
 $zip = Join-Path $out "YACS-v$version.zip"
@@ -46,8 +46,8 @@ foreach ($required in $requiredFiles) {
 }
 
 $paletteReader = & "$PSScriptRoot\Build-WallpaperPalette.ps1" -OutputPath (Join-Path $out 'Read-WallpaperPalette.exe')
-$updaterHost = & "$PSScriptRoot\Build-Updater.ps1" -OutputPath (Join-Path $out 'UpdaterHost.exe')
-$wallhavenClient = & "$PSScriptRoot\Build-Wallhaven.ps1" -OutputPath (Join-Path $out 'WallhavenClient.exe')
+$updaterHost = & "$root\Scripts\Build-Updater.ps1" -OutputPath (Join-Path $out 'UpdaterHost.exe')
+$wallhavenClient = & "$root\Scripts\Build-Wallhaven.ps1" -OutputPath (Join-Path $out 'WallhavenClient.exe')
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
 $stream = [IO.File]::Open($zip, [IO.FileMode]::Create)
 try {
@@ -79,13 +79,13 @@ $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash
 "$hash  $([IO.Path]::GetFileName($zip))" | Set-Content -LiteralPath "$zip.sha256" -Encoding ASCII
 
 if ($Test) {
-    & "$root\tests\test_wallpaper.ps1" -Runner $paletteReader
-    & "$root\tests\test_wallhaven.ps1" -Runner $wallhavenClient
-    & "$root\tests\test_updater_host.ps1" -HostPath $updaterHost
+    & "$root\tests\wallpapers\test_wallpaper.ps1" -Runner $paletteReader
+    & "$root\tests\wallpapers\test_wallhaven.ps1" -Runner $wallhavenClient
+    & "$root\tests\updates\test_updater_host.ps1" -HostPath $updaterHost
     # This test loads the .NET Framework updater assembly. Use its matching CLR
     # even when Build-Release is invoked from PowerShell 7 (including GitHub CI).
     $frameworkShell = Join-Path $env:WINDIR 'System32/WindowsPowerShell/v1.0/powershell.exe'
-    & $frameworkShell -NoLogo -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "$root\tests\test_update.ps1" -Package $zip -NativeHost $updaterHost
+    & $frameworkShell -NoLogo -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "$root\tests\updates\test_update.ps1" -Package $zip -NativeHost $updaterHost
     if ($LASTEXITCODE -ne 0) { throw 'The updater package tests failed.' }
 }
 Write-Output $zip

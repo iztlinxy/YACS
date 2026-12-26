@@ -7,7 +7,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $Package = (Get-Item -LiteralPath $Package).FullName
-if (!$HostPath) { $HostPath = Join-Path (Split-Path -Parent $PSScriptRoot) 'yasb/services/updates/UpdaterHost.exe' }
+if (!$HostPath) { $HostPath = Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'yasb/services/updates/UpdaterHost.exe' }
 [void][Reflection.Assembly]::Load([IO.File]::ReadAllBytes((Get-Item -LiteralPath $HostPath).FullName))
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
 $temp = [IO.Path]::GetFullPath([IO.Path]::GetTempPath())

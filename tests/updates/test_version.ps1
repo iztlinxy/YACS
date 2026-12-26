@@ -1,6 +1,6 @@
 #Requires -Version 5.1
 $ErrorActionPreference = 'Stop'
-$reader = Join-Path $PSScriptRoot '..\Scripts\Get-DotfilesVersion.ps1'
+$reader = Join-Path $PSScriptRoot '..\..\Scripts\Get-DotfilesVersion.ps1'
 $local = & $reader
 if ($local.Name -cne 'YACS' -or !$local.Version) {
     throw 'No se pudo identificar la copia local.'

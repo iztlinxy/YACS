@@ -29,8 +29,15 @@ YACS/
 │   ├── widgets/             Puntos de entrada registrados
 │   └── fonts/               Fuentes y sus licencias
 ├── glazewm/                 Configuración del gestor de ventanas
-├── Scripts/                 Configuración, compilación, mediciones y releases
-├── tests/                   Pruebas y fixtures
+├── Scripts/                 Entradas de configuración y actualización
+│   ├── build/                Compilación de paletas y paquetes
+│   └── benchmarks/           Mediciones de rendimiento
+├── tests/                    Ejecutores generales y dependencias
+│   ├── desktop/              Pruebas Python de interfaces
+│   ├── updates/              Versiones y actualizaciones
+│   ├── wallpapers/           Fondos y Wallhaven
+│   ├── fixtures/             Simulaciones y auxiliares
+│   └── manual/               Pruebas visuales
 ├── docs/
 │   ├── README.md            Índice de documentación
 │   ├── en/                  Índice y guías actuales en inglés
@@ -56,8 +63,10 @@ Los módulos se agrupan por función, como `modules/controls` o `modules/setting
 Cada servicio mantiene juntos su QML y sus auxiliares. Los widgets son puntos de
 entrada; los controles compartidos pertenecen a `components/`.
 Los scripts mantienen los prefijos existentes `Build-`, `Get-`, `Set-`, `Measure-`
-y `Update-`. Una subdivisión futura de `Scripts/` requiere adaptar y comprobar sus
-rutas en pruebas, documentación, empaquetado y actualizaciones.
+y `Update-`. Las entradas de compatibilidad del actualizador y las herramientas
+de compilación que requiere el paquete permanecen en la raíz de `Scripts/`.
+El ejecutor documental permanece en `tests/test_documentation.ps1` para conservar
+su ruta en las instrucciones y en GitHub Actions.
 
 ## Archivos locales y generados
 
@@ -74,7 +83,7 @@ rutas en pruebas, documentación, empaquetado y actualizaciones.
 | `.vscode/`, `.qmlls.ini`, `.qmllint.ini`, `__pycache__/` | Configuración local del editor y cachés regenerables. |
 
 Los tres ejecutables se generan con `Scripts/Build-Updater.ps1`,
-`Scripts/Build-Wallhaven.ps1` y `Scripts/Build-WallpaperPalette.ps1`.
+`Scripts/Build-Wallhaven.ps1` y `Scripts/build/Build-WallpaperPalette.ps1`.
 Se conservan junto a sus servicios porque el QML los localiza mediante rutas
 relativas. El empaquetado también los incluye aunque Git los ignore.
 

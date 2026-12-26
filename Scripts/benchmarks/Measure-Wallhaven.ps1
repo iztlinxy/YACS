@@ -2,8 +2,8 @@
 [CmdletBinding()]
 param([ValidateRange(3, 15)][int]$Samples = 7, [string]$Runner)
 $ErrorActionPreference = 'Stop'
-$repo = Split-Path -Parent $PSScriptRoot
-if (!$Runner) { $Runner = & "$PSScriptRoot/Build-Wallhaven.ps1" }
+$repo = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+if (!$Runner) { $Runner = & "$repo/Scripts/Build-Wallhaven.ps1" }
 $Runner = (Get-Item -LiteralPath $Runner).FullName
 $temp = [IO.Path]::GetFullPath([IO.Path]::GetTempPath())
 $fixture = Join-Path $temp ('yacs-wallhaven-bench-' + [guid]::NewGuid().ToString('N').Substring(0, 12))
@@ -50,7 +50,7 @@ function Measure-Operation([string]$Operation) {
     }
 }
 try {
-    $nativeFixture = & "$repo/tests/Build-WallhavenFixture.ps1" -OutputPath (Join-Path $fixture 'WallhavenFixture.exe')
+    $nativeFixture = & "$repo/tests/fixtures/Build-WallhavenFixture.ps1" -OutputPath (Join-Path $fixture 'WallhavenFixture.exe')
     [void][Reflection.Assembly]::Load([IO.File]::ReadAllBytes($nativeFixture))
     $items = @(for ($index = 0; $index -lt 24; $index++) {
         $id = 'ab{0:0000}' -f $index

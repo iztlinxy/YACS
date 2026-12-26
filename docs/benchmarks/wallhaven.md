@@ -76,8 +76,8 @@ Windows PowerShell 5.1 to measure the current implementation:
 
 ```powershell
 .\Scripts\Build-Wallhaven.ps1
-.\tests\test_wallhaven.ps1 -Live
-.\Scripts\Measure-Wallhaven.ps1 -Samples 7
+.\tests\wallpapers\test_wallhaven.ps1 -Live
+.\Scripts\benchmarks\Measure-Wallhaven.ps1 -Samples 7
 ```
 
 The ZIP ships the C# executable and source. The retired PowerShell implementation

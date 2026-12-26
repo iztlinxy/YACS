@@ -16,9 +16,8 @@ from PySide6.QtGui import QGuiApplication, QRawFont
 from PySide6.QtQml import QJSEngine, QQmlComponent, QQmlEngine
 from PySide6.QtQuick import QQuickWindow
 from PySide6.QtTest import QTest
-from notice_fixtures import notice_engine
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 YASB = ROOT / "yasb"
 YASB_INSTALL_DIR = Path(os.environ.get("YASB_INSTALL_DIR", r"C:\Program Files\YASB"))
 FRAME = yaml.safe_load((YASB / "config.yaml").read_text(encoding="utf-8"))

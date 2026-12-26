@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param([string]$HostPath)
 $ErrorActionPreference = 'Stop'
-if (!$HostPath) { $HostPath = & "$PSScriptRoot/../Scripts/Build-Updater.ps1" }
+if (!$HostPath) { $HostPath = & "$PSScriptRoot/../../Scripts/Build-Updater.ps1" }
 $HostPath = (Get-Item -LiteralPath $HostPath).FullName
 $temporary = [IO.Path]::GetFullPath([IO.Path]::GetTempPath())
 $fixture = Join-Path $temporary ('yacs-host-' + [Guid]::NewGuid().ToString('N').Substring(0, 12))
@@ -50,7 +50,7 @@ try {
     $bridgeHost = Join-Path $root 'yasb/services/updates/UpdaterHost.exe'
     [void][IO.Directory]::CreateDirectory((Split-Path -Parent $bridgeHost))
     Copy-Item -LiteralPath $HostPath -Destination $bridgeHost
-    $bridge = & "$PSScriptRoot/../Scripts/Update-Yacs.ps1" -ConfigRoot $root -Tag bad-tag -ResultPath $result | ConvertFrom-Json
+    $bridge = & "$PSScriptRoot/../../Scripts/Update-Yacs.ps1" -ConfigRoot $root -Tag bad-tag -ResultPath $result | ConvertFrom-Json
     Assert-Host ($bridge.error -match 'Invalid YACS release tag') 'The compatibility entry point did not delegate to the compiled host.'
     'Updater host tests passed: detached startup, native worker, real errors, success, log and validation.'
 } finally {

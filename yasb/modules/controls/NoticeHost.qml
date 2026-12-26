@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import Yasb
 import "../../services"
 import "../../settings"
 
@@ -11,6 +12,26 @@ Item {
     implicitWidth: 0
     implicitHeight: 0
 
+    Timer {
+        interval: 1000
+        running: true
+        repeat: true
+        onTriggered: {
+            const path = "%LOCALAPPDATA%/YASB/data/IztliDots/notice-test.json"
+            if (!FileStore.exists(path)) return
+            const raw = FileStore.read(path)
+            if (!raw) return
+            try {
+                const request = JSON.parse(raw.replace(/^\uFEFF/, ""))
+                FileStore.write(path, "")
+                if (!request || typeof request.title !== "string" || Date.now() - request.time > 30000) return
+                Notices.post(request.title, request.body || "", Symbols.notifications)
+            } catch (error) {
+                // A partially written request can be read on the next tick.
+            }
+        }
+    }
+
     Window {
         id: banner
         objectName: "noticeWindow"
@@ -18,9 +39,9 @@ Item {
         flags: Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
             | Qt.WindowDoesNotAcceptFocus | Qt.NoDropShadowWindowHint
         color: "transparent"
-        width: Math.max(1, Math.min(500, root.anchor.Screen.width - 2 * Desktop.frameLine))
+        width: Math.max(1, Math.min(card.implicitWidth, root.anchor.Screen.width - 2 * Desktop.frameLine))
         height: card.implicitHeight + 1
-        x: root.anchor.Screen.virtualX + root.anchor.Screen.width - width - Desktop.frameLine
+        x: root.anchor.Screen.virtualX + root.anchor.Screen.width - width - Desktop.frameLine + 1
         y: root.anchor.Screen.virtualY + Desktop.frameLine - 1
         visible: !!Notices.current && Notices.enabled && !!root.anchor.Window.window?.visible
         onVisibleChanged: if (!visible) { card.expanded = false; Notices.paused = false }

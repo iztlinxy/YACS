@@ -3,7 +3,7 @@ param([Parameter(Mandatory)][string]$Package, [string]$NativeHost, [string]$Base
 $ErrorActionPreference = 'Stop'
 $Package = (Get-Item -LiteralPath $Package).FullName
 if ($BaselinePackage) { $BaselinePackage = (Get-Item -LiteralPath $BaselinePackage).FullName }
-if (!$NativeHost) { $NativeHost = & "$PSScriptRoot/../Scripts/Build-Updater.ps1" }
+if (!$NativeHost) { $NativeHost = & "$PSScriptRoot/../../Scripts/Build-Updater.ps1" }
 [void][Reflection.Assembly]::Load([IO.File]::ReadAllBytes((Get-Item -LiteralPath $NativeHost).FullName))
 function Install-YacsUpdate([string]$Root, [string]$Package, [string]$Version, [scriptblock]$BeforeReplace = {}) {
     try { [UpdaterHost]::Install($Root, $Package, $Version, [Action]$BeforeReplace).Backup }

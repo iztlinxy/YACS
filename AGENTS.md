@@ -1,7 +1,3 @@
-# Preferencias del usuario
-
-- Crea siempre un commit de los cambios solicitados por el usuario al terminar cada tarea, después de las verificaciones correspondientes.
-
 # Organización y documentación
 
 - Sigue la [organización aplicada](docs/es/organizacion.md) y el [índice de documentación](docs/README.md).

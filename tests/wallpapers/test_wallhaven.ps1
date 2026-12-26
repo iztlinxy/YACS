@@ -7,9 +7,9 @@ $temporaryRoot = [IO.Path]::GetFullPath([IO.Path]::GetTempPath())
 $work = Join-Path $temporaryRoot ('yacs-wallhaven-test-' + [Guid]::NewGuid().ToString('N').Substring(0, 12))
 [void][IO.Directory]::CreateDirectory($work)
 try {
-    if (!$Runner) { $Runner = & "$PSScriptRoot/../Scripts/Build-Wallhaven.ps1" }
+    if (!$Runner) { $Runner = & "$PSScriptRoot/../../Scripts/Build-Wallhaven.ps1" }
     $Runner = (Get-Item -LiteralPath $Runner).FullName
-    $fixture = & "$PSScriptRoot/Build-WallhavenFixture.ps1" -OutputPath (Join-Path $work 'WallhavenFixture.exe')
+    $fixture = & "$PSScriptRoot/../fixtures/Build-WallhavenFixture.ps1" -OutputPath (Join-Path $work 'WallhavenFixture.exe')
     $testFolder = Join-Path $work 'Tests [x]'
     [void][IO.Directory]::CreateDirectory($testFolder)
     & $fixture test $testFolder

@@ -35,18 +35,29 @@ outside `C:\Program Files\YASB`, set `YASB_INSTALL_DIR` to the folder containing
 .\tests\test_documentation.ps1
 python -m pip install -r tests/requirements.txt
 python -B tests/test_desktop.py -v
-.\tests\test_wallpaper.ps1
-.\tests\test_wallhaven.ps1
-.\tests\test_version.ps1
+.\tests\wallpapers\test_wallpaper.ps1
+.\tests\wallpapers\test_wallhaven.ps1
+.\tests\updates\test_version.ps1
 .\Scripts\Get-DotfilesVersion.ps1
 ```
 
-The desktop runner discovers the suites in `tests/test_desktop_*.py`.
-They cover notices, Wallhaven, wallpaper, appearance, launcher, updates
-and settings. Shared Qt setup and fixtures live in `tests/desktop_support.py`
-and `tests/notice_fixtures.py`. Run an individual suite with, for example,
-`python -B tests/test_desktop_launcher.py` or use
-`python -B -m unittest discover -s tests -p "test_desktop_*.py" -v`.
+The desktop runner discovers the suites in `tests/desktop/test_desktop_*.py`.
+They cover Wallhaven, wallpaper, appearance, launcher, updates
+and settings. Shared Qt setup and fixtures live in `tests/desktop/desktop_support.py`.
+Run an individual suite with, for example,
+`python -B tests/desktop/test_desktop_launcher.py` or use
+`python -B -m unittest discover -s tests/desktop -p "test_desktop_*.py" -v`.
+
+For a manual notification check, keep YASB running with event banners enabled
+and send an internal YACS notice.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\manual\Show-TestNotification.ps1
+```
+
+Check the YACS banner. Use `-Title`, `-Body` and `-DelaySeconds` to customize
+the test. Use `-WhatIf` to preview without sending. The test uses a short-lived
+local request in the YASB data folder and does not send a Windows toast.
 
 The documentation check needs only PowerShell 5.1 or later. It checks the stable
 folder layout, local inline Markdown and HTML link destinations, and that every
@@ -70,7 +81,7 @@ searches, previews and downloads; it does not launch PowerShell for Wallhaven.
 Run `./Scripts/Build-Wallhaven.ps1` after changing its C# source.
 The retired PowerShell implementation is available in Git history for performance
 comparisons; it is not kept in the working tree or release ZIP.
-Run `./Scripts/Build-WallpaperPalette.ps1`
+Run `./Scripts/build/Build-WallpaperPalette.ps1`
 to build the palette reader for your working copy. `./Scripts/Build-Updater.ps1`
 builds the C# update host with the Windows .NET Framework compiler.
 For visual testing, run
@@ -86,7 +97,7 @@ Use `.\Scripts\Get-DotfilesVersion.ps1 -ConfigRoot 'D:\My dots'` to inspect anot
 On Windows with Git and PowerShell, run the following command from the repository root.
 
 ```powershell
-.\Scripts\Build-Release.ps1 -Test
+.\Scripts\build\Build-Release.ps1 -Test
 ```
 
 The script builds the wallpaper palette reader, update host and Wallhaven client, then packages the tracked runtime
@@ -108,8 +119,8 @@ Use Windows PowerShell 5.1 for the benchmark; its profiler loads the .NET Framew
 
 ```powershell
 .\Scripts\Build-Wallhaven.ps1
-.\tests\test_wallhaven.ps1 -Live
-.\Scripts\Measure-Wallhaven.ps1 -Samples 7
+.\tests\wallpapers\test_wallhaven.ps1 -Live
+.\Scripts\benchmarks\Measure-Wallhaven.ps1 -Samples 7
 ```
 
 The benchmark measures the current C# service in new processes with local inputs and validates
@@ -141,12 +152,12 @@ timestamps during long operations.
 
 ```powershell
 .\Scripts\Build-Updater.ps1
-.\tests\test_updater_host.ps1
-.\Scripts\Measure-UpdaterStartup.ps1
-.\Scripts\Measure-UpdaterInstall.ps1 -Package .\dist\YACS-v0.2.0.zip
+.\tests\updates\test_updater_host.ps1
+.\Scripts\benchmarks\Measure-UpdaterStartup.ps1
+.\Scripts\benchmarks\Measure-UpdaterInstall.ps1 -Package .\dist\YACS-v0.2.0.zip
 ```
 
-`tests/test_updater_live.ps1 -SeedPackage <ZIP> -Tag <published-tag> -HostPath <UpdaterHost.exe>`
+`tests/updates/test_updater_live.ps1 -SeedPackage <ZIP> -Tag <published-tag> -HostPath <UpdaterHost.exe>`
 checks the real HTTPS download, ZIP checksum, file inventory and progress result
 in a temporary installation. It passes `--verify-download` and leaves the desktop
 and installation in place. `-Install` also applies the downloaded package in the

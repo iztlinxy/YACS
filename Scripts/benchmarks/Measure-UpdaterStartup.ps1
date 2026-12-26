@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param([string]$HostPath, [ValidateRange(3, 30)][int]$Samples = 9)
 $ErrorActionPreference = 'Stop'
-if (!$HostPath) { $HostPath = Join-Path (Split-Path -Parent $PSScriptRoot) 'yasb/services/updates/UpdaterHost.exe' }
+if (!$HostPath) { $HostPath = Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'yasb/services/updates/UpdaterHost.exe' }
 $HostPath = (Get-Item -LiteralPath $HostPath).FullName
 function Measure-Startup([string]$File, [string]$Arguments) {
     $start = [Diagnostics.ProcessStartInfo]::new($File, $Arguments)

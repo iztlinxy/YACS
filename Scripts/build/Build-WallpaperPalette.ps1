@@ -3,7 +3,7 @@
 param([string]$OutputPath)
 
 $ErrorActionPreference = 'Stop'
-$source = Join-Path (Split-Path -Parent $PSScriptRoot) 'yasb\services\wallpapers'
+$source = Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'yasb\services\wallpapers'
 if (!$OutputPath) { $OutputPath = Join-Path $source 'Read-WallpaperPalette.exe' }
 $OutputPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputPath)
 

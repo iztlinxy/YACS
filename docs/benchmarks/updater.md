@@ -44,8 +44,8 @@ is a compatibility bridge to C#. Measure the current implementation after buildi
 
 ```powershell
 .\Scripts\Build-Updater.ps1
-.\Scripts\Measure-UpdaterStartup.ps1 -Samples 9
-.\Scripts\Measure-UpdaterInstall.ps1 -Package .\dist\YACS-v0.2.0.zip -Samples 5
+.\Scripts\benchmarks\Measure-UpdaterStartup.ps1 -Samples 9
+.\Scripts\benchmarks\Measure-UpdaterInstall.ps1 -Package .\dist\YACS-v0.2.0.zip -Samples 5
 ```
 
 The exact package is identified by its SHA-256 in [install.json](updater-install.json).

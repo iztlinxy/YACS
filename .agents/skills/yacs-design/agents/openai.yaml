@@ -1,0 +1,3 @@
+interface:
+  display_name: "Diseño YACS"
+  short_description: "Diseño QML coherente con el escritorio YACS"

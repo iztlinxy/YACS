@@ -1,48 +1,20 @@
-# Configuración privada y datos locales
-.env
-.env.*
-*.local.yaml
-preferences.json
-*.pfx
-*.p12
-*.key
-*.pem
-*.log
-*.log.*
+# Configuración privada y logs del escritorio
+/yasb/.env
+/yasb/.env.*
+!/yasb/.env.example
+/yasb/yasb.log
+/yasb/yasb.log.*
+/glazewm/errors.log
 
-# Archivos personales del mantenedor
-/.local/
-/docs/tareas.md
-/Scripts/maintenance/Remove-DefaultUserFolders.ps1
-
-# Editor, QML y Windows
-.vscode/
-.vs/
-.idea/
-.qmlls.ini
-.qmllint.ini
-*.qmlc
-*.jsc
-Thumbs.db
-Desktop.ini
-*.bak
-*.tmp
-
-# Pruebas de Python
-.venv/
-venv/
+# Editor QML y entorno de pruebas
+/.vscode/
+/yasb/.qmlls.ini
+/yasb/.qmllint.ini
+/.venv/
 __pycache__/
-*.pyc
-*.pyo
-.pytest_cache/
-.coverage
 
-# Compilación y archivos publicados en GitHub Releases
+# Salidas de Build-Release y auxiliares generados junto a sus servicios
 /dist/
-*.exe
-*.dll
-*.msi
-*.pdb
-*.zip
-*.exe.sha256
-*.zip.sha256
+/yasb/services/updates/UpdaterHost.exe
+/yasb/services/wallhaven/WallhavenClient.exe
+/yasb/services/wallpapers/Read-WallpaperPalette.exe

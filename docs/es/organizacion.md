@@ -16,6 +16,7 @@ de YASB, por lo que un archivo ignorado por Git no implica que se pueda borrar.
 
 ```text
 YACS/
+├── .agents/skills/          Skills del proyecto versionadas
 ├── .github/workflows/       Automatización de GitHub
 ├── yasb/                    Configuración y código que carga YASB
 │   ├── config.yaml          Registro de barras y widgets
@@ -69,7 +70,6 @@ rutas en pruebas, documentación, empaquetado y actualizaciones.
 | `yasb/yasb.log` | Log activo; dejar que YASB gestione su escritura y rotación. |
 | `%LOCALAPPDATA%/YASB/data/IztliDots/` | Preferencias, cachés y estado del usuario fuera del repositorio. No forma parte de la limpieza del proyecto. |
 | `dist/` | Salida temporal de compilación y distribución; se puede regenerar. |
-| `.local/` | Espacio opcional e ignorado para experimentos; revisar antes de borrar. No guardar aquí dependencias de ejecución. |
 | `.venv/` | Entorno opcional y regenerable de pruebas. Nunca se publica. |
 | `.vscode/`, `.qmlls.ini`, `.qmllint.ini`, `__pycache__/` | Configuración local del editor y cachés regenerables. |
 
@@ -77,6 +77,17 @@ Los tres ejecutables se generan con `Scripts/Build-Updater.ps1`,
 `Scripts/Build-Wallhaven.ps1` y `Scripts/Build-WallpaperPalette.ps1`.
 Se conservan junto a sus servicios porque el QML los localiza mediante rutas
 relativas. El empaquetado también los incluye aunque Git los ignore.
+
+`.gitignore` se limita a estas salidas y herramientas actuales. Los tres auxiliares
+se excluyen por su ruta exacta y los paquetes se generan en `dist/`. Los ejemplos
+`yasb/.env.example` pueden versionarse. No hay exclusiones genéricas de ejecutables,
+archivos ZIP, certificados ni herramientas retiradas. Los experimentos y pruebas
+que no deban conservarse usan una carpeta temporal del sistema, fuera del repositorio.
+
+La [skill de diseño](../../.agents/skills/yacs-design/SKILL.md) se guarda en el proyecto
+para compartir sus instrucciones con el código. Su referencia visual mantenida es
+el [sistema de diseño](../design/design-system.md). Las instrucciones de
+[AGENTS.md](../../AGENTS.md) indican cuándo utilizarla.
 
 ## Procedimiento de limpieza
 
@@ -137,7 +148,8 @@ git diff --check
 
 La comprobación valida las carpetas de ejecución y documentación, los índices,
 los destinos de enlaces Markdown en línea y atributos HTML `href`/`src` locales,
-y que todas las páginas Markdown de `docs/` sean accesibles desde el índice.
+y que todas las páginas Markdown de `docs/`, las skills y `AGENTS.md` sean
+accesibles desde el índice.
 Ignora bloques de código y no comprueba URLs externas ni fragmentos de sección.
 No modifica el escritorio ni exige Python. Para comprobar otra copia, usar
 `-ConfigRoot 'D:\My dots'`.

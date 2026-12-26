@@ -19,7 +19,7 @@ es el punto de entrada para instalar y usar el escritorio.
 
 | Carpeta | Uso |
 | --- | --- |
-| [design](design/README.md) | Propuestas y decisiones de diseño. Indicar si están propuestas, aceptadas, aplicadas o sustituidas. |
+| [design](design/README.md) | Sistema visual vigente, skill de diseño y propuestas con estado explícito. |
 | [benchmarks](benchmarks/README.md) | Informes de rendimiento y sus muestras JSON. Cada informe explica método, entorno y límites. |
 | [releases](releases/README.md) | Notas por versión con nombre `v<versión>.md`, usadas por la publicación. |
 | [previews](previews/README.md) | Capturas vigentes enlazadas desde documentación. Los experimentos y capturas descartadas son temporales. |

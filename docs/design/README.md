@@ -2,6 +2,10 @@
 
 [Documentación](../README.md)
 
+El [sistema de diseño](design-system.md) reúne las reglas visuales y los componentes
+del escritorio actual. Para crear o modificar interfaces con Codex, usar la
+[skill de diseño YACS](../../.agents/skills/yacs-design/SKILL.md).
+
 | Documento | Estado | Referencia vigente |
 | --- | --- | --- |
 | [Visor integrado de Wallhaven](wallhaven-ui-proposal.md) | Aplicada | [Paneles y ajustes](../en/yasb.md) |

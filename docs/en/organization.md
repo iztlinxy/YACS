@@ -13,7 +13,6 @@ The working copy may also be the active YASB installation, so a Git-ignored file
 
 ```text
 YACS/
-├── .agents/skills/          Versioned project skills
 ├── .github/workflows/       GitHub automation
 ├── yasb/                    Configuration and code loaded by YASB
 │   ├── config.yaml          Bar and widget registration
@@ -38,14 +37,12 @@ YACS/
 ├── docs/
 │   ├── README.md            Documentation index
 │   ├── en/                  Current guides
-│   ├── design/              Proposals and decisions with status
 │   ├── benchmarks/          Reports and reproducible samples
 │   ├── releases/            Version release notes
 │   ├── previews/            Published screenshots
 │   ├── licenses/            Credits and licenses
 │   └── templates/           Documentation templates
 ├── README.md                Overview and quick start
-├── AGENTS.md                Agent instructions
 ├── LICENSE
 └── version.json             Distribution version
 ```
@@ -77,8 +74,6 @@ They stay alongside their services because QML locates them through relative pat
 
 `.gitignore` is limited to current outputs and tools. The three helpers are excluded by exact path and packages are generated in `dist/`. Examples such as `yasb/.env.example` may be tracked. There are no generic exclusions for executables, ZIP archives, certificates or retired tools. Experiments and disposable tests use a system temporary folder outside the repository.
 
-The [design skill](../../.agents/skills/yacs-design/SKILL.md) is kept in the project to share its instructions with the code. Its maintained reference is the [design system](../design/design-system.md). [AGENTS.md](../../AGENTS.md) defines when to use it.
-
 ## Safe cleanup procedure
 
 From the root, inspect first.
@@ -107,7 +102,6 @@ The [index](../README.md) assigns a location to each document type. Use the [tem
 
 - **Usage:** current instructions for installing, configuring and operating the desktop.
 - **Development:** architecture, tests, builds and publishing.
-- **Design:** problem, alternatives, decision, status and validation. Applied proposals link to the current usage guide.
 - **Measurements:** method, environment, samples and reproducible reports.
 - **Releases:** visible changes, compatibility and migration by version.
 
@@ -122,4 +116,4 @@ From the repository root:
 git diff --check
 ```
 
-The check validates runtime and documentation folders, indexes, local Markdown and HTML `href`/`src` links, and reachability of Markdown pages in `docs/`, skills and `AGENTS.md` from the index. It ignores code fences and does not check external URLs or section fragments. It does not modify the desktop or require Python. Use `-ConfigRoot 'D:\My dots'` to check another copy.
+The check validates runtime and documentation folders, indexes, local Markdown and HTML `href`/`src` links, and reachability of Markdown pages in `docs/` from the index. It ignores code fences and does not check external URLs or section fragments. It does not modify the desktop or require Python. Use `-ConfigRoot 'D:\My dots'` to check another copy.

@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-Checks the project layout, local documentation and skill links, and indexed Markdown pages.
+Checks the project layout, local documentation links, and indexed Markdown pages.
 .PARAMETER ConfigRoot
 Repository root to check. Defaults to the parent of this tests directory.
 #>
@@ -13,17 +13,16 @@ if (!$ConfigRoot) { $ConfigRoot = Split-Path -Parent $PSScriptRoot }
 $root = (Get-Item -LiteralPath $ConfigRoot).FullName
 $prefix = $root.TrimEnd('\', '/') + [IO.Path]::DirectorySeparatorChar
 $requiredDirectories = @(
-    '.agents/skills', '.github/workflows', 'Scripts', 'tests', 'glazewm',
+    '.github/workflows', 'Scripts', 'tests', 'glazewm',
     'yasb/components', 'yasb/layouts', 'yasb/modules', 'yasb/services',
     'yasb/settings', 'yasb/themes', 'yasb/widgets', 'yasb/fonts',
-    'docs/en', 'docs/design', 'docs/benchmarks',
+    'docs/en', 'docs/benchmarks',
     'docs/releases', 'docs/previews', 'docs/licenses', 'docs/templates'
 )
 $requiredFiles = @(
-    'README.md', 'AGENTS.md', 'LICENSE', 'version.json',
-    '.agents/skills/yacs-design/SKILL.md', '.agents/skills/yacs-design/agents/openai.yaml',
+    'README.md', 'LICENSE', 'version.json',
     'yasb/config.yaml', 'glazewm/config.yaml', 'docs/README.md',
-    'docs/en/README.md', 'docs/design/README.md',
+    'docs/en/README.md',
     'docs/benchmarks/README.md', 'docs/releases/README.md',
     'docs/previews/README.md', 'docs/templates/README.md',
     'docs/templates/document.md', 'docs/en/organization.md', 'docs/licenses/notices.md'
@@ -40,9 +39,7 @@ foreach ($file in $requiredFiles) {
 }
 
 $documents = @((Get-Item -LiteralPath (Join-Path $root 'README.md')))
-$documents += Get-Item -LiteralPath (Join-Path $root 'AGENTS.md')
 $documents += @(Get-ChildItem -LiteralPath (Join-Path $root 'docs') -Filter '*.md' -File -Recurse -Force)
-$documents += @(Get-ChildItem -LiteralPath (Join-Path $root '.agents/skills') -Filter '*.md' -File -Recurse -Force)
 $graph = @{}
 $failures = [Collections.Generic.List[string]]::new()
 $linkCount = 0

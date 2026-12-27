@@ -61,7 +61,7 @@ local request in the YASB data folder and does not send a Windows toast.
 
 The documentation check needs only PowerShell 5.1 or later. It checks the stable
 folder layout, local inline Markdown and HTML link destinations, and that every
-Markdown page under `docs`, the project skills and `AGENTS.md` is reachable from
+Markdown page under `docs` is reachable from
 the documentation index. It skips fenced code,
 external URLs and section fragments. Run it whenever documentation or paths change.
 The [documentation workflow](../../.github/workflows/documentation.yml) runs the

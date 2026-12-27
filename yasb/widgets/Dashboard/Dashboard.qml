@@ -24,7 +24,8 @@ Item {
     WeatherForecast {
         id: forecast
         locationId: "weather"
-        units: "metric"
+        units: Desktop.weatherUnits
+        timeFormat: Desktop.enabled("clock24") ? "24h" : "12h"
         hideDecimal: true
         forecastDays: 7
     }

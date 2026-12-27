@@ -26,8 +26,8 @@ Window {
         { page: panelsPage, title: "Panels", glyph: Symbols.desktop_windows, description: "Dashboard, launcher, sidebar, desktop and indicators" },
         { title: "Apps", glyph: Symbols.apps, description: "Default apps, favourites, hidden apps" },
         { title: "Services", glyph: Symbols.settings_suggest, description: "Poll intervals, lyrics backend" },
-        { title: "Language & region", glyph: Symbols.language, description: "UI language, weather location, display units" },
-        { title: "About", glyph: Symbols.info, description: "System information, credits" }
+        { page: regionPage, title: "Language & region", glyph: Symbols.language, description: "Regional formats and weather units" },
+        { page: aboutPage, title: "About", glyph: Symbols.info, description: "YACS version and project credits" }
     ]
     property int sectionIndex: 0
     readonly property var section: sections[sectionIndex]
@@ -102,6 +102,22 @@ Window {
         id: updatesPage
         UpdatesPage {
             monitor: Services.YacsUpdates
+            onRevealRequested: item => page.reveal(item)
+        }
+    }
+
+    Component {
+        id: regionPage
+        LanguageRegionPage {
+            screenName: root.owner.Screen.name
+            onRevealRequested: item => page.reveal(item)
+        }
+    }
+
+    Component {
+        id: aboutPage
+        AboutPage {
+            version: Services.YacsUpdates.installedVersion
             onRevealRequested: item => page.reveal(item)
         }
     }

@@ -36,7 +36,9 @@ QtObject {
     readonly property int closeDelay: 450
     readonly property int osdDuration: 2000
     readonly property int volumeStep: 5
-    readonly property string localeName: "en_US"
+    readonly property var regionLocales: ["en_US", "en_GB", "es_ES", "es_MX", "fr_FR", "de_DE", "pt_BR"]
+    readonly property string localeName: regionLocales.includes(overrides.localeName) ? overrides.localeName : "en_US"
+    readonly property string weatherUnits: overrides.weatherUnits === "imperial" ? "imperial" : "metric"
     readonly property string launcherKey: "alt+space"
     readonly property string controlsKey: "alt+c"
     readonly property string dashboardKey: "alt+b"
@@ -68,6 +70,20 @@ QtObject {
     function toggle(key: string) {
         const next = Object.assign({}, overrides)
         next[key] = !enabled(key)
+        save(next)
+    }
+
+    function setRegionLocale(value: string) {
+        if (!regionLocales.includes(value)) return
+        const next = Object.assign({}, overrides)
+        next.localeName = value
+        save(next)
+    }
+
+    function setWeatherUnits(value: string) {
+        if (value !== "metric" && value !== "imperial") return
+        const next = Object.assign({}, overrides)
+        next.weatherUnits = value
         save(next)
     }
 

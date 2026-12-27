@@ -63,7 +63,7 @@ Item {
             UiText {
                 id: temperature
                 width: parent.width
-                text: root.weather.ready ? root.weather.values.temp : "—°C"
+                text: root.weather.ready ? root.weather.values.temp : Desktop.weatherUnits === "imperial" ? "—°F" : "—°C"
                 color: Caelestia.text
                 font.pixelSize: root.expanded ? 46 : 35
                 font.weight: Font.DemiBold

@@ -138,8 +138,15 @@ saved pins. The other sections control dashboard hover, the media visualiser,
 sidebar widgets, the desktop clock and visualiser, and volume, brightness and
 microphone feedback. Changes apply immediately and persist across restarts.
 
-**Apps**, **Services**, **Language & region** and **About** are
-under development. User preferences
+**Language & region** sets the locale for calendar names and date formatting,
+the 24-hour clock and metric or imperial weather units. The YACS interface is
+currently English. Windows display language is managed in Windows Settings.
+Use **Open weather** to choose a city in the dashboard.
+
+**About** shows the installed YACS version, platform and project credits,
+with links to the repository, releases and upstream projects.
+
+**Apps** and **Services** are under development. User preferences
 are stored in `%LOCALAPPDATA%\YASB\data\IztliDots\preferences.json`.
 
 ![Audio mixer with example devices](../previews/ajustes.png)

@@ -24,6 +24,45 @@ from desktop_support import (
 
 
 class SettingsTests(unittest.TestCase):
+    def test_regional_preferences(self):
+        saved = json.dumps({"localeName": "es_MX", "weatherUnits": "imperial", "volume": False})
+        with tempfile.TemporaryDirectory() as folder:
+            engine = settings_engine(folder, saved)
+            component = QQmlComponent(engine)
+            component.setData(f"""
+import QtQml
+import "{(YASB / 'settings').as_uri()}"
+import Yasb
+QtObject {{
+    property string locale: Desktop.localeName
+    property string units: Desktop.weatherUnits
+    property string saved: FileStore.data
+    function change() {{
+        Desktop.setRegionLocale("en_GB")
+        Desktop.setWeatherUnits("metric")
+    }}
+    function invalid() {{
+        Desktop.setRegionLocale("invalid")
+        Desktop.setWeatherUnits("invalid")
+    }}
+}}
+""".encode(), QUrl())
+            page = component.create()
+            self.assertIsNotNone(page, component.errorString())
+            self.assertEqual(page.property("locale"), "es_MX")
+            self.assertEqual(page.property("units"), "imperial")
+            engine.globalObject().setProperty("page", engine.newQObject(page))
+            engine.evaluate("page.change()")
+            self.assertEqual(page.property("locale"), "en_GB")
+            self.assertEqual(page.property("units"), "metric")
+            values = json.loads(page.property("saved"))
+            self.assertEqual(values["localeName"], "en_GB")
+            self.assertEqual(values["weatherUnits"], "metric")
+            self.assertFalse(values["volume"])
+            engine.evaluate("page.invalid()")
+            self.assertEqual(json.loads(page.property("saved")), values)
+            page.deleteLater()
+
     def test_panel_settings(self):
         with tempfile.TemporaryDirectory() as folder:
             engine = launcher_engine(folder)

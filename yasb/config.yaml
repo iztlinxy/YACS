@@ -40,12 +40,12 @@ bars:
     hide_on_fullscreen: true
     backdrop: false
     widgets:
-      top:
+      left:
         - QuickLaunch
         - GlazeWorkspaces
       center:
         - SidebarActiveWindow
-      bottom:
+      right:
         - SidebarFooter
 
   frame-right:

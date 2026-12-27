@@ -23,7 +23,6 @@ Window {
         { page: devicesPage, title: "Connected devices", glyph: Symbols.devices, description: "Bluetooth, pairing" },
         { page: audioPage, title: "Audio", glyph: Symbols.volume_up, description: "App volumes, sound devices" },
         { page: updatesPage, title: "Updates", glyph: Symbols.system_update_alt, description: "YACS releases and downloads" },
-        { title: "Plugins", glyph: Symbols.extension, description: "Manage plugins" },
         { page: panelsPage, title: "Panels", glyph: Symbols.desktop_windows, description: "Dashboard, launcher, sidebar, desktop and indicators" },
         { title: "Apps", glyph: Symbols.apps, description: "Default apps, favourites, hidden apps" },
         { title: "Services", glyph: Symbols.settings_suggest, description: "Poll intervals, lyrics backend" },

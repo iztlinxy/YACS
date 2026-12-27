@@ -66,6 +66,7 @@ Item {
         self.assertCountEqual([b["edge"] for b in bars], ["left", "top", "right", "bottom"])
         for bar in bars:
             self.assertTrue((YASB / "layouts" / (bar["layout"] + ".qml")).is_file())
+            self.assertLessEqual(set(bar["widgets"]), {"left", "center", "right"})
             for slot in bar["widgets"].values():
                 for name in slot:
                     entry = YASB / "widgets" / name / (name + ".qml")

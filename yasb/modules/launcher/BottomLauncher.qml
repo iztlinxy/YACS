@@ -352,7 +352,7 @@ Item {
                         Layout.fillWidth: true
                         visible: text !== ""
                         text: root.errorMessage || (root.wallpaperMode
-                            ? WallpaperCatalog.scanning ? "Looking for wallpapers…" : !wallpaperResults.count ? "No wallpapers found. Set YASB_WALLPAPERS_PATH in .env." : ""
+                            ? WallpaperCatalog.scanning ? "Looking for wallpapers…" : !wallpaperResults.count ? "No wallpapers found. Choose a folder in Settings → Wallpaper & Style." : ""
                             : root.commandMode && !commandResults.count ? "No matching actions. Type > to see all actions."
                             : root.homeMode ? installedApps.loading ? "Loading apps…" : !installedResults.count ? "No installed apps found." : ""
                             : !root.commandMode && !appResults.count ? search.loading ? "Searching…" : "No results" : "")

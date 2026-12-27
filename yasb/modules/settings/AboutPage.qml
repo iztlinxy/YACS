@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
-import "../../components"
 import "../../settings"
 
 ColumnLayout {
@@ -16,7 +15,7 @@ ColumnLayout {
         launchError = Qt.openUrlExternally(url) ? "" : "Could not open the link in your browser."
     }
 
-    AboutCard {
+    SettingsCard {
         Layout.fillWidth: true
         RowLayout {
             Layout.fillWidth: true
@@ -39,7 +38,6 @@ ColumnLayout {
                 UiText {
                     text: "YACS"
                     font.pixelSize: 26
-                    font.weight: Font.DemiBold
                     color: Caelestia.text
                 }
                 AboutText {
@@ -54,12 +52,11 @@ ColumnLayout {
         }
     }
 
-    AboutCard {
+    SettingsCard {
         Layout.fillWidth: true
         UiText {
             text: "System information"
-            font.pixelSize: 20
-            font.weight: Font.DemiBold
+            font.pixelSize: 14
             color: Caelestia.text
         }
         Repeater {
@@ -78,19 +75,17 @@ ColumnLayout {
                 UiText {
                     text: infoRow.modelData.value
                     font.pixelSize: 15
-                    font.weight: Font.DemiBold
                     color: Caelestia.text
                 }
             }
         }
     }
 
-    AboutCard {
+    SettingsCard {
         Layout.fillWidth: true
         UiText {
             text: "Project and credits"
-            font.pixelSize: 20
-            font.weight: Font.DemiBold
+            font.pixelSize: 14
             color: Caelestia.text
         }
         AboutText {
@@ -105,7 +100,7 @@ ColumnLayout {
                 { label: "YASB", url: "https://github.com/amnweb/yasb" },
                 { label: "GlazeWM", url: "https://github.com/glzr-io/glazewm" }
             ]
-            delegate: ActionTile {
+            delegate: SettingsAction {
                 id: link
                 required property var modelData
                 Layout.fillWidth: true
@@ -123,22 +118,9 @@ ColumnLayout {
         }
     }
 
-    component AboutCard: Rectangle {
-        default property alias contents: body.data
-        implicitHeight: body.implicitHeight + 28
-        radius: 18
-        color: Caelestia.card
-        ColumnLayout {
-            id: body
-            anchors.top: parent.top
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.margins: 14
-            spacing: 10
-        }
-    }
+
     component AboutText: UiText {
-        font.pixelSize: 14
+        font.pixelSize: 12
         wrapMode: Text.WordWrap
         color: Caelestia.muted
     }

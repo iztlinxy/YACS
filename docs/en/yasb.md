@@ -19,8 +19,8 @@ In this project's YASB 3 configuration, widget groups use `left`, `center` and
 Keep these keys when editing [config.yaml](../../yasb/config.yaml).
 
 - **Left edge.** Click the nine-dot grid to open the launcher. Each workspace has a Pac-Man marker with its app icons below it. Click or scroll to switch workspaces. Hover over the vertical window title for a preview. The lower arrow opens the system tray with native menus.
-- **Status.** The bell opens notifications. The keyboard indicator changes with Caps Lock and opens the layout picker. The sound panel shows output, microphone and app volumes. The network panel shows Wi-Fi and Ethernet. Battery status is hidden on desktops without batteries. The microphone indicator starts disabled.
-- **Logitech mouse.** Hover over or click the mouse icon in the left status group to see the detected model, battery status and connection type. Use **Refresh** to update the reading.
+- **Status.** The keyboard indicator changes with Caps Lock and opens the layout picker. The sound panel shows output, microphone and app volumes. The network panel shows Wi-Fi and Ethernet. Battery status is hidden on desktops without batteries. The microphone indicator starts disabled.
+- **Logitech mouse.** Hover over or click the mouse icon in the left status group to see the detected model, battery status and connection type. Use **Refresh** to update the reading. Show or hide the widget in **Settings → Panels → Sidebar → Logitech mouse**. It starts enabled, and your choice is saved automatically.
 - **Session.** The bottom button offers lock, sleep, hibernation, sign out, restart and shutdown with confirmation. Hibernation requires Windows support.
 - **Top edge.** Hover at the center or press **Alt + B**. Use the calendar arrows and click the title to return to the current month. The profile shows the Windows picture and uptime. Media controls follow the active session. Search for a city to see a seven-day forecast.
 - **Performance.** Click CPU, RAM or disk rings for GPU, drives, network and battery details. CPU temperature requires a compatible LibreHardwareMonitor or OpenHardwareMonitor sensor. Closing the view stops hardware polling.
@@ -84,9 +84,10 @@ resets the position. The crop starts at your screen's pixel dimensions; choose a
 width and height. Selecting **Original** disables crop settings. **Download**
 confirms the selection, and **Apply after download** can be changed before saving.
 It scales proportionally and crops at the chosen position, saving a separate
-PNG and preserving the original JPG or PNG in `%USERPROFILE%\Pictures\Wallhaven`.
+PNG and preserving the original JPG or PNG in the configured Wallhaven download
+folder (by default `%USERPROFILE%\Pictures\Wallhaven`).
 **Download and apply** sets the chosen original or cropped image as the desktop wallpaper. Downloads appear
-in the launcher's wallpaper library alongside `YASB_WALLPAPERS_PATH`, and
+in the launcher's wallpaper library alongside the configured local library, and
 existing complete downloads are reused. The external-link button opens the
 selected wallpaper on Wallhaven.
 **Back** or **Esc** in Scale & crop returns to Preview while preserving the
@@ -106,14 +107,29 @@ below it to see both palettes with hex values and the active palette marked.
 The section starts collapsed. Wallpaper colours update after Windows accepts
 the new background, with a short pause for the desktop to repaint.
 
-Create `yasb/.env` only when needed. If it exists, keep its other entries.
-For a wallpaper library on drive D, add this line and run `yasbc reload`.
+Below **Fonts**, **Wallpaper folders** has separate cards for the local
+**Wallpaper library** and **Wallhaven downloads**, each showing its current path.
+Press **Browse…** to open the system folder picker. Selecting a folder applies
+and saves it immediately; cancelling leaves the current folder unchanged.
+Use the reset button beside **Browse…** to restore that folder's default.
+Both folders are included in the launcher library;
+using the same path scans it once. Changing a folder does not move existing files
+or redirect a download already in progress. Network shares can also be selected.
+
+The library defaults to
+`YASB_WALLPAPERS_PATH` when configured; downloads default to
+`%USERPROFILE%/Pictures/Wallhaven`. With no additional library configured,
+the launcher uses only the download folder.
+
+For an optional `.env` fallback, keep any existing entries and add this line,
+then run `yasbc reload`. A saved library path in Settings takes precedence.
 
 ```dotenv
 YASB_WALLPAPERS_PATH=D:/Wallpapers
 ```
 
-YASB includes subfolders. Use forward slashes. The recording panel reads local
+YASB includes subfolders. Forward and backward slashes work in Settings.
+The recording panel reads local
 OBS settings. `OBS_PASSWORD` overrides the WebSocket password. `OBS_EXECUTABLE`
 points to `obs64.exe` for a custom installation. Keep credentials and `.env` files local.
 
@@ -148,6 +164,10 @@ with links to the repository, releases and upstream projects.
 
 **Apps** and **Services** are under development. User preferences
 are stored in `%LOCALAPPDATA%\YASB\data\IztliDots\preferences.json`.
+
+All Settings pages share Wallpaper & Style's rounded cards, spacing, regular
+section labels and theme-adapted text colours. Their cards follow the settings
+transparency preference in both light and dark themes.
 
 ![Audio mixer with example devices](../previews/ajustes.png)
 
@@ -201,7 +221,7 @@ Inspect `yasbc log` for errors and run `yasbc write-qml-ini` for local editor pa
 
 The design draws on [Caelestia Shell](https://github.com/caelestia-dots/shell) and its
 [M3Palette](https://github.com/caelestia-dots/shell/blob/main/services/Colours.qml).
-Windows manages authentication, locking and notification banners. The bell
+Windows manages authentication and locking. The right-side control center
 uses [YASB notifications](https://docs.yasb.dev/preview/services/service-notifications).
 Game Mode and VPN open Windows Settings. The temporary awake mode uses
 [SetThreadExecutionState](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-setthreadexecutionstate).

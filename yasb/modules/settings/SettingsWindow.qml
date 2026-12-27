@@ -6,7 +6,6 @@ import QtQuick.Layouts
 import QtQuick.Templates as T
 import Yasb
 import Yasb.Themes
-import "../../components"
 import "../../services" as Services
 import "../../settings"
 
@@ -276,7 +275,7 @@ Window {
                         Accessible.role: Accessible.Heading
                         Accessible.name: text
                     }
-                    ActionTile {
+                    SettingsAction {
                         Layout.preferredWidth: 38
                         Layout.preferredHeight: 38
                         iconOnly: true
@@ -312,18 +311,18 @@ Window {
                             visible: active
                             sourceComponent: root.section.page ?? null
                         }
-                        UiText {
+                        SettingsCard {
                             width: options.width
-                            height: page.height
                             visible: !root.section.page
-                            text: "Page under construction"
-                            Accessible.role: Accessible.StaticText
-                            Accessible.name: text
-                            horizontalAlignment: Text.AlignHCenter
-                            verticalAlignment: Text.AlignVCenter
-                            wrapMode: Text.WordWrap
-                            font.pixelSize: 16
-                            color: Caelestia.muted
+                            UiText {
+                                Layout.fillWidth: true
+                                text: "Page under construction"
+                                Accessible.role: Accessible.StaticText
+                                Accessible.name: text
+                                wrapMode: Text.WordWrap
+                                font.pixelSize: 14
+                                color: Caelestia.muted
+                            }
                         }
                     }
                 }

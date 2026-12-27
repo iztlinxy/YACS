@@ -39,7 +39,11 @@ import QtQml
 QtObject {
     property string data: "{}"
     function exists(path) { return path !== "missing" }
-    function resolve(path) { return path }
+    function resolve(path) {
+        if (path.startsWith("file:///")) return decodeURIComponent(path.slice(8))
+        if (path.startsWith("file://")) return "//" + decodeURIComponent(path.slice(7))
+        return path
+    }
     function read(path) { return data }
     function write(path, text) { data = text; return true }
 }
@@ -97,6 +101,8 @@ Item {
     width: 620
     property alias appearance: stylePage
     readonly property var catalog: WallpaperCatalog
+    readonly property var downloads: Wallhaven
+    readonly property string saved: FileStore.data
     readonly property var palette: Desktop.wallpaperPalette
     readonly property var lightPalette: Caelestia.lightPalette
     readonly property var darkPalette: Caelestia.darkPalette
@@ -237,6 +243,58 @@ Item {
             self.assertIsNone(probe.findChild(QObject, "wallpaperGallery"))
             appearance = probe.findChild(QObject, "wallpaperAppearance")
             self.assertTrue(appearance.property("visible"))
+            folders = probe.findChild(QObject, "wallpaperFolders")
+            picker = probe.findChild(QObject, "wallpaperFolderPicker")
+            self.assertIsNotNone(picker)
+            engine.globalObject().setProperty("folders", engine.newQObject(folders))
+            self.assertFalse(folders.property("dialogVisible"))
+            self.assertIsNotNone(probe.findChild(QObject, "browselibraryFolder"))
+            self.assertIsNotNone(probe.findChild(QObject, "browsedownloadsFolder"))
+            self.assertEqual(engine.evaluate("probe.catalog.folders.length").toInt(), 1)
+            library_path = Path(folder) / "Wall papers" / "niño #1"
+            downloads_path = Path(folder) / "Wallhaven downloads"
+            library_path.mkdir(parents=True)
+            downloads_path.mkdir()
+            library = library_path.as_posix()
+            downloads = downloads_path.as_posix()
+            def select_folder(path):
+                # Exercise the native dialog's acceptance callback without opening a system window.
+                result = engine.evaluate(f'folders.selectFolder({json.dumps(QUrl.fromLocalFile(str(path)).toString())})')
+                self.assertFalse(result.isError(), result.toString())
+
+            select_folder(library_path)
+            folders.setProperty("selectedKind", "downloads")
+            select_folder(downloads_path)
+            self.assertEqual(engine.evaluate("JSON.stringify(probe.catalog.folders)").toString(),
+                             json.dumps([library, downloads], ensure_ascii=False, separators=(",", ":")),
+                             folders.property("message"))
+            self.assertEqual(engine.evaluate("probe.downloads.downloadFolder").toString(), downloads)
+            saved_folders = json.loads(probe.property("saved"))
+            self.assertEqual(saved_folders["wallpaperFolder"], library)
+            self.assertEqual(saved_folders["wallhavenDownloadFolder"], downloads)
+            self.assertEqual(probe.findChild(QObject, "libraryFolderPath").property("text"),
+                             library)
+            self.assertEqual(probe.findChild(QObject, "downloadsFolderPath").property("text"),
+                             downloads)
+            picker.rejected.emit()
+            self.assertEqual(json.loads(probe.property("saved")), saved_folders)
+            engine.evaluate('probe.downloads.download({ id: "abc123" }, false)')
+            command = engine.evaluate("probe.downloads.downloadJob.command").toVariant()
+            self.assertEqual(command[command.index("-Destination") + 1], downloads)
+            engine.evaluate('folders.saveFolder("library", "relative/folder")')
+            self.assertTrue(folders.property("invalid"))
+            self.assertEqual(engine.evaluate("probe.catalog.folders[0]").toString(), library)
+            folders.setProperty("selectedKind", "library")
+            select_folder(downloads.upper() + "/")
+            self.assertEqual(engine.evaluate("probe.catalog.folders.length").toInt(), 1)
+            probe.findChild(QObject, "resetlibraryFolder").clicked.emit()
+            self.assertEqual(engine.evaluate("probe.downloads.downloadFolder").toString(), downloads)
+            probe.findChild(QObject, "resetdownloadsFolder").clicked.emit()
+            self.assertEqual(engine.evaluate("probe.catalog.folders.length").toInt(), 1)
+            self.assertEqual(engine.evaluate("probe.downloads.downloadFolder").toString(),
+                             "%USERPROFILE%/Pictures/Wallhaven")
+            self.assertNotIn("wallpaperFolder", json.loads(probe.property("saved")))
+            self.assertNotIn("wallhavenDownloadFolder", json.loads(probe.property("saved")))
             probe.findChild(QObject, "paletteToggle").toggle()
             probe.findChild(QObject, "openWallpapers").clicked.emit()
             QTest.qWait(30)

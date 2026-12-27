@@ -7,9 +7,11 @@ import "../../settings"
 WallpaperLibrary {
     id: root
     folders: {
-        const path = Environment.value("YASB_WALLPAPERS_PATH").trim()
-        const downloads = FileStore.resolve("%USERPROFILE%/Pictures/Wallhaven")
-        return path && path.replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase() !== downloads.replace(/\\/g, "/").toLowerCase()
+        const configured = Desktop.wallpaperFolder || Environment.value("YASB_WALLPAPERS_PATH").trim()
+        const path = configured ? FileStore.resolve(configured) : ""
+        const downloads = FileStore.resolve(Desktop.wallhavenDownloadFolder)
+        const key = value => value.replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase()
+        return path && key(path) !== key(downloads)
             ? [path, downloads] : [downloads]
     }
     transition: ""

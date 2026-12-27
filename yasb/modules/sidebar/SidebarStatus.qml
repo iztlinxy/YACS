@@ -31,23 +31,6 @@ Rectangle {
         width: parent.width
         spacing: root.bar.height < 760 ? 1 : 4
         Icon {
-            active: Desktop.enabled("notifications")
-            sourceComponent: Builtin.Notifications {
-                bar: root.bar
-                settings.popupTitleFont: root.panelTitleFont
-                settings.popupSecondaryBackgroundColor: root.bar.theme.colors.card
-                settings.iconSize: 16
-                settings.badgeColor: Caelestia.primary
-                settings.icon: Symbols.notifications
-                settings.doNotDisturbIcon: Symbols.do_not_disturb_on
-                settings.popupIcons.doNotDisturb: Symbols.do_not_disturb_on
-                settings.popupIcons.clearAll: Symbols.delete_sweep
-                settings.popupIcons.dismiss: Symbols.close
-                settings.popupIcons.empty: Symbols.notifications
-                settings.popupIcons.open: Symbols.chevron_right
-            }
-        }
-        Icon {
             active: Desktop.enabled("keyboard")
             sourceComponent: SidebarKeyboard { bar: root.bar }
         }
@@ -82,6 +65,7 @@ Rectangle {
             }
         }
         Icon {
+            active: Desktop.enabled("logitechMouse")
             sourceComponent: SidebarLogitechMouse { bar: root.bar }
         }
         Icon {

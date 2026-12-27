@@ -4,7 +4,6 @@ import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import QtQuick.Templates as T
-import "../../components"
 import "../../settings"
 
 Popup {
@@ -107,7 +106,7 @@ Popup {
             MaterialIcon { text: Symbols.wallpaper; font.pixelSize: 20; color: Caelestia.muted }
             UiText { Layout.fillWidth: true; text: "Wallhaven"; font.pixelSize: 18; font.weight: Font.DemiBold; color: Caelestia.text }
             UiText { text: "#" + (root.wallpaper?.id ?? ""); font.pixelSize: 12; color: Caelestia.muted }
-            ActionTile {
+            SettingsAction {
                 objectName: "wallhavenCloseViewer"
                 Layout.preferredWidth: 32
                 Layout.preferredHeight: 32
@@ -283,8 +282,8 @@ Popup {
                         id: zoomControls
                         anchors.centerIn: parent
                         spacing: 3
-                        ActionTile { objectName: "wallhavenZoomFit"; Layout.preferredWidth: 56; Layout.preferredHeight: 28; text: "Fit"; selected: !root.actualSize; onClicked: root.actualSize = false }
-                        ActionTile { objectName: "wallhavenZoomActual"; Layout.preferredWidth: 66; Layout.preferredHeight: 28; text: "100 %"; selected: root.actualSize; onClicked: root.actualSize = true }
+                        SettingsAction { objectName: "wallhavenZoomFit"; Layout.preferredWidth: 56; Layout.preferredHeight: 28; text: "Fit"; selected: !root.actualSize; onClicked: root.actualSize = false }
+                        SettingsAction { objectName: "wallhavenZoomActual"; Layout.preferredWidth: 66; Layout.preferredHeight: 28; text: "100 %"; selected: root.actualSize; onClicked: root.actualSize = true }
                     }
                 }
                 ImageStatus { photo: root.editing ? cropPhoto : fullPreview; wallpaper: root.wallpaper }
@@ -362,7 +361,7 @@ Popup {
                     UiText { text: "The original is kept."; font.pixelSize: 12; color: Caelestia.muted }
                 }
                 ApplyOption { id: gridOption; objectName: "wallhavenCropGrid"; text: "Grid"; checked: true; enabled: root.crop }
-                ActionTile {
+                SettingsAction {
                     objectName: "wallhavenCenterCrop"
                     Layout.fillWidth: true
                     Layout.preferredHeight: 32
@@ -384,10 +383,10 @@ Popup {
                 Layout.column: 0
                 Layout.fillWidth: true
                 spacing: 2
-                ActionTile { objectName: "wallhavenPreviewPrevious"; visible: !root.editing; Layout.preferredWidth: 32; Layout.preferredHeight: 32; text: "Previous wallpaper"; glyph: Symbols.chevron_left; iconOnly: true; enabled: root.wallpapers.length > 1; onClicked: root.navigate(-1) }
+                SettingsAction { objectName: "wallhavenPreviewPrevious"; visible: !root.editing; Layout.preferredWidth: 32; Layout.preferredHeight: 32; text: "Previous wallpaper"; glyph: Symbols.chevron_left; iconOnly: true; enabled: root.wallpapers.length > 1; onClicked: root.navigate(-1) }
                 UiText { visible: !root.editing; text: (root.currentIndex + 1) + " / " + root.wallpapers.length; font.pixelSize: 12; color: Caelestia.muted }
-                ActionTile { objectName: "wallhavenPreviewNext"; visible: !root.editing; Layout.preferredWidth: 32; Layout.preferredHeight: 32; text: "Next wallpaper"; glyph: Symbols.chevron_right; iconOnly: true; enabled: root.wallpapers.length > 1; onClicked: root.navigate(1) }
-                ActionTile { objectName: "wallhavenViewerBack"; visible: root.editing; Layout.preferredWidth: 100; Layout.preferredHeight: 36; text: "Back"; glyph: Symbols.arrow_back; onClicked: root.editing = false }
+                SettingsAction { objectName: "wallhavenPreviewNext"; visible: !root.editing; Layout.preferredWidth: 32; Layout.preferredHeight: 32; text: "Next wallpaper"; glyph: Symbols.chevron_right; iconOnly: true; enabled: root.wallpapers.length > 1; onClicked: root.navigate(1) }
+                SettingsAction { objectName: "wallhavenViewerBack"; visible: root.editing; Layout.preferredWidth: 100; Layout.preferredHeight: 36; text: "Back"; glyph: Symbols.arrow_back; onClicked: root.editing = false }
                 Item { Layout.fillWidth: true }
             }
             ApplyOption {
@@ -397,7 +396,7 @@ Popup {
                 Layout.column: root.width < 560 ? 0 : 1
                 Layout.columnSpan: root.width < 560 ? 2 : 1
             }
-            ActionTile {
+            SettingsAction {
                 objectName: "wallhavenViewerDownload"
                 Layout.row: 0
                 Layout.column: root.width < 560 ? 1 : 2
@@ -520,7 +519,7 @@ Popup {
                 color: root.monitor.previewError ? Caelestia.error : Caelestia.muted
                 Accessible.name: text
             }
-            ActionTile {
+            SettingsAction {
                 Layout.preferredWidth: 30
                 Layout.preferredHeight: 30
                 text: "Retry preview"

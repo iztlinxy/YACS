@@ -109,8 +109,8 @@ Item {{
             expected = {
                 "dashboard": ["dashboardHover", "visualizer"],
                 "launcher": ["launcherSearchTop", "launcherIcons", "launcherDescriptions", "launcherPinning"],
-                "sidebar": ["clock24", "notifications", "keyboard", "volume", "microphone",
-                            "network", "bluetooth", "battery", "powerPlans"],
+                "sidebar": ["clock24", "keyboard", "volume", "microphone",
+                            "network", "bluetooth", "logitechMouse", "battery", "powerPlans"],
                 "desktop": ["desktopClock", "desktopVisualizer"],
                 "indicators": ["osd", "micOsd", "eventBanners"],
             }

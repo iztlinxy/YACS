@@ -14,6 +14,7 @@ T.Button {
     implicitHeight: 44
     hoverEnabled: true
     focusPolicy: Qt.StrongFocus
+    font.weight: Font.DemiBold
     opacity: enabled ? 1 : 0.45
     Accessible.name: text
     Accessible.role: Accessible.Button
@@ -48,7 +49,7 @@ T.Button {
             text: root.text
             textFormat: Text.PlainText
             font.pixelSize: 13
-            font.weight: Font.DemiBold
+            font.weight: root.font.weight
             elide: Text.ElideRight
             color: root.danger ? Caelestia.error : Caelestia.text
         }

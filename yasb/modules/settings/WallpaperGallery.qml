@@ -4,7 +4,6 @@ import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import QtQuick.Templates as T
-import "../../components"
 import "../../services"
 import "../../settings"
 
@@ -34,7 +33,7 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         spacing: 10
-        ActionTile {
+        SettingsAction {
             objectName: "backFromWallpapers"
             Layout.preferredWidth: 36
             Layout.preferredHeight: 36
@@ -80,7 +79,7 @@ ColumnLayout {
                 border.color: searchField.activeFocus ? Caelestia.primary : Caelestia.divider
             }
         }
-        ActionTile {
+        SettingsAction {
             objectName: "wallhavenSearch"
             Layout.preferredWidth: 30
             Layout.preferredHeight: 30
@@ -248,7 +247,7 @@ ColumnLayout {
             anchors.fill: parent
             anchors.margins: 6
             spacing: 4
-            ActionTile {
+            SettingsAction {
                 Layout.preferredWidth: 32
                 Layout.preferredHeight: 32
                 text: "Previous page"
@@ -266,7 +265,7 @@ ColumnLayout {
                 font.pixelSize: 12
                 color: Caelestia.muted
             }
-            ActionTile {
+            SettingsAction {
                 Layout.preferredWidth: 32
                 Layout.preferredHeight: 32
                 text: "Next page"
@@ -277,7 +276,7 @@ ColumnLayout {
                 onClicked: root.monitor.search(root.monitor.query, "", root.monitor.categories, root.monitor.sorting, root.monitor.page + 1)
             }
             Item { Layout.fillWidth: true }
-            ActionTile {
+            SettingsAction {
                 objectName: "wallhavenDownload"
                 Layout.preferredWidth: root.compact ? 32 : 122
                 Layout.preferredHeight: 32
@@ -287,7 +286,7 @@ ColumnLayout {
                 enabled: !!root.selection && !root.monitor.downloading && root.monitor.ready
                 onClicked: root.downloadSelection(false)
             }
-            ActionTile {
+            SettingsAction {
                 objectName: "wallhavenApply"
                 Layout.preferredWidth: root.compact ? 32 : 182
                 Layout.preferredHeight: 32
@@ -298,7 +297,7 @@ ColumnLayout {
                 enabled: !!root.selection && !root.monitor.downloading && root.monitor.ready
                 onClicked: root.downloadSelection(true)
             }
-            ActionTile {
+            SettingsAction {
                 Layout.preferredWidth: 32
                 Layout.preferredHeight: 32
                 text: "View on Wallhaven"

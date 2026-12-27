@@ -3,11 +3,12 @@ pragma Singleton
 import QtQml
 import Yasb
 import "../" as Services
+import "../../settings"
 
 QtObject {
     id: root
     readonly property string clientPath: FileStore.resolve(Qt.resolvedUrl("WallhavenClient.exe").toString())
-    readonly property string downloadFolder: FileStore.resolve("%USERPROFILE%/Pictures/Wallhaven")
+    readonly property string downloadFolder: FileStore.resolve(Desktop.wallhavenDownloadFolder)
     readonly property string thumbnailFolder: FileStore.resolve("%LOCALAPPDATA%/YASB/data/IztliDots/wallhaven-thumbnails")
     readonly property string previewFolder: FileStore.resolve("%LOCALAPPDATA%/YASB/data/IztliDots/wallhaven-previews")
     readonly property bool searching: searchJob.running

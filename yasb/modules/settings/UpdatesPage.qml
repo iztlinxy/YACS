@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
-import "../../components"
 import "../../settings"
 
 ColumnLayout {
@@ -31,7 +30,7 @@ ColumnLayout {
         launchError = Qt.openUrlExternally(url) ? "" : "Could not open GitHub in your browser."
     }
 
-    UpdateCard {
+    SettingsCard {
         Layout.fillWidth: true
         RowLayout {
             Layout.fillWidth: true
@@ -56,8 +55,7 @@ ColumnLayout {
                 UpdateText {
                     Layout.fillWidth: true
                     text: root.summary
-                    font.pixelSize: 20
-                    font.weight: Font.DemiBold
+                    font.pixelSize: 14
                 }
                 UpdateText {
                     Layout.fillWidth: true
@@ -106,7 +104,7 @@ ColumnLayout {
         }
     }
 
-    UpdateCard {
+    SettingsCard {
         Layout.fillWidth: true
         Repeater {
             model: [
@@ -125,13 +123,12 @@ ColumnLayout {
                 }
                 UpdateText {
                     text: versionRow.modelData.version
-                    font.weight: Font.DemiBold
                 }
             }
         }
     }
 
-    UpdateCard {
+    SettingsCard {
         Layout.fillWidth: true
         visible: !!root.monitor.downloadUrl
         UpdateText {
@@ -151,30 +148,15 @@ ColumnLayout {
         }
     }
 
-    component UpdateCard: Rectangle {
-        default property alias contents: body.data
-        implicitHeight: body.implicitHeight + 28
-        radius: 18
-        color: Caelestia.card
-        ColumnLayout {
-            id: body
-            anchors.top: parent.top
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.margins: 14
-            spacing: 10
-        }
-    }
-    component UpdateText: Text {
+
+    component UpdateText: UiText {
         Layout.minimumWidth: 0
         textFormat: Text.PlainText
         wrapMode: Text.Wrap
-        font.family: Typography.sans
-        font.variableAxes: Typography.sansAxes
         font.pixelSize: 14
         color: Caelestia.text
     }
-    component UpdateAction: ActionTile {
+    component UpdateAction: SettingsAction {
         id: button
         implicitHeight: 38
         onActiveFocusChanged: if (activeFocus) root.revealRequested(button)

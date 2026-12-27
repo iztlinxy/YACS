@@ -3,7 +3,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Yasb
-import "../../components"
 import "../../settings"
 
 Column {
@@ -14,7 +13,7 @@ Column {
     property string expandedAddress: ""
     property string launchError: ""
     visible: active
-    spacing: 14
+    spacing: 12
     onActiveChanged: {
         expandedAddress = ""
         launchError = ""
@@ -31,11 +30,9 @@ Column {
         onStatusChanged: if (!radioOn) root.expandedAddress = ""
     }
 
-    Rectangle {
+    SettingsSurface {
         width: root.width
         height: deviceRows.implicitHeight
-        color: Caelestia.card
-        radius: 18
 
         Column {
             id: deviceRows
@@ -95,7 +92,7 @@ Column {
                             if (visible) root.revealRequested(actions)
                         }
 
-                        ActionTile {
+                        SettingsAction {
                             Layout.fillWidth: true
                             Layout.bottomMargin: 8
                             Layout.leftMargin: 8
@@ -108,7 +105,7 @@ Column {
                                 else bluetooth.connectDevice(device.address)
                             }
                         }
-                        ActionTile {
+                        SettingsAction {
                             Layout.fillWidth: true
                             Layout.bottomMargin: 8
                             Layout.rightMargin: 8
@@ -132,11 +129,9 @@ Column {
         }
     }
 
-    Rectangle {
+    SettingsSurface {
         width: root.width
         height: visibilityRows.implicitHeight
-        color: Caelestia.card
-        radius: 18
 
         // Windows manages these states outside YASB's BluetoothMonitor.
         Column {
@@ -169,7 +164,7 @@ Column {
     }
 
     component Divider: Rectangle {
-        height: 2
-        color: Caelestia.lowest
+        height: 1
+        color: Caelestia.divider
     }
 }

@@ -4,7 +4,6 @@ import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import Yasb.Themes
-import "../../components"
 import "../../services"
 import "../../settings"
 
@@ -14,7 +13,7 @@ Item {
     required property Theme theme
     signal revealRequested(Item item)
     readonly property bool dialogVisible: !!(galleryLoader.item as WallpaperGallery)?.dialogVisible
-        || !!openFontPicker?.popup.visible
+        || !!openFontPicker?.popup.visible || folderSettings.dialogVisible
     readonly property size dialogBounds: Qt.size(Window.width - 20, Window.height - 20)
     property string currentWallpaper: ""
     property ComboBox openFontPicker: null
@@ -90,7 +89,7 @@ Item {
             }
         }
 
-        ActionTile {
+        SettingsAction {
             id: wallpaperButton
             objectName: "openWallpapers"
             width: Math.min(parent.width, 150)
@@ -101,11 +100,9 @@ Item {
             onClicked: root.browsingWallpapers = true
         }
 
-        Rectangle {
+        SettingsSurface {
             width: parent.width
             height: wallpaperRows.implicitHeight
-            radius: 16
-            color: Qt.alpha(root.theme.colors.card, Desktop.enabled("settingsTransparency") ? 0.4 : 1)
 
             Column {
                 id: wallpaperRows
@@ -295,11 +292,9 @@ Item {
             }
         }
 
-        Rectangle {
+        SettingsSurface {
             width: parent.width
             implicitHeight: fontCard.implicitHeight
-            radius: 16
-            color: Qt.alpha(Caelestia.card, Desktop.enabled("settingsTransparency") ? 0.4 : 1)
 
             Column {
                 id: fontCard
@@ -370,6 +365,7 @@ Item {
                                 id: picker
                                 Layout.fillWidth: true
                                 implicitHeight: 36
+                                leftPadding: 12
                                 font.family: Typography.google.name || "Segoe UI"
                                 font.pixelSize: 13
                                 focusPolicy: Qt.StrongFocus
@@ -401,6 +397,8 @@ Item {
                                     required property string modelData
                                     width: picker.width - 12
                                     height: 42
+                                    leftPadding: 12
+                                    rightPadding: 12
                                     highlighted: picker.highlightedIndex === index
                                     contentItem: RowLayout {
                                         spacing: 8
@@ -474,6 +472,13 @@ Item {
                     }
                 }
             }
+        }
+
+        WallpaperFolders {
+            id: folderSettings
+            objectName: "wallpaperFolders"
+            width: parent.width
+            onRevealRequested: item => root.revealRequested(item)
         }
     }
 }

@@ -3,7 +3,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
-import "../../components"
 import "../../settings"
 
 ColumnLayout {
@@ -13,20 +12,19 @@ ColumnLayout {
     property string launchError: ""
     spacing: 12
 
-    RegionCard {
+    SettingsCard {
         Layout.fillWidth: true
         UiText {
             Layout.fillWidth: true
             text: "Language"
-            font.pixelSize: 20
-            font.weight: Font.DemiBold
+            font.pixelSize: 14
             color: Caelestia.text
         }
         RegionText {
             Layout.fillWidth: true
             text: "YACS interface language: English. Windows display language is managed in Windows Settings."
         }
-        ActionTile {
+        SettingsAction {
             id: languageButton
             Layout.preferredWidth: Math.min(220, root.width - 28)
             text: "Windows language settings"
@@ -43,13 +41,12 @@ ColumnLayout {
         }
     }
 
-    RegionCard {
+    SettingsCard {
         Layout.fillWidth: true
         UiText {
             Layout.fillWidth: true
             text: "Regional formats"
-            font.pixelSize: 20
-            font.weight: Font.DemiBold
+            font.pixelSize: 14
             color: Caelestia.text
         }
         RegionText {
@@ -76,13 +73,12 @@ ColumnLayout {
         }
     }
 
-    RegionCard {
+    SettingsCard {
         Layout.fillWidth: true
         UiText {
             Layout.fillWidth: true
             text: "Weather"
-            font.pixelSize: 20
-            font.weight: Font.DemiBold
+            font.pixelSize: 14
             color: Caelestia.text
         }
         RegionChoice {
@@ -97,7 +93,7 @@ ColumnLayout {
             Layout.fillWidth: true
             text: "Choose or change your weather city in the dashboard."
         }
-        ActionTile {
+        SettingsAction {
             id: weatherButton
             Layout.preferredWidth: Math.min(210, root.width - 28)
             text: "Open weather"
@@ -110,22 +106,9 @@ ColumnLayout {
         }
     }
 
-    component RegionCard: Rectangle {
-        default property alias contents: body.data
-        implicitHeight: body.implicitHeight + 28
-        radius: 18
-        color: Caelestia.card
-        ColumnLayout {
-            id: body
-            anchors.top: parent.top
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.margins: 14
-            spacing: 10
-        }
-    }
+
     component RegionText: UiText {
-        font.pixelSize: 14
+        font.pixelSize: 12
         wrapMode: Text.WordWrap
         color: Caelestia.muted
     }
@@ -138,10 +121,12 @@ ColumnLayout {
         currentIndex: current
         Accessible.name: currentText
         font.family: Typography.sans
-        font.pixelSize: 15
-        implicitHeight: 44
+        font.pixelSize: 14
+        implicitHeight: 36
+        leftPadding: 12
+        rightPadding: 36
         background: Rectangle {
-            radius: 14
+            radius: 10
             color: Caelestia.high
             border.width: choice.visualFocus ? 2 : 1
             border.color: choice.visualFocus ? Caelestia.primary : Caelestia.divider
@@ -150,39 +135,43 @@ ColumnLayout {
             text: choice.currentText
             verticalAlignment: Text.AlignVCenter
             color: Caelestia.text
-            font.pixelSize: 15
+            font.pixelSize: 14
             elide: Text.ElideRight
         }
         indicator: MaterialIcon {
             x: choice.width - width - 12
             anchors.verticalCenter: parent.verticalCenter
-            text: Symbols.expand_more
+            text: choice.popup.visible ? Symbols.expand_less : Symbols.expand_more
             color: Caelestia.muted
-            font.pixelSize: 20
+            font.pixelSize: 18
         }
         delegate: ItemDelegate {
             id: entry
             required property string modelData
             required property int index
-            width: choice.width
+            width: choice.width - 12
+            height: 42
+            leftPadding: 12
+            rightPadding: 12
             text: modelData
             highlighted: choice.highlightedIndex === index
             contentItem: UiText {
                 text: entry.text
-                font.pixelSize: 15
+                font.pixelSize: 14
                 color: Caelestia.text
                 verticalAlignment: Text.AlignVCenter
             }
             background: Rectangle {
-                color: entry.highlighted ? Caelestia.primaryContainer : Caelestia.card
-                radius: 10
+                color: choice.currentIndex === entry.index ? Caelestia.primaryContainer
+                    : entry.highlighted || entry.hovered ? Caelestia.highest : "transparent"
+                radius: 9
             }
         }
         popup: Popup {
-            y: choice.height
+            y: choice.height + 4
             width: choice.width
-            padding: 4
-            implicitHeight: Math.min(contentItem.implicitHeight + 8, 260)
+            padding: 6
+            implicitHeight: Math.min(contentItem.implicitHeight + 12, 252)
             contentItem: ListView {
                 clip: true
                 implicitHeight: contentHeight
@@ -190,7 +179,7 @@ ColumnLayout {
                 currentIndex: choice.highlightedIndex
                 ScrollBar.vertical: ScrollBar {}
             }
-            background: Rectangle { radius: 14; color: Caelestia.card; border.color: Caelestia.divider }
+            background: Rectangle { radius: 15; color: Caelestia.high; border.color: Caelestia.divider }
         }
         onActivated: index => chosen(index)
     }

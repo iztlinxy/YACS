@@ -12,7 +12,7 @@ Column {
     required property AudioInput input
     signal revealRequested(Item item)
 
-    spacing: 14
+    spacing: 12
     Component.onCompleted: output.refreshApps()
     Connections {
         target: root.output
@@ -36,11 +36,9 @@ Column {
         emptyText: "No input devices available"
     }
 
-    Rectangle {
+    SettingsSurface {
         width: root.width
         height: mixer.implicitHeight
-        radius: 18
-        color: Caelestia.card
 
         Column {
             id: mixer
@@ -82,7 +80,7 @@ Column {
         }
     }
 
-    component EndpointCard: Rectangle {
+    component EndpointCard: SettingsSurface {
         id: card
         // AudioOutput and AudioInput expose the same endpoint controls.
         required property var endpoint
@@ -92,8 +90,6 @@ Column {
         required property string emptyText
 
         height: rows.implicitHeight
-        color: Caelestia.card
-        radius: 18
 
         Column {
             id: rows
@@ -153,8 +149,8 @@ Column {
     }
 
     component Divider: Rectangle {
-        height: 2
-        color: Caelestia.lowest
+        height: 1
+        color: Caelestia.divider
     }
 
     component VolumeRow: RowLayout {
@@ -169,7 +165,7 @@ Column {
 
         height: prominent ? 74 : 62
         spacing: 0
-        ActionTile {
+        SettingsAction {
             Layout.preferredWidth: 38
             Layout.preferredHeight: 38
             Layout.leftMargin: 6

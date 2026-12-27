@@ -5,7 +5,6 @@ import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import QtQuick.Templates as T
 import Yasb
-import "../../components"
 import "../../settings"
 
 ColumnLayout {
@@ -39,7 +38,7 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: 6
 
-        ActionTile {
+        SettingsAction {
             id: wifiTab
             Layout.fillWidth: true
             text: "Wi-Fi"
@@ -48,7 +47,7 @@ ColumnLayout {
             onClicked: root.ethernet = false
             onActiveFocusChanged: if (activeFocus) root.revealRequested(wifiTab)
         }
-        ActionTile {
+        SettingsAction {
             id: ethernetTab
             Layout.fillWidth: true
             text: "Ethernet"
@@ -64,14 +63,14 @@ ColumnLayout {
         visible: !root.ethernet && wifi.available
         spacing: 6
 
-        ActionTile {
+        SettingsAction {
             Layout.fillWidth: true
             text: wifi.enabled ? "Turn off Wi-Fi" : "Turn on Wi-Fi"
             glyph: Symbols.wifi
             enabled: !wifi.connecting
             onClicked: wifi.setEnabled(!wifi.enabled)
         }
-        ActionTile {
+        SettingsAction {
             Layout.preferredWidth: 125
             text: wifi.scanning ? "Scanning…" : "Scan"
             glyph: Symbols.refresh
@@ -113,7 +112,7 @@ ColumnLayout {
         text: wifi.error
         color: Caelestia.error
     }
-    ActionTile {
+    SettingsAction {
         Layout.fillWidth: true
         visible: !root.ethernet && wifi.available && wifi.error !== ""
         text: "Open Windows Wi-Fi settings"
@@ -121,12 +120,10 @@ ColumnLayout {
         onClicked: root.openWindowsSettings("ms-settings:network-wifi")
     }
 
-    Rectangle {
+    SettingsSurface {
         Layout.fillWidth: true
         visible: root.ethernet
         implicitHeight: ethernetDetails.implicitHeight + 24
-        radius: 16
-        color: Caelestia.card
 
         ColumnLayout {
             id: ethernetDetails
@@ -139,7 +136,6 @@ ColumnLayout {
             NetworkText {
                 Layout.fillWidth: true
                 text: ethernetDetails.wired ? ethernetDetails.primary.name || ethernetDetails.primary.adapter || "Ethernet" : "Wired connection"
-                font.weight: Font.DemiBold
             }
             NetworkText {
                 Layout.fillWidth: true
@@ -158,7 +154,7 @@ ColumnLayout {
                 text: ethernetDetails.wired ? ethernetDetails.primary.ipAddress || "" : ""
                 color: Caelestia.muted
             }
-            ActionTile {
+            SettingsAction {
                 Layout.fillWidth: true
                 text: "Open Windows Ethernet settings"
                 glyph: Symbols.settings
@@ -236,8 +232,7 @@ ColumnLayout {
             NetworkText {
                 Layout.fillWidth: true
                 text: joinDialog.networkName
-                font.pixelSize: 18
-                font.weight: Font.DemiBold
+                font.pixelSize: 14
             }
             NetworkField {
                 id: networkField
@@ -269,12 +264,12 @@ ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 6
 
-                ActionTile {
+                SettingsAction {
                     Layout.fillWidth: true
                     text: "Cancel"
                     onClicked: joinDialog.close()
                 }
-                ActionTile {
+                SettingsAction {
                     id: submitButton
                     Layout.fillWidth: true
                     text: joinDialog.connected ? "Disconnect" : "Connect"
@@ -298,7 +293,7 @@ ColumnLayout {
 
         readonly property string status: connected ? "Connected" : known ? "Saved" : secured ? "Secured" : "Open"
 
-        implicitHeight: 56
+        implicitHeight: 58
         leftPadding: 12
         rightPadding: 12
         hoverEnabled: true
@@ -309,9 +304,9 @@ ColumnLayout {
         onClicked: joinDialog.selectNetwork(entry)
         onActiveFocusChanged: if (activeFocus) root.revealRequested(entry)
 
-        background: Rectangle {
-            radius: 14
-            color: entry.hovered ? Caelestia.high : entry.connected ? Caelestia.primaryContainer : Caelestia.card
+        background: SettingsSurface {
+            color: entry.hovered ? Caelestia.high : entry.connected ? Caelestia.primaryContainer
+                : Qt.alpha(Caelestia.card, Desktop.enabled("settingsTransparency") ? 0.4 : 1)
             border.width: entry.visualFocus ? 2 : 0
             border.color: Caelestia.primary
         }
@@ -357,12 +352,16 @@ ColumnLayout {
     component NetworkField: TextField {
         id: field
         font.family: Typography.sans
+        font.pixelSize: 14
+        leftPadding: 12
+        rightPadding: 12
+        implicitHeight: 36
         color: Caelestia.text
         placeholderTextColor: Caelestia.muted
         Accessible.name: placeholderText
         background: Rectangle {
             radius: 10
-            color: Caelestia.card
+            color: Caelestia.high
             border.color: field.activeFocus ? Caelestia.primary : Caelestia.divider
         }
     }

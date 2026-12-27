@@ -16,12 +16,12 @@ QtObject {
         { key: "launcherPinning", group: "launcher", label: "Pinned apps", initial: true },
         { key: "clock24", group: "bar", label: "24-hour clock", initial: false },
         { key: "dashboardHover", group: "panels", label: "Open the top panel on hover", initial: true },
-        { key: "notifications", group: "bar", label: "Notifications", initial: true },
         { key: "keyboard", group: "bar", label: "Keyboard and Caps Lock", initial: true },
         { key: "volume", group: "bar", label: "Volume in the bar", initial: true },
         { key: "microphone", group: "bar", label: "Microphone in the bar", initial: false },
         { key: "network", group: "bar", label: "Network", initial: true },
         { key: "bluetooth", group: "bar", label: "Bluetooth", initial: true },
+        { key: "logitechMouse", group: "bar", label: "Logitech mouse", initial: true },
         { key: "battery", group: "bar", label: "Battery", initial: true },
         { key: "powerPlans", group: "bar", label: "Power plans", initial: true },
         { key: "visualizer", group: "panels", label: "Music visualiser", initial: true },
@@ -39,6 +39,9 @@ QtObject {
     readonly property var regionLocales: ["en_US", "en_GB", "es_ES", "es_MX", "fr_FR", "de_DE", "pt_BR"]
     readonly property string localeName: regionLocales.includes(overrides.localeName) ? overrides.localeName : "en_US"
     readonly property string weatherUnits: overrides.weatherUnits === "imperial" ? "imperial" : "metric"
+    readonly property string wallpaperFolder: typeof overrides.wallpaperFolder === "string" ? overrides.wallpaperFolder : ""
+    readonly property string wallhavenDownloadFolder: typeof overrides.wallhavenDownloadFolder === "string" && overrides.wallhavenDownloadFolder.trim()
+        ? overrides.wallhavenDownloadFolder : "%USERPROFILE%/Pictures/Wallhaven"
     readonly property string launcherKey: "alt+space"
     readonly property string controlsKey: "alt+c"
     readonly property string dashboardKey: "alt+b"
@@ -85,6 +88,21 @@ QtObject {
         const next = Object.assign({}, overrides)
         next.weatherUnits = value
         save(next)
+    }
+
+    function setWallpaperFolders(library: string, downloads: string): bool {
+        library = library.trim()
+        downloads = downloads.trim()
+        // Accept absolute Windows paths, network shares and environment variables.
+        const absolute = /^(?:[a-z]:[\\/]|[\\/]{2}[^\\/]+[\\/][^\\/]+|%[^%]+%[\\/])/i
+        if ([library, downloads].some(path => path && (!absolute.test(path) || /[\r\n]/.test(path)))) return false
+        const next = Object.assign({}, overrides)
+        if (library) next.wallpaperFolder = library
+        else delete next.wallpaperFolder
+        if (downloads) next.wallhavenDownloadFolder = downloads
+        else delete next.wallhavenDownloadFolder
+        save(next)
+        return true
     }
 
     function togglePinnedApp(id: string) {

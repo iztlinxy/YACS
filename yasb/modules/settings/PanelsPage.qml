@@ -32,13 +32,11 @@ Column {
     Repeater {
         model: root.panels
 
-        delegate: Rectangle {
+        delegate: SettingsSurface {
             id: panel
             required property var modelData
             width: root.width
             height: content.implicitHeight
-            radius: 16
-            color: Caelestia.card
 
             Column {
                 id: content

@@ -1,30 +1,31 @@
-# Título descriptivo
+# Descriptive title
 
-Estado: borrador / propuesta / aceptada / aplicada / sustituida.
-Usar un único estado y retirar los apartados que no correspondan.
+Status: draft / proposed / accepted / applied / superseded.
 
-## Objetivo y alcance
+Use one status and remove sections that do not apply.
 
-Explicar el problema, a quién sirve el documento y qué componente cubre.
-Si es una traducción, enlazar su versión de referencia.
+## Purpose and scope
 
-## Requisitos
+Explain the problem, intended audience and component covered.
+For a translation, link to the reference version.
 
-Indicar versiones, herramientas, rutas y configuración previa necesarias.
-No incluir valores privados ni credenciales.
+## Requirements
 
-## Procedimiento o decisión
+List required versions, tools, paths and prior configuration.
+Do not include private values or credentials.
 
-Describir pasos reproducibles desde la raíz del repositorio. Para propuestas,
-explicar alternativas, decisión, compatibilidad y migración necesaria.
+## Procedure or decision
 
-## Validación y límites
+Describe reproducible steps from the repository root. For proposals, explain
+alternatives, the decision, compatibility and any required migration.
 
-Indicar cómo comprobar el resultado y qué falta por verificar. En mediciones,
-incluir entorno, método, datos y límites de la comparación.
+## Validation and limitations
 
-## Referencias
+Explain how to verify the result and what remains to be checked. For measurements,
+include the environment, method, data and comparison limits.
 
-Enlazar código, guías relacionadas y, cuando corresponda, la documentación
-vigente que sustituye una propuesta aplicada. Usar rutas relativas para archivos
-del repositorio y añadir el documento al índice o a su guía temática.
+## References
+
+Link code, related guides and, where appropriate, the current documentation
+that replaces an applied proposal. Use relative paths for repository files and
+add the document to its index or topic guide.

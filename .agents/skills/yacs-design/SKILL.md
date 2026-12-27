@@ -1,49 +1,38 @@
 ---
 name: yacs-design
-description: "Crear, modificar o revisar interfaces QML de YACS con su paleta adaptable, tipografía, componentes y comportamiento de paneles existentes. Usar para cambios visuales del escritorio YASB de este repositorio."
+description: "Create, modify or review YACS QML interfaces using its adaptive palette, typography, components and existing panel behavior. Use for visual changes to this repository's YASB desktop."
 ---
 
-# Diseño de interfaces YACS
+# YACS interface design
 
-Trabaja sobre el escritorio existente y conserva las decisiones explícitas del
-usuario. La raíz del repositorio está tres niveles por encima de esta carpeta.
+Work within the existing desktop and preserve explicit user decisions. The
+repository root is three levels above this folder.
 
-## Referencia y alcance
+## Reference and scope
 
-Lee el [sistema de diseño](../../../docs/design/design-system.md) y el componente
-que se va a modificar. Consulta los archivos QML enlazados por la guía cuando
-necesites sus valores o comportamiento actual. Las capturas de `docs/previews`
-ilustran la composición; sus colores corresponden a un fondo concreto.
+Read the [design system](../../../docs/design/design-system.md) and the component
+being modified. Consult the QML files linked by the guide for current values and
+behavior. Screenshots in `docs/previews` illustrate composition and reflect a
+particular wallpaper.
 
-Esta skill orienta cambios visuales en YACS. La configuración de Git, empaquetado
-y servicios sin cambios de interfaz se rige por las instrucciones del proyecto.
+This skill guides visual changes in YACS. Project instructions cover Git,
+packaging and services without interface changes.
 
-## Aplicar el diseño
+## Apply the design
 
-- Usa los roles de `Caelestia` para superficies, texto, acento, selección y errores.
-  Conserva la adaptación al fondo y los temas claro y oscuro.
-- Usa `UiText`, `Typography`, `MaterialIcon` y `Symbols` respetando las familias
-  elegidas por el usuario. Evita duplicar glifos y valores de la paleta en las vistas.
-- Reutiliza los controles existentes cuando correspondan: `ActionTile`,
-  `TrackSlider`, `SettingRow`, `BarPopup`, `SidePanel`, `DockedSurface` y `PopupHover`.
-  Inspecciona el componente vecino para decidir radios, márgenes y densidad;
-  las medidas de la guía son referencias, no límites universales.
-- Conserva foco visible, nombres accesibles, navegación por teclado, Escape y
-  retorno del foco. Distingue selección, hover y pulsación. Los banners no toman foco.
-- Mantén carga, vacío, error y confirmación comprensibles. Adapta la composición
-  al ancho disponible y al texto largo sin ocultar la acción principal.
-- Separa vistas en `modules`, controles reutilizables en `components` y consultas
-  del sistema en `services`. Si cambias geometría del marco, revisa también la
-  configuración de barras y GlazeWM indicadas en la guía.
+- Use `Caelestia` roles for surfaces, text, accents, selection and errors. Preserve wallpaper adaptation and light and dark themes.
+- Use `UiText`, `Typography`, `MaterialIcon` and `Symbols` with the user's chosen font families. Avoid duplicating glyphs and palette values in views.
+- Reuse `ActionTile`, `TrackSlider`, `SettingRow`, `BarPopup`, `SidePanel`, `DockedSurface` and `PopupHover` where appropriate. Inspect neighboring components for radii, margins and density. Guide measurements are references.
+- Preserve visible focus, accessible names, keyboard navigation, Escape and focus return. Distinguish selection, hover and pressed states. Banners do not take focus.
+- Make loading, empty, error and confirmation states clear. Adapt to available width and long text while keeping the primary action visible.
+- Keep views in `modules`, reusable controls in `components` and system queries in `services`. Review bar and GlazeWM configuration when changing frame geometry.
 
-## Verificar y documentar
+## Verify and document
 
-Valida los estados y tamaños relevantes del componente en ambos temas. Revisa
-varios monitores si cambias anclajes. Ejecuta las pruebas pertinentes de la
-[guía de desarrollo](../../../docs/en/development.md); los cambios visuales QML
-requieren las comprobaciones de escritorio cuando sus dependencias estén disponibles.
-Para inspección en la instalación activa, `yasbc reload` recarga el QML.
+Validate relevant states and sizes in both themes. Review multiple monitors when
+changing anchors. Run the relevant tests in the [development guide](../../../docs/en/development.md).
+Visual QML changes require desktop checks when dependencies are available.
+Use `yasbc reload` to reload QML in the active installation.
 
-Actualiza las guías afectadas junto con la implementación. Si cambias las
-convenciones compartidas, actualiza el sistema de diseño en vez de duplicarlas
-como reglas en esta skill. Informa qué se comprobó y cualquier validación pendiente.
+Update affected guides alongside implementation. Update the design system for
+shared conventions and report completed checks and pending validation.

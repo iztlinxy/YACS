@@ -1,11 +1,11 @@
-# Organización y documentación
+# Organization and documentation
 
-- Sigue la [organización aplicada](docs/es/organizacion.md) y el [índice de documentación](docs/README.md).
-- Conserva las rutas de ejecución `yasb`, `glazewm` y `Scripts`; comprueba sus referencias antes de cualquier traslado.
-- Actualiza las guías y los índices junto con el cambio que documentan. Las propuestas aplicadas deben enlazar la guía vigente.
-- Ejecuta `./tests/test_documentation.ps1` cuando cambien documentación o rutas del proyecto, además de las pruebas pertinentes al cambio.
+- Follow the [current organization guide](docs/en/organization.md) and the [documentation index](docs/README.md).
+- Preserve the runtime paths `yasb`, `glazewm` and `Scripts`. Check references before moving them.
+- Update guides and indexes alongside the changes they document. Applied proposals must link to the current guide.
+- Run `./tests/test_documentation.ps1` when documentation or project paths change, along with the relevant tests.
 
-# Diseño de interfaces
+# Interface design
 
-- Para crear o modificar interfaces QML de YACS, usa la [skill yacs-design](.agents/skills/yacs-design/SKILL.md).
-- La referencia vigente es el [sistema de diseño](docs/design/design-system.md); reutiliza la paleta, tipografía y componentes del proyecto según el área modificada.
+- Use the [yacs-design skill](.agents/skills/yacs-design/SKILL.md) to create or modify YACS QML interfaces.
+- Follow the [design system](docs/design/design-system.md) and reuse the project palette, typography and components for the area being changed.

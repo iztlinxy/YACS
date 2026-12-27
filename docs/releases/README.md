@@ -1,13 +1,13 @@
-# Notas de versiones
+# Release notes
 
-[Documentación](../README.md) · [Proceso de publicación](../en/development.md#publish-a-version)
+[Documentation](../README.md) · [Publishing process](../en/development.md#publish-a-version)
 
-| Versión | Notas |
+| Version | Notes |
 | --- | --- |
 | 0.2.2 | [v0.2.2](v0.2.2.md) |
 | 0.2.1 | [v0.2.1](v0.2.1.md) |
 
-Crear `v<versión>.md` para la versión de `version.json` y añadirla a este índice.
-Describir cambios visibles, compatibilidad, migración y validación. La
-[automatización](../../.github/workflows/release.yml) usa ese archivo como notas
-de publicación. Conservar las notas de versiones publicadas como registro histórico.
+Create `v<version>.md` for the version in `version.json` and add it to this index.
+Describe visible changes, compatibility, migration and validation. The
+[automation](../../.github/workflows/release.yml) uses that file as release notes.
+Keep published release notes as a historical record.

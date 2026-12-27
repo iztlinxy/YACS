@@ -1,13 +1,13 @@
-# Capturas publicadas
+# Published screenshots
 
-[Documentación](../README.md)
+[Documentation](../README.md)
 
-| Archivo | Dónde se utiliza |
+| File | Where it is used |
 | --- | --- |
-| [dashboard.png](dashboard.png) | [Presentación del proyecto](../../README.md) |
-| [ajustes.png](ajustes.png) | [Guía de paneles y ajustes](../en/yasb.md) |
+| [dashboard.png](dashboard.png) | [Project overview](../../README.md) |
+| [ajustes.png](ajustes.png) | [Panels and settings guide](../en/yasb.md) |
 
-Conservar aquí capturas vigentes que expliquen el escritorio. Usar nombres
-descriptivos, indicar los datos de ejemplo en la guía y evitar información
-privada. Al sustituir una captura, actualizar sus referencias y este catálogo.
-Las pruebas visuales y variantes descartadas pertenecen al espacio local temporal.
+Keep current screenshots that explain the desktop here. Use descriptive names,
+identify sample data in the guide and avoid private information. When replacing a
+screenshot, update its references and this catalog. Visual experiments and
+discarded variants belong in temporary local storage.

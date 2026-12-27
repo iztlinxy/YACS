@@ -1,14 +1,14 @@
-# Mediciones de rendimiento
+# Performance measurements
 
-[Documentación](../README.md) · [Cómo medir](../en/development.md)
+[Documentation](../README.md) · [How to measure](../en/development.md)
 
-| Informe | Muestras originales |
+| Report | Original samples |
 | --- | --- |
-| [Actualizador](updater.md) | [Arranque](updater-startup.json) · [Instalación](updater-install.json) |
-| [Migración de Wallhaven a C#](wallhaven.md) | [Wallhaven](wallhaven-measurements.json) |
+| [Updater](updater.md) | [Startup](updater-startup.json) · [Installation](updater-install.json) |
+| [Wallhaven C# migration](wallhaven.md) | [Wallhaven](wallhaven-measurements.json) |
 
-Mantener cada informe junto a sus datos JSON. Registrar fecha, entorno, versión
-o hash del código, comandos, método, tamaño de muestra y límites. Los datos
-existentes corresponden a sus mediciones originales; una nueva medición debe
-identificarse por separado si cambia el entorno o la implementación.
-Los ejecutables, paquetes y logs usados para medir son archivos generados.
+Keep each report alongside its JSON data. Record the date, environment, version
+or source hash, commands, method, sample count and limitations. Existing data
+belongs to its original run. Identify a new run separately when the environment
+or implementation changes. Executables, packages and logs used for measurement
+are generated files.

@@ -14,6 +14,10 @@ Each monitor has a frame that hides in full screen. The left and right edges
 reserve 48 px and 8 px. The top and bottom edges each reserve 20 px for the
 8 px line and the 12 px inner corners.
 
+In this project's YASB 3 configuration, widget groups use `left`, `center` and
+`right`. On the vertical frame these correspond to the top, middle and bottom.
+Keep these keys when editing [config.yaml](../../yasb/config.yaml).
+
 - **Left edge.** Click the nine-dot grid to open the launcher. Each workspace has a Pac-Man marker with its app icons below it. Click or scroll to switch workspaces. Hover over the vertical window title for a preview. The lower arrow opens the system tray with native menus.
 - **Status.** The bell opens notifications. The keyboard indicator changes with Caps Lock and opens the layout picker. The sound panel shows output, microphone and app volumes. The network panel shows Wi-Fi and Ethernet. Battery status is hidden on desktops without batteries. The microphone indicator starts disabled.
 - **Logitech mouse.** Hover over or click the mouse icon in the left status group to see the detected model, battery status and connection type. Use **Refresh** to update the reading.
@@ -134,7 +138,7 @@ saved pins. The other sections control dashboard hover, the media visualiser,
 sidebar widgets, the desktop clock and visualiser, and volume, brightness and
 microphone feedback. Changes apply immediately and persist across restarts.
 
-**Plugins**, **Apps**, **Services**, **Language & region** and **About** are
+**Apps**, **Services**, **Language & region** and **About** are
 under development. User preferences
 are stored in `%LOCALAPPDATA%\YASB\data\IztliDots\preferences.json`.
 

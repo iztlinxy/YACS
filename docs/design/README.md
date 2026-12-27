@@ -1,17 +1,17 @@
-# Diseño y decisiones
+# Design and decisions
 
-[Documentación](../README.md)
+[Documentation](../README.md)
 
-El [sistema de diseño](design-system.md) reúne las reglas visuales y los componentes
-del escritorio actual. Para crear o modificar interfaces con Codex, usar la
-[skill de diseño YACS](../../.agents/skills/yacs-design/SKILL.md).
+The [design system](design-system.md) collects visual conventions and components
+for the current desktop. Use the [YACS design skill](../../.agents/skills/yacs-design/SKILL.md)
+when creating or modifying interfaces with Codex.
 
-| Documento | Estado | Referencia vigente |
+| Document | Status | Current guide |
 | --- | --- | --- |
-| [Visor integrado de Wallhaven](wallhaven-ui-proposal.md) | Aplicada | [Paneles y ajustes](../en/yasb.md) |
+| [Wallhaven integrated viewer](wallhaven-ui-proposal.md) | Applied | [Panels and settings](../en/yasb.md) |
 
-Guardar aquí propuestas con problema, alternativas, decisión y validación.
-Usar nombres descriptivos en minúsculas con guiones y la
-[plantilla común](../templates/document.md). El estado será propuesta, aceptada,
-aplicada o sustituida. Al aplicarla, actualizar su estado, esta tabla y la guía
-de uso correspondiente. Conservar las decisiones anteriores como contexto.
+Keep proposals here with the problem, alternatives, decision and validation.
+Use descriptive lowercase names with hyphens and the [common template](../templates/document.md).
+Choose a status of proposed, accepted, applied or superseded. When applying a
+proposal, update its status, this table and the corresponding usage guide.
+Preserve earlier decisions as historical context.

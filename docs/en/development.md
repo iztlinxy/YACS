@@ -14,7 +14,7 @@
 | [.github/workflows](../../.github/workflows/) | GitHub Releases automation. |
 
 See the [documentation index](../README.md) and the
-[project organization](../es/organizacion.md) for folder conventions,
+[project organization](organization.md) for folder conventions,
 document maintenance and safe cleanup of a checkout used by the desktop.
 Keep `yasb`, `glazewm` and `Scripts` at their current paths: the installed desktop,
 relative QML imports, build scripts and update inventory depend on them.

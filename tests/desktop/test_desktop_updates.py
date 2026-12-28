@@ -4,6 +4,7 @@ import unittest
 
 from desktop_support import (
     json,
+    shutil,
     tempfile,
     Path,
     QObject,
@@ -12,6 +13,7 @@ from desktop_support import (
     Signal,
     QJSEngine,
     QQmlComponent,
+    QTest,
     YASB,
     settings_engine,
     copy_service,
@@ -38,7 +40,8 @@ const releaseOrder = {
     stable: stable.tag,
     beta: beta.tag,
     promotion: compareVersions(parseVersion("1.0.0"), beta.version),
-    invalid: parseVersion("1.0.0" + String.fromCharCode(10)) === null
+    invalid: parseVersion("1.0.0" + String.fromCharCode(10)) === null,
+    history: releaseHistory(recent.concat(recent), false).map(release => release.tag)
 }
 releaseOrder
 """)
@@ -48,7 +51,107 @@ releaseOrder
             "beta": "v1.0.0-beta.10",
             "promotion": 1,
             "invalid": True,
+            "history": ["v0.10.0", "v0.9.0"],
         })
+
+    def test_updates_page(self):
+        with tempfile.TemporaryDirectory() as folder:
+            engine = settings_engine(folder, "{}")
+            component = QQmlComponent(engine)
+            component.setData(f"""
+import QtQuick
+import "{(YASB / 'settings').as_uri()}"
+import "{(YASB / 'modules/settings').as_uri()}" as Settings
+Window {{
+    width: 632; height: 720; visible: true
+    color: Caelestia.lowest
+    property alias monitor: updateMonitor
+    property string summary: page.summary
+    property string saved: Desktop.overrides.updateChannel || ""
+    property bool showIndicator: Desktop.enabled("updateIndicator")
+    QtObject {{
+        id: updateMonitor
+        property string installedVersion: "2.3.2"
+        property string latestVersion: "2.3.2"
+        property bool checking: false
+        property bool applying: false
+        property bool updateAvailable: false
+        property bool packageInstall: true
+        property string error: ""
+        property string updateMessage: ""
+        property bool updateFailed: false
+        property date checked
+        property string downloadUrl: ""
+        property string releasesUrl: "https://github.com/iztlinxy/YACS/releases"
+        property string releaseUrl: releasesUrl
+        readonly property bool includeBeta: Desktop.updateChannel === "beta"
+        property int checks: 0
+        property int applies: 0
+        property var history: ["2.3.2", "2.3.1", "2.3.0", "2.2.4", "2.2.3", "2.2.2"]
+            .map(version => ({{tag: "v" + version, version: {{value: version}}}}))
+        function check() {{ checks++ }}
+        function applyUpdate() {{ applies++ }}
+        function setChannel(value) {{ Desktop.setUpdateChannel(value) }}
+        function configPath() {{ return "C:/YACS" }}
+    }}
+    Settings.UpdatesPage {{
+        id: page
+        x: 16; y: 16; width: parent.width - 32
+        monitor: updateMonitor
+    }}
+}}
+""".encode(), QUrl())
+            window = component.create()
+            self.assertIsNotNone(window, component.errorString())
+            QTest.qWait(40)
+            self.assertEqual(window.property("summary"), "You're up to date")
+            timeline = window.findChild(QObject, "versionTimeline")
+            entries = [item for item in timeline.childItems() if item.objectName().startswith("release_")]
+            self.assertEqual(len(entries), 6)
+            self.assertTrue(entries[0].property("installed"))
+            monitor = window.property("monitor")
+            check = window.findChild(QObject, "checkForUpdates")
+            check.clicked.emit()
+            self.assertEqual(monitor.property("checks"), 1)
+            monitor.setProperty("checking", True)
+            self.assertFalse(check.property("enabled"))
+            self.assertEqual(window.property("summary"), "Checking for updates…")
+            self.assertFalse(window.findChild(QObject, "updateChannelChoice").property("enabled"))
+            monitor.setProperty("checking", False)
+            window.findChild(QObject, "updateChannelChoice").activated.emit(1)
+            self.assertTrue(monitor.property("includeBeta"))
+            self.assertEqual(window.property("saved"), "beta")
+            window.findChild(QObject, "updateIndicator").clicked.emit()
+            self.assertFalse(window.property("showIndicator"))
+            details = window.findChild(QObject, "installationDetails")
+            self.assertFalse(details.property("visible"))
+            window.findChild(QObject, "customizeInstallation").setProperty("checked", True)
+            self.assertTrue(details.property("visible"))
+            apply = window.findChild(QObject, "applyUpdate")
+            self.assertFalse(apply.property("visible"))
+            monitor.setProperty("downloadUrl", "https://example.com/YACS.zip")
+            monitor.setProperty("updateAvailable", True)
+            monitor.setProperty("latestVersion", "2.4.0")
+            self.assertTrue(apply.property("visible"))
+            apply.clicked.emit()
+            self.assertEqual(monitor.property("applies"), 1)
+            monitor.setProperty("applying", True)
+            self.assertFalse(apply.property("enabled"))
+            self.assertEqual(window.property("summary"), "Updating YACS…")
+            monitor.setProperty("applying", False)
+            monitor.setProperty("packageInstall", False)
+            self.assertFalse(apply.property("visible"))
+            monitor.setProperty("error", "Could not reach GitHub")
+            self.assertEqual(window.property("summary"), "Could not check for updates")
+            for width in (360, 632, 900):
+                window.setWidth(width)
+                QTest.qWait(30)
+                choice = window.findChild(QObject, "updateChannelChoice")
+                point = choice.mapToScene(choice.position() * 0)
+                self.assertGreaterEqual(point.x(), 0)
+                self.assertLessEqual(point.x() + choice.width(), width)
+            window.close()
+            window.deleteLater()
 
     def test_yacs_updates_native_response(self):
         payload = {"releases": [{
@@ -86,6 +189,7 @@ QtObject {
 }
 """)
             copy_service(folder, "YacsUpdates")
+            shutil.copytree(YASB / "settings", Path(folder) / "settings")
             probe = QQmlComponent(engine)
             probe.setData(b"""
 import QtQml
@@ -121,6 +225,16 @@ QtObject {
                         self.assertTrue(engine.evaluate('updates.updater.command[0].endsWith("UpdaterHost.exe")').toBool())
                         engine.evaluate('updates.updater.failed("Access denied")')
                         self.assertIn("Access denied", monitor.property("updateMessage"))
+            payload["releases"].append({"tag_name": "v0.3.0-beta.1", "prerelease": True})
+            response.changed.emit()
+            obj.check(True)
+            self.assertEqual(monitor.property("latestVersion"), "0.2.0")
+            monitor.setChannel("beta")
+            self.assertEqual(monitor.property("latestVersion"), "0.3.0-beta.1")
+            monitor.setChannel("invalid")
+            self.assertEqual(monitor.property("latestVersion"), "0.3.0-beta.1")
+            monitor.setChannel("stable")
+            self.assertEqual(monitor.property("latestVersion"), "0.2.0")
             payload["releases"][0]["assets"].pop()
             response.changed.emit()
             obj.check(True)

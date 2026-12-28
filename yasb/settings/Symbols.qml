@@ -97,6 +97,7 @@ QtObject {
     readonly property string schedule: "\uefd6"
     readonly property string screen_record: "\uf679"
     readonly property string search: "\uef7a"
+    readonly property string sell: "\uf05b"
     readonly property string settings: "\ue8b8"
     readonly property string settings_suggest: "\uf05e"
     readonly property string shuffle: "\ue043"

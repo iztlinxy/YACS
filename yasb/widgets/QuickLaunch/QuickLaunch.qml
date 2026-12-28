@@ -5,11 +5,9 @@ import Yasb
 import "../../settings"
 import "../../modules/launcher" as Launcher
 import "../../components" as Local
-import "../../modules/shortcuts" as Shortcuts
 
 Local.BarItem {
     id: root
-    property Shortcuts.ShortcutsWindow shortcutsWindow: null
     implicitHeight: 28
     activeFocusOnTab: true
     Accessible.role: Accessible.Button
@@ -22,36 +20,12 @@ Local.BarItem {
     Accessible.onPressAction: toggleLauncher()
     Keys.onReturnPressed: toggleLauncher()
     Keys.onSpacePressed: toggleLauncher()
-    function toggleShortcuts() {
-        if (!root.Window.window?.visible) return
-        if (root.shortcutsWindow) {
-            root.shortcutsWindow.close()
-            return
-        }
-        root.shortcutsWindow = shortcutsComponent.createObject(root, {owner: root}) as Shortcuts.ShortcutsWindow
-        root.shortcutsWindow?.show()
-        root.shortcutsWindow?.takeFocus()
-    }
-    Component {
-        id: shortcutsComponent
-        Shortcuts.ShortcutsWindow {
-            id: window
-            onClosing: {
-                root.shortcutsWindow = null
-                window.destroy()
-            }
-        }
-    }
-    Connections {
-        target: root.Window.window
-        function onVisibleChanged() {
-            if (!root.Window.window?.visible) root.shortcutsWindow?.close()
-        }
-    }
     Hotkey {
         keys: root.bar.edge === "left" ? Desktop.shortcutsKey : ""
         screen: "active"
-        onActivated: root.toggleShortcuts()
+        onActivated: {
+            if (root.Window.window?.visible) Desktop.openSettingsPage(root.bar.screenName, "Shortcuts")
+        }
     }
     Hotkey {
         keys: root.bar.edge === "left" ? Desktop.launcherKey : ""

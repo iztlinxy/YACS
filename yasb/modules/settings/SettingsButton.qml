@@ -39,7 +39,7 @@ T.Button {
         }
         ColumnLayout {
             Layout.fillWidth: true
-            spacing: 1
+            spacing: 4
             UiText {
                 Layout.fillWidth: true
                 text: button.text

@@ -18,7 +18,7 @@ YASB starts separately. Its `ignore` rule keeps the frame and panels out of the 
 | Alt + Shift + R | Reload the configuration. |
 | Alt + Shift + P | Pause or resume GlazeWM. |
 
-**Alt + Z** opens YACS Settings. **Alt + Shift + B** opens the shortcut guide.
+**Alt + Z** opens YACS Settings. **Alt + Shift + B** opens **Settings → Controls → Shortcuts**.
 
 ## Workspaces and borders
 

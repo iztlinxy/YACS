@@ -78,6 +78,15 @@ Item {
             if (root.settingsWindow) root.settingsWindow.close()
             else Desktop.openSettings(screenName)
         }
+        function onOpenSettingsPage(screenName: string, pageTitle: string) {
+            if (screenName !== root.bar.screenName) return
+            Desktop.openSettings(screenName)
+            const window = root.settingsWindow
+            if (!window) return
+            const index = window.sections.findIndex(section => section.title === pageTitle)
+            if (index >= 0) window.sectionIndex = index
+            window.takeFocus()
+        }
     }
     Connections {
         target: root.Window.window

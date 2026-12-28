@@ -60,8 +60,8 @@ var entries = [
     {"source":"YASB","group":"Desktop","keys":["alt+c"],"description":"Open or close the control center.","mode":"global","commands":[]},
     {"source":"YASB","group":"Desktop","keys":["alt+b"],"description":"Open or close the dashboard.","mode":"global","commands":[]},
     {"source":"YASB","group":"Desktop","keys":["alt+z"],"description":"Open or close YASB settings.","mode":"global","commands":[]},
-    {"source":"YASB","group":"Desktop","keys":["alt+shift+b"],"description":"Open or close this keyboard shortcut reference.","mode":"global","commands":[]},
+    {"source":"YASB","group":"Desktop","keys":["alt+shift+b"],"description":"Open Shortcuts in Settings.","mode":"global","commands":[]},
     {"source":"YASB","group":"Settings window","keys":["escape"],"description":"Close the settings window.","mode":"local","commands":[]},
-    {"source":"YASB","group":"Shortcut window","keys":["escape"],"description":"Close the keyboard shortcut reference.","mode":"local","commands":[]},
-    {"source":"YASB","group":"Shortcut window","keys":["ctrl+f"],"description":"Focus the shortcut search field.","mode":"local","commands":[]}
+    {"source":"YASB","group":"Shortcuts","keys":["escape"],"description":"Close Settings.","mode":"local","commands":[]},
+    {"source":"YASB","group":"Shortcuts","keys":["ctrl+f"],"description":"Focus the shortcut search field.","mode":"local","commands":[]}
 ];

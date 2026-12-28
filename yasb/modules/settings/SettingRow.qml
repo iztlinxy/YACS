@@ -33,7 +33,7 @@ T.Button {
         ColumnLayout {
             id: label
             Layout.fillWidth: true
-            spacing: 1
+            spacing: 4
             UiText {
                 Layout.fillWidth: true
                 text: row.text

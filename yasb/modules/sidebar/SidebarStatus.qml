@@ -5,6 +5,7 @@ import Yasb.Bar
 import Yasb.Common
 import Yasb.Widgets as Builtin
 import "../../settings"
+import "../../services" as Services
 
 Rectangle {
     id: root
@@ -30,6 +31,10 @@ Rectangle {
         anchors.centerIn: parent
         width: parent.width
         spacing: root.bar.height < 760 ? 1 : 4
+        Icon {
+            active: Desktop.enabled("updateIndicator") && Services.YacsUpdates.updateAvailable
+            sourceComponent: SidebarUpdate { bar: root.bar }
+        }
         Icon {
             active: Desktop.enabled("keyboard")
             sourceComponent: SidebarKeyboard { bar: root.bar }

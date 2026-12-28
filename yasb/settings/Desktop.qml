@@ -10,6 +10,7 @@ QtObject {
         { key: "wallpaperPreview", initial: true },
         { key: "darkTheme", initial: true },
         { key: "settingsTransparency", initial: true },
+        { key: "updateIndicator", initial: true },
         { key: "launcherSearchTop", group: "launcher", label: "Search bar at the top", initial: false },
         { key: "launcherIcons", group: "launcher", label: "Show result icons", initial: true },
         { key: "launcherDescriptions", group: "launcher", label: "Show result descriptions", initial: true },
@@ -39,6 +40,8 @@ QtObject {
     readonly property var regionLocales: ["en_US", "en_GB", "es_ES", "es_MX", "fr_FR", "de_DE", "pt_BR"]
     readonly property string localeName: regionLocales.includes(overrides.localeName) ? overrides.localeName : "en_US"
     readonly property string weatherUnits: overrides.weatherUnits === "imperial" ? "imperial" : "metric"
+    readonly property string systemTemperatureUnit: overrides.systemTemperatureUnit === "fahrenheit" ? "fahrenheit" : "celsius"
+    readonly property string updateChannel: ["stable", "beta"].includes(overrides.updateChannel) ? overrides.updateChannel : "auto"
     readonly property string wallpaperFolder: typeof overrides.wallpaperFolder === "string" ? overrides.wallpaperFolder : ""
     readonly property string wallhavenDownloadFolder: typeof overrides.wallhavenDownloadFolder === "string" && overrides.wallhavenDownloadFolder.trim()
         ? overrides.wallhavenDownloadFolder : "%USERPROFILE%/Pictures/Wallhaven"
@@ -55,6 +58,7 @@ QtObject {
     property string warning: ""
     signal openControls(string screenName)
     signal openSettings(string screenName)
+    signal openSettingsPage(string screenName, string pageTitle)
     signal toggleSettings(string screenName)
     signal openDashboard(string screenName, int page)
 
@@ -87,6 +91,20 @@ QtObject {
         if (value !== "metric" && value !== "imperial") return
         const next = Object.assign({}, overrides)
         next.weatherUnits = value
+        save(next)
+    }
+
+    function setSystemTemperatureUnit(value: string) {
+        if (value !== "celsius" && value !== "fahrenheit") return
+        const next = Object.assign({}, overrides)
+        next.systemTemperatureUnit = value
+        save(next)
+    }
+
+    function setUpdateChannel(value: string) {
+        if (!["stable", "beta"].includes(value)) return
+        const next = Object.assign({}, overrides)
+        next.updateChannel = value
         save(next)
     }
 

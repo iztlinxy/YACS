@@ -6,7 +6,7 @@
 
 **Alt + Space** opens the launcher and **Esc** closes it. Press **Alt + B**
 for the dashboard, **Alt + C** for the control center, or **Alt + Z** for
-Settings. **Alt + Shift + B** opens the shortcut guide.
+Settings. **Alt + Shift + B** opens **Settings → Controls → Shortcuts**.
 
 ## Panels and widgets
 
@@ -138,11 +138,30 @@ to change the desktop wallpaper while the launcher stays open. YASB applies ever
 wallpaper choice with transitions disabled. Closing the launcher keeps the last
 wallpaper you selected.
 
+Settings opens centered at 60% of the active monitor's width and height.
+The sidebar groups its pages under **Personalization** (Wallpaper & Style),
+**Connectivity** (Network and Connected devices), **Controls** (Audio, Panels and Shortcuts),
+**YACS** (Apps, Services and Language & region), and **System** (Updates and About).
+
+**Shortcuts** lists the YACS and GlazeWM keyboard shortcuts inside Settings.
+Filter by key combination or command, or choose an application. **Ctrl + F**
+focuses the search field. Resize-mode shortcuts show the **Alt + R** prefix.
+The page uses Settings' scrolling and close button; **Esc** closes Settings.
+
 **Network** scans for Wi-Fi networks and displays the Ethernet connection.
 **Connected devices** manages saved Bluetooth devices. **Audio** selects devices,
 adjusts levels and controls mute. Use **App volumes** to refresh the application
 list and mix sessions independently. **Updates** compares the local YACS version
 with published YACS releases and applies file updates to copies installed from the release ZIP.
+Its status card shows the installed version and a full-width **Check for updates**
+button. **General** lets you choose **Stable** or **Beta** releases and show or
+hide the update indicator in the sidebar. The indicator appears when a newer
+version is available; click it to open Updates. Until you choose a channel,
+stable installations follow stable releases and beta installations include betas.
+**Customize installation** expands the installation folder, installation type
+and update information. **Version History** lists the six newest releases in
+the selected channel, highlights the installed version and opens a release when
+clicked. **Update YACS files** appears when a package update is available.
 
 **Panels** has expandable sections for the dashboard, launcher, sidebar, desktop
 and level indicators. In **Launcher**, enable **Search bar at the top** to move
@@ -154,10 +173,13 @@ saved pins. The other sections control dashboard hover, the media visualiser,
 sidebar widgets, the desktop clock and visualiser, and volume, brightness and
 microphone feedback. Changes apply immediately and persist across restarts.
 
-**Language & region** sets the locale for calendar names and date formatting,
-the 24-hour clock and metric or imperial weather units. The YACS interface is
-currently English. Windows display language is managed in Windows Settings.
-Use **Open weather** to choose a city in the dashboard.
+**Language & region** groups language, weather, units, and time and date settings
+in rounded cards. Search for a city or region, select a result and press
+**Apply location** to update the dashboard's weather location. **Clear location**
+removes the saved city. Weather units switch between Celsius with km/h and
+Fahrenheit with mph; CPU and GPU temperature units can be chosen independently.
+Choose a 12-hour or 24-hour clock. The YACS interface is currently English.
+The system language button opens Windows language settings.
 
 **About** shows the installed YACS version, platform and project credits,
 with links to the repository, releases and upstream projects.

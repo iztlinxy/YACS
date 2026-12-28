@@ -18,15 +18,21 @@ function compareVersions(left, right) {
     return compareNumber(left.beta, right.beta)
 }
 
-function newestRelease(releases, includeBeta) {
-    let best = null
+function releaseHistory(releases, includeBeta) {
+    const history = []
+    const tags = new Set()
     for (const release of releases) {
         if (!release || release.draft || typeof release.tag_name !== "string" || !release.tag_name.startsWith("v"))
             continue
         const version = parseVersion(release.tag_name.slice(1))
         if (!version || (!includeBeta && (release.prerelease || version.beta))) continue
-        if (!best || compareVersions(version, best.version) > 0)
-            best = { version, tag: release.tag_name, assets: Array.isArray(release.assets) ? release.assets : [] }
+        if (tags.has(release.tag_name)) continue
+        tags.add(release.tag_name)
+        history.push({ version, tag: release.tag_name, assets: Array.isArray(release.assets) ? release.assets : [] })
     }
-    return best
+    return history.sort((left, right) => compareVersions(right.version, left.version))
+}
+
+function newestRelease(releases, includeBeta) {
+    return releaseHistory(releases, includeBeta)[0] ?? null
 }

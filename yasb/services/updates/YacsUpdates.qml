@@ -2,6 +2,7 @@ pragma Singleton
 
 import QtQml
 import Yasb
+import "../../settings"
 import "YacsRelease.js" as Release
 
 QtObject {
@@ -11,6 +12,9 @@ QtObject {
     readonly property bool packageInstall: FileStore.exists(Qt.resolvedUrl("../../../.yacs-package.json").toString())
     readonly property string installedVersion: installed?.value ?? ""
     readonly property string latestVersion: latest?.version.value ?? ""
+    readonly property bool includeBeta: Desktop.updateChannel === "beta"
+        || (Desktop.updateChannel === "auto" && !!installed?.beta)
+    readonly property var history: Release.releaseHistory(releases, includeBeta)
     readonly property bool checking: releaseCheck.running
     readonly property bool updateAvailable: !!installed && !!latest && Release.compareVersions(latest.version, installed) > 0
     readonly property string releaseUrl: latest ? releasesUrl + "/tag/" + latest.tag : releasesUrl
@@ -27,7 +31,8 @@ QtObject {
     property date checked
 
     property var installed: null
-    property var latest: null
+    property var releases: []
+    readonly property var latest: history[0] ?? null
     property double startedAt: 0
     property var result: null
 
@@ -63,7 +68,7 @@ QtObject {
             } else if (!Array.isArray(response?.releases)) {
                 root.error = "The Windows release check returned an unreadable response."
             } else {
-                root.latest = Release.newestRelease(response.releases, !!root.installed?.beta)
+                root.releases = response.releases
                 root.checked = new Date()
             }
         }
@@ -134,9 +139,14 @@ QtObject {
     function check() {
         if (checking || applying) return
         const version = readInstalledVersion()
-        if (installed?.beta && !version?.beta) latest = null
+        if (installed?.beta && !version?.beta) releases = []
         installed = version
         error = ""
         releaseCheck.run()
+    }
+
+    function setChannel(channel: string) {
+        if (checking || applying) return
+        Desktop.setUpdateChannel(channel)
     }
 }

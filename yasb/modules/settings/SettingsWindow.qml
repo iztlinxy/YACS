@@ -17,16 +17,17 @@ Window {
     required property AudioInput input
 
     readonly property var sections: [
-        { page: appearancePage, title: "Wallpaper & Style", glyph: Symbols.palette, description: "Wallpapers, fonts, theme" },
-        { page: networkPage, title: "Network", glyph: Symbols.wifi, description: "Wi-Fi and Ethernet" },
-        { page: devicesPage, title: "Connected devices", glyph: Symbols.devices, description: "Bluetooth, pairing" },
-        { page: audioPage, title: "Audio", glyph: Symbols.volume_up, description: "App volumes, sound devices" },
-        { page: updatesPage, title: "Updates", glyph: Symbols.system_update_alt, description: "YACS releases and downloads" },
-        { page: panelsPage, title: "Panels", glyph: Symbols.desktop_windows, description: "Dashboard, launcher, sidebar, desktop and indicators" },
-        { title: "Apps", glyph: Symbols.apps, description: "Default apps, favourites, hidden apps" },
-        { title: "Services", glyph: Symbols.settings_suggest, description: "Poll intervals, lyrics backend" },
-        { page: regionPage, title: "Language & region", glyph: Symbols.language, description: "Regional formats and weather units" },
-        { page: aboutPage, title: "About", glyph: Symbols.info, description: "YACS version and project credits" }
+        { group: "Personalization", page: appearancePage, title: "Wallpaper & Style", glyph: Symbols.palette, description: "Wallpapers, fonts, theme" },
+        { group: "Connectivity", page: networkPage, title: "Network", glyph: Symbols.wifi, description: "Wi-Fi and Ethernet" },
+        { group: "Connectivity", page: devicesPage, title: "Connected devices", glyph: Symbols.devices, description: "Bluetooth, pairing" },
+        { group: "Controls", page: audioPage, title: "Audio", glyph: Symbols.volume_up, description: "App volumes, sound devices" },
+        { group: "Controls", page: panelsPage, title: "Panels", glyph: Symbols.desktop_windows, description: "Dashboard, launcher, sidebar, desktop and indicators" },
+        { group: "Controls", page: shortcutsPage, title: "Shortcuts", glyph: Symbols.keyboard, description: "Keyboard shortcuts for YACS and GlazeWM" },
+        { group: "YACS", title: "Apps", glyph: Symbols.apps, description: "Default apps, favourites, hidden apps" },
+        { group: "YACS", title: "Services", glyph: Symbols.settings_suggest, description: "Poll intervals, lyrics backend" },
+        { group: "YACS", page: regionPage, title: "Language & region", glyph: Symbols.language, description: "Language, weather, units and time formats" },
+        { group: "System", page: updatesPage, title: "Updates", glyph: Symbols.system_update_alt, description: "YACS releases and downloads" },
+        { group: "System", page: aboutPage, title: "About", glyph: Symbols.info, description: "YACS version and project credits" }
     ]
     property int sectionIndex: 0
     readonly property var section: sections[sectionIndex]
@@ -38,15 +39,17 @@ Window {
     flags: Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
     color: "transparent"
     screen: Application.screens.find(display => display.name === root.owner.Screen.name) ?? null
-    width: Math.max(1, Math.min(1080, owner.Screen.width - 48))
-    height: Math.max(1, Math.min(660, owner.Screen.height - 72))
+    width: Math.max(1, Math.round(owner.Screen.width * 0.6))
+    height: Math.max(1, Math.round(owner.Screen.height * 0.6))
     x: owner.Screen.virtualX + Math.round((owner.Screen.width - width) / 2)
     y: owner.Screen.virtualY + Math.round((owner.Screen.height - height) / 2)
 
     WindowList { id: windows }
     function takeFocus() {
         windows.takeFocus(root)
-        navigation.itemAt(sectionIndex)?.forceActiveFocus()
+        const shortcuts = sectionLoader.item as ShortcutsPage
+        if (shortcuts) shortcuts.focusSearch()
+        else navigation.itemAt(sectionIndex)?.forceActiveFocus()
     }
 
     onSectionIndexChanged: if (page) page.contentY = 0
@@ -94,6 +97,12 @@ Window {
     Component {
         id: panelsPage
         PanelsPage {
+            onRevealRequested: item => page.reveal(item)
+        }
+    }
+    Component {
+        id: shortcutsPage
+        ShortcutsPage {
             onRevealRequested: item => page.reveal(item)
         }
     }
@@ -176,80 +185,115 @@ Window {
                     Column {
                         id: categories
                         width: Math.max(1, sidebar.width - 8)
-                        spacing: 5
+                        spacing: 3
 
                         Repeater {
                             id: navigation
                             model: root.sections
-                            delegate: T.Button {
-                                id: category
+                            delegate: Column {
+                                id: entry
                                 required property int index
                                 required property var modelData
-                                readonly property bool selected: root.sectionIndex === index
-
+                                onActiveFocusChanged: if (activeFocus) category.forceActiveFocus()
+                                readonly property bool firstInGroup: index === 0
+                                    || root.sections[index - 1].group !== modelData.group
+                                readonly property bool lastInGroup: index === root.sections.length - 1
+                                    || root.sections[index + 1].group !== modelData.group
                                 width: categories.width
-                                height: 62
-                                hoverEnabled: true
-                                focusPolicy: Qt.StrongFocus
-                                text: modelData.title
-                                Accessible.name: modelData.title
-                                Accessible.description: modelData.description
-                                Accessible.selected: selected
-                                ToolTip.visible: root.compact && hovered
-                                ToolTip.text: text
-                                ToolTip.delay: 500
-                                onClicked: root.sectionIndex = index
-                                onActiveFocusChanged: if (activeFocus) sidebar.reveal(category)
+                                spacing: 0
 
-                                background: Rectangle {
-                                    radius: 20
-                                    color: category.selected ? Caelestia.primaryContainer
-                                        : category.hovered ? Caelestia.card : "transparent"
-                                    border.width: category.visualFocus ? 2 : 0
-                                    border.color: Caelestia.primary
-                                }
+                                Item {
+                                    width: parent.width
+                                    height: entry.firstInGroup ? (entry.index === 0 ? 24 : 34) : 0
+                                    visible: entry.firstInGroup
 
-                                contentItem: RowLayout {
-                                    spacing: 12
-
-                                    Rectangle {
-                                        Layout.preferredWidth: 36
-                                        Layout.preferredHeight: 36
-                                        radius: width / 2
-                                        color: category.selected ? Caelestia.primary : "transparent"
-
-                                        MaterialIcon {
-                                            anchors.centerIn: parent
-                                            text: category.modelData.glyph
-                                            font.pixelSize: 18
-                                            color: category.selected ? Caelestia.primaryInk : Caelestia.muted
-                                        }
-                                    }
-                                    ColumnLayout {
-                                        Layout.fillWidth: true
-                                        Layout.rightMargin: 10
-                                        visible: !root.compact
-                                        spacing: 1
-
-                                        UiText {
-                                            Layout.fillWidth: true
-                                            text: category.text
-                                            font.pixelSize: 16
-                                            font.weight: Font.DemiBold
-                                            color: Caelestia.text
-                                            elide: Text.ElideRight
-                                        }
-                                        UiText {
-                                            Layout.fillWidth: true
-                                            text: category.modelData.description
-                                            font.pixelSize: 12
-                                            color: Caelestia.muted
-                                            elide: Text.ElideRight
-                                        }
+                                    UiText {
+                                        anchors.left: parent.left
+                                        anchors.leftMargin: root.compact ? 0 : 6
+                                        anchors.bottom: parent.bottom
+                                        anchors.bottomMargin: 7
+                                        width: parent.width - (root.compact ? 0 : 12)
+                                        text: root.compact ? entry.modelData.group.charAt(0) : entry.modelData.group
+                                        font.pixelSize: root.compact ? 11 : 12
+                                        color: Caelestia.muted
+                                        elide: Text.ElideRight
+                                        horizontalAlignment: root.compact ? Text.AlignHCenter : Text.AlignLeft
+                                        Accessible.role: Accessible.Heading
+                                        Accessible.name: entry.modelData.group
                                     }
                                 }
-                                padding: 0
-                                leftPadding: root.compact ? 4 : 10
+
+                                T.Button {
+                                    id: category
+                                    readonly property bool selected: root.sectionIndex === entry.index
+                                    width: parent.width
+                                    height: root.compact ? 50 : 58
+                                    hoverEnabled: true
+                                    focusPolicy: Qt.StrongFocus
+                                    text: entry.modelData.title
+                                    Accessible.name: entry.modelData.title
+                                    Accessible.description: entry.modelData.description
+                                    Accessible.selected: selected
+                                    ToolTip.visible: root.compact && hovered
+                                    ToolTip.text: text
+                                    ToolTip.delay: 500
+                                    onClicked: root.sectionIndex = entry.index
+                                    onActiveFocusChanged: if (activeFocus) sidebar.reveal(category)
+
+                                    background: Rectangle {
+                                        radius: category.selected ? 24 : 4
+                                        topLeftRadius: category.selected ? 24 : entry.firstInGroup ? 22 : 4
+                                        topRightRadius: topLeftRadius
+                                        bottomLeftRadius: category.selected ? 24 : entry.lastInGroup ? 22 : 4
+                                        bottomRightRadius: bottomLeftRadius
+                                        color: category.selected ? Caelestia.primaryContainer
+                                            : category.hovered ? Caelestia.highest
+                                            : Qt.alpha(Caelestia.card, root.translucent ? 0.4 : 1)
+                                        border.width: category.visualFocus ? 2 : 0
+                                        border.color: Caelestia.primary
+                                    }
+
+                                    contentItem: RowLayout {
+                                        spacing: 12
+
+                                        Rectangle {
+                                            Layout.preferredWidth: 36
+                                            Layout.preferredHeight: 36
+                                            radius: width / 2
+                                            color: category.selected ? Caelestia.primary : Caelestia.high
+
+                                            MaterialIcon {
+                                                anchors.centerIn: parent
+                                                text: entry.modelData.glyph
+                                                font.pixelSize: 18
+                                                color: category.selected ? Caelestia.primaryInk : Caelestia.muted
+                                            }
+                                        }
+                                        ColumnLayout {
+                                            Layout.fillWidth: true
+                                            Layout.rightMargin: 10
+                                            visible: !root.compact
+                                            spacing: 4
+
+                                            UiText {
+                                                Layout.fillWidth: true
+                                                text: category.text
+                                                font.pixelSize: 14
+                                                color: Caelestia.text
+                                                elide: Text.ElideRight
+                                            }
+                                            UiText {
+                                                Layout.fillWidth: true
+                                                text: entry.modelData.description
+                                                font.pixelSize: 12
+                                                color: Caelestia.muted
+                                                elide: Text.ElideRight
+                                            }
+                                        }
+                                    }
+                                    padding: 0
+                                    leftPadding: root.compact ? 4 : 10
+                                }
                             }
                         }
                     }
@@ -295,13 +339,17 @@ Window {
 
                 SettingsScroll {
                     id: page
+                    readonly property int horizontalPadding: root.compact ? 8 : Math.min(96, Math.round(width * 0.1))
+                    readonly property int verticalPadding: 16
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    contentHeight: options.implicitHeight
+                    contentHeight: options.y + options.implicitHeight + verticalPadding
 
                     Column {
                         id: options
-                        width: Math.max(1, page.width - 8)
+                        x: page.horizontalPadding
+                        y: page.verticalPadding
+                        width: Math.max(1, page.width - 2 * page.horizontalPadding - 8)
                         spacing: 5
 
                         Loader {
@@ -310,6 +358,7 @@ Window {
                             active: root.visible && !!root.section.page
                             visible: active
                             sourceComponent: root.section.page ?? null
+                            onLoaded: (item as ShortcutsPage)?.focusSearch()
                         }
                         SettingsCard {
                             width: options.width

@@ -55,7 +55,8 @@ Rectangle {
         anchors.bottomMargin: 8
         color: Caelestia.text
         font.pixelSize: 15
-        text: root.thermal ? Math.round(root.temperature) + " °C" : root.fallback
+        text: root.thermal ? Desktop.systemTemperatureUnit === "fahrenheit"
+            ? Math.round(root.temperature * 9 / 5 + 32) + " °F" : Math.round(root.temperature) + " °C" : root.fallback
         leftPadding: root.thermal ? 21 : 0
         MaterialIcon {
             visible: root.thermal

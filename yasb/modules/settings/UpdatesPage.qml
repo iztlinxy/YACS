@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import "../../settings"
 
@@ -15,16 +16,18 @@ ColumnLayout {
     }
     readonly property string summary: {
         if (monitor.applying) return "Updating YACS…"
-        if (monitor.checking) return "Checking for YACS updates…"
-        if (monitor.error) return "YACS update check failed"
+        if (monitor.checking) return "Checking for updates…"
+        if (monitor.error) return "Could not check for updates"
         if (!monitor.installedVersion) return "Installed YACS version unavailable"
         if (monitor.updateAvailable) return "YACS " + monitor.latestVersion + " is available"
         if (!monitor.latestVersion) return "No published YACS release found"
-        if (monitor.installedVersion !== monitor.latestVersion) return "Your YACS version is ahead of the latest release"
-        return "YACS is up to date"
+        if (monitor.installedVersion !== monitor.latestVersion) return "Your version is ahead of the latest release"
+        return "You're up to date"
     }
+    readonly property bool busy: monitor.checking || monitor.applying
+    readonly property var history: (monitor.history ?? []).slice(0, 6)
     property string launchError: ""
-    spacing: 12
+    spacing: 18
 
     function openLink(url: string) {
         launchError = Qt.openUrlExternally(url) ? "" : "Could not open GitHub in your browser."
@@ -32,123 +35,316 @@ ColumnLayout {
 
     SettingsCard {
         Layout.fillWidth: true
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 12
-            Rectangle {
-                Layout.preferredWidth: 42
-                Layout.preferredHeight: 42
-                radius: 15
-                color: Caelestia.primaryContainer
-                MaterialIcon {
-                    anchors.fill: parent
-                    text: root.monitor.error ? Symbols.info
-                        : !root.monitor.checking && root.monitor.latestVersion
-                            && root.monitor.installedVersion === root.monitor.latestVersion ? Symbols.check : Symbols.system_update_alt
-                    font.pixelSize: 22
-                    color: root.monitor.error ? Caelestia.error : Caelestia.primary
-                }
-            }
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 3
-                UpdateText {
-                    Layout.fillWidth: true
-                    text: root.summary
-                    font.pixelSize: 14
-                }
-                UpdateText {
-                    Layout.fillWidth: true
-                    visible: root.lastChecked !== ""
-                    text: "Last checked " + root.lastChecked
-                    font.pixelSize: 12
-                    color: Caelestia.muted
+        radius: 22
+        Accessible.role: Accessible.StaticText
+        Accessible.name: root.summary + ". Installed: " + (root.monitor.installedVersion || "Unavailable")
+        Accessible.description: root.lastChecked ? "Last checked " + root.lastChecked : ""
+
+        Item { Layout.preferredHeight: 6 }
+        Rectangle {
+            Layout.alignment: Qt.AlignHCenter
+            Layout.preferredWidth: 30
+            Layout.preferredHeight: 30
+            radius: 15
+            color: "transparent"
+            border.width: !root.busy && !root.monitor.error && !root.monitor.updateAvailable ? 2 : 0
+            border.color: Caelestia.muted
+
+            MaterialIcon {
+                anchors.centerIn: parent
+                text: root.busy ? Symbols.refresh : root.monitor.error ? Symbols.info
+                    : root.monitor.updateAvailable ? Symbols.system_update_alt
+                    : root.monitor.latestVersion ? Symbols.check : Symbols.system_update_alt
+                font.pixelSize: !root.busy && !root.monitor.error && !root.monitor.updateAvailable ? 20 : 30
+                color: root.monitor.error ? Caelestia.error : Caelestia.muted
+                RotationAnimator on rotation {
+                    running: root.busy
+                    from: 0
+                    to: 360
+                    duration: 1200
+                    loops: Animation.Infinite
                 }
             }
         }
-        Flow {
-            id: actions
+        ColumnLayout {
             Layout.fillWidth: true
-            spacing: 8
-            UpdateAction {
-                width: Math.min(actions.width, implicitWidth)
-                implicitWidth: 184
-                text: "Check for updates"
-                glyph: Symbols.refresh
-                selected: !root.monitor.downloadUrl
-                enabled: !root.monitor.checking && !root.monitor.applying
-                onClicked: {
-                    root.launchError = ""
-                    root.monitor.check()
-                }
+            spacing: 4
+
+            UpdateText {
+                Layout.fillWidth: true
+                text: root.summary
+                font.pixelSize: 16
+                horizontalAlignment: Text.AlignHCenter
             }
-            UpdateAction {
-                width: Math.min(actions.width, implicitWidth)
-                implicitWidth: 170
-                text: root.monitor.latestVersion ? "View release" : "Browse releases"
-                glyph: Symbols.open_in_new
-                onClicked: root.openLink(root.monitor.releaseUrl)
+            UpdateText {
+                Layout.fillWidth: true
+                text: "Installed: " + (root.monitor.installedVersion || "Unavailable")
+                font.pixelSize: 12
+                color: Caelestia.muted
+                horizontalAlignment: Text.AlignHCenter
             }
+        }
+        UpdateAction {
+            objectName: "checkForUpdates"
+            Layout.fillWidth: true
+            text: root.monitor.checking ? "Checking…" : root.monitor.applying ? "Updating…" : "Check for updates"
+            glyph: Symbols.refresh
+            enabled: !root.busy
+            onClicked: {
+                root.launchError = ""
+                root.monitor.check()
+            }
+        }
+        UpdateAction {
+            objectName: "applyUpdate"
+            Layout.fillWidth: true
+            visible: !!root.monitor.downloadUrl && root.monitor.packageInstall
+            text: "Update YACS files"
+            glyph: Symbols.system_update_alt
+            selected: true
+            enabled: !root.busy
+            onClicked: root.monitor.applyUpdate()
+        }
+        UpdateText {
+            Layout.fillWidth: true
+            visible: !!root.monitor.downloadUrl && !root.monitor.packageInstall
+            text: "Automatic file updates are available for copies extracted from the YACS release ZIP."
+            font.pixelSize: 12
+            color: Caelestia.muted
         }
         UpdateText {
             Layout.fillWidth: true
             visible: text !== ""
             text: [root.monitor.error, root.launchError].filter(Boolean).join("\n")
+            font.pixelSize: 12
             color: Caelestia.error
         }
         UpdateText {
             Layout.fillWidth: true
             visible: text !== ""
             text: root.monitor.updateMessage
+            font.pixelSize: 12
             color: root.monitor.updateFailed ? Caelestia.error : Caelestia.muted
         }
     }
 
-    SettingsCard {
+    ColumnLayout {
         Layout.fillWidth: true
-        Repeater {
-            model: [
-                { label: "Installed version", version: root.monitor.installedVersion || "Unavailable" },
-                { label: "Latest published version", version: root.monitor.latestVersion || "Unavailable" }
-            ]
-            delegate: RowLayout {
-                id: versionRow
-                required property var modelData
-                Layout.fillWidth: true
-                spacing: 10
-                UpdateText {
-                    Layout.fillWidth: true
-                    text: versionRow.modelData.label
-                    color: Caelestia.muted
+        spacing: 6
+
+        SectionLabel { text: "General" }
+        SettingsSurface {
+            Layout.fillWidth: true
+            implicitHeight: general.implicitHeight
+            radius: 22
+            clip: true
+
+            Column {
+                id: general
+                width: parent.width
+                bottomPadding: installation.checked ? 12 : 0
+
+                Item {
+                    width: parent.width
+                    height: Math.max(52, channelLabels.implicitHeight + 18)
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 14
+                        anchors.rightMargin: 14
+                        spacing: 12
+
+                        ColumnLayout {
+                            id: channelLabels
+                            Layout.fillWidth: true
+                            spacing: 4
+                            UpdateText { Layout.fillWidth: true; text: "Update channel" }
+                            UpdateText {
+                                Layout.fillWidth: true
+                                text: root.monitor.includeBeta ? "Stable and beta releases" : "Stable releases"
+                                font.pixelSize: 12
+                                color: Caelestia.muted
+                            }
+                        }
+                        ChannelChoice {
+                            objectName: "updateChannelChoice"
+                            Layout.preferredWidth: 116
+                            enabled: !root.busy
+                        }
+                    }
                 }
-                UpdateText {
-                    text: versionRow.modelData.version
+                Divider {}
+                SettingRow {
+                    id: indicatorRow
+                    objectName: "updateIndicator"
+                    width: parent.width
+                    text: "Show update indicator"
+                    description: "Show an icon in the sidebar when updates are available"
+                    selected: Desktop.enabled("updateIndicator")
+                    grouped: true
+                    onClicked: Desktop.toggle("updateIndicator")
+                    onActiveFocusChanged: if (activeFocus) root.revealRequested(indicatorRow)
+                }
+                Divider {}
+                SettingsButton {
+                    id: installation
+                    objectName: "customizeInstallation"
+                    width: parent.width
+                    height: 40
+                    text: "Customize installation"
+                    glyph: Symbols.tune
+                    trailingGlyph: checked ? Symbols.expand_less : Symbols.expand_more
+                    checkable: true
+                    Accessible.expanded: checked
+                    onActiveFocusChanged: if (activeFocus) root.revealRequested(installation)
+                }
+                ColumnLayout {
+                    objectName: "installationDetails"
+                    x: 14
+                    width: parent.width - 28
+                    visible: installation.checked
+                    spacing: 10
+
+                    UpdateText {
+                        Layout.fillWidth: true
+                        text: root.monitor.packageInstall ? "Release ZIP installation" : "Working copy installation"
+                    }
+                    UpdateText {
+                        Layout.fillWidth: true
+                        text: root.monitor.configPath()
+                        font.pixelSize: 12
+                        color: Caelestia.muted
+                        wrapMode: Text.WrapAnywhere
+                    }
+                    UpdateText {
+                        Layout.fillWidth: true
+                        text: root.monitor.packageInstall
+                            ? "Updates preserve local changes and create a backup before restarting the desktop applications."
+                            : "Install a YACS release ZIP in a separate folder to use automatic file updates."
+                        font.pixelSize: 12
+                        color: Caelestia.muted
+                    }
+                    UpdateAction {
+                        Layout.fillWidth: true
+                        text: "View latest release"
+                        glyph: Symbols.open_in_new
+                        onClicked: root.openLink(root.monitor.releaseUrl)
+                    }
                 }
             }
         }
     }
 
-    SettingsCard {
+    ColumnLayout {
         Layout.fillWidth: true
-        visible: !!root.monitor.downloadUrl
-        UpdateText {
+        spacing: 6
+
+        SectionLabel { text: "Version History" }
+        SettingsCard {
             Layout.fillWidth: true
-            text: root.monitor.packageInstall ? "YACS backs up your files, then restarts the desktop applications to apply the update."
-                : "Automatic file updates are available for copies extracted from the YACS release ZIP."
-            color: Caelestia.muted
-        }
-        UpdateAction {
-            Layout.preferredWidth: Math.min(180, root.width - 28)
-            text: "Update YACS files"
-            visible: root.monitor.packageInstall
-            glyph: Symbols.system_update_alt
-            selected: true
-            enabled: !root.monitor.checking && !root.monitor.applying
-            onClicked: root.monitor.applyUpdate()
+            radius: 22
+
+            Column {
+                id: timeline
+                objectName: "versionTimeline"
+                Layout.fillWidth: true
+
+                Repeater {
+                    model: root.history
+                    delegate: Button {
+                        id: releaseEntry
+                        required property var modelData
+                        required property int index
+                        readonly property bool installed: modelData.version.value === root.monitor.installedVersion
+                        objectName: "release_" + modelData.tag
+                        width: timeline.width
+                        height: 34
+                        leftPadding: 30
+                        rightPadding: 8
+                        text: modelData.tag
+                        hoverEnabled: true
+                        Accessible.name: text + (installed ? ", installed version" : "") + ". View release."
+                        onClicked: root.openLink(root.monitor.releasesUrl + "/tag/" + modelData.tag)
+                        onActiveFocusChanged: if (activeFocus) root.revealRequested(releaseEntry)
+
+                        background: Rectangle {
+                            radius: 10
+                            color: releaseEntry.hovered ? Caelestia.high : "transparent"
+                            border.width: releaseEntry.visualFocus ? 1 : 0
+                            border.color: Caelestia.primary
+                        }
+                        Rectangle {
+                            x: 8
+                            y: releaseEntry.index === 0 ? 17 : 0
+                            width: 1
+                            height: root.history.length === 1 ? 0
+                                : releaseEntry.index === 0 || releaseEntry.index === root.history.length - 1 ? 17 : 34
+                            color: Caelestia.divider
+                        }
+                        Rectangle {
+                            x: 0
+                            y: 9
+                            width: 17
+                            height: 17
+                            radius: 9
+                            color: releaseEntry.installed ? Caelestia.primaryContainer : "transparent"
+                            Rectangle {
+                                anchors.centerIn: parent
+                                width: releaseEntry.installed ? 10 : 5
+                                height: width
+                                radius: width / 2
+                                color: releaseEntry.installed ? Caelestia.primary : Caelestia.divider
+                            }
+                        }
+                        contentItem: RowLayout {
+                            spacing: 6
+                            MaterialIcon {
+                                text: Symbols.sell
+                                font.pixelSize: 15
+                                color: releaseEntry.installed ? Caelestia.text : Caelestia.muted
+                            }
+                            UpdateText {
+                                Layout.fillWidth: true
+                                text: releaseEntry.text
+                                font.pixelSize: releaseEntry.installed ? 14 : 12
+                                color: releaseEntry.installed ? Caelestia.text : Caelestia.muted
+                                elide: Text.ElideRight
+                                wrapMode: Text.NoWrap
+                            }
+                        }
+                    }
+                }
+            }
+            UpdateText {
+                Layout.fillWidth: true
+                visible: root.history.length === 0
+                text: root.monitor.checking ? "Loading version history…" : "Check for updates to load version history."
+                font.pixelSize: 12
+                color: Caelestia.muted
+            }
+            UpdateAction {
+                Layout.fillWidth: true
+                visible: root.history.length === 0 || (root.monitor.history ?? []).length > root.history.length
+                text: "View all releases"
+                glyph: Symbols.open_in_new
+                onClicked: root.openLink(root.monitor.releasesUrl)
+            }
         }
     }
 
-
+    component SectionLabel: UpdateText {
+        Layout.fillWidth: true
+        Layout.leftMargin: 6
+        font.pixelSize: 13
+        color: Caelestia.muted
+        Accessible.role: Accessible.Heading
+        Accessible.name: text
+    }
+    component Divider: Rectangle {
+        width: parent.width
+        height: 1
+        color: Qt.alpha(Caelestia.divider, 0.4)
+    }
     component UpdateText: UiText {
         Layout.minimumWidth: 0
         textFormat: Text.PlainText
@@ -157,8 +353,83 @@ ColumnLayout {
         color: Caelestia.text
     }
     component UpdateAction: SettingsAction {
-        id: button
-        implicitHeight: 38
-        onActiveFocusChanged: if (activeFocus) root.revealRequested(button)
+        id: updateButton
+        implicitHeight: 40
+        contentItem: RowLayout {
+            spacing: 8
+            Item { Layout.fillWidth: true }
+            MaterialIcon { text: updateButton.glyph; font.pixelSize: 16; color: Caelestia.muted }
+            UpdateText { text: updateButton.text; font.pixelSize: 14 }
+            Item { Layout.fillWidth: true }
+        }
+        onActiveFocusChanged: if (activeFocus) root.revealRequested(updateButton)
+    }
+    component ChannelChoice: ComboBox {
+        id: choice
+        model: ["Stable", "Beta"]
+        currentIndex: root.monitor.includeBeta ? 1 : 0
+        implicitHeight: 32
+        leftPadding: 10
+        rightPadding: 40
+        Accessible.name: "Update channel"
+        font.family: Typography.sans
+        font.pixelSize: 13
+        background: Rectangle {
+            width: choice.width - 34
+            height: choice.height
+            radius: 16
+            color: Caelestia.high
+            border.width: choice.visualFocus ? 2 : 0
+            border.color: Caelestia.primary
+        }
+        contentItem: UpdateText {
+            text: choice.currentText
+            font.pixelSize: 13
+            verticalAlignment: Text.AlignVCenter
+            horizontalAlignment: Text.AlignHCenter
+            elide: Text.ElideRight
+        }
+        indicator: Rectangle {
+            x: choice.width - width
+            width: 30
+            height: 30
+            anchors.verticalCenter: parent.verticalCenter
+            radius: 10
+            color: choice.hovered ? Caelestia.highest : Caelestia.high
+            MaterialIcon {
+                anchors.centerIn: parent
+                text: choice.popup.visible ? Symbols.expand_less : Symbols.expand_more
+                font.pixelSize: 18
+                color: Caelestia.muted
+            }
+        }
+        delegate: ItemDelegate {
+            id: entry
+            required property string modelData
+            required property int index
+            width: choice.popup.width - 12
+            height: 36
+            highlighted: choice.highlightedIndex === index
+            contentItem: UpdateText { text: entry.modelData; font.pixelSize: 13 }
+            background: Rectangle {
+                radius: 9
+                color: choice.currentIndex === entry.index ? Caelestia.primaryContainer
+                    : entry.highlighted || entry.hovered ? Caelestia.highest : "transparent"
+            }
+        }
+        popup: Popup {
+            y: choice.height + 4
+            width: choice.width
+            padding: 6
+            implicitHeight: contentItem.implicitHeight + 12
+            contentItem: ListView {
+                implicitHeight: contentHeight
+                model: choice.popup.visible ? choice.delegateModel : null
+                currentIndex: choice.highlightedIndex
+            }
+            background: Rectangle { radius: 15; color: Caelestia.high; border.color: Caelestia.divider }
+        }
+        onActivated: index => root.monitor.setChannel(index === 1 ? "beta" : "stable")
+        onActiveFocusChanged: if (activeFocus) root.revealRequested(choice)
     }
 }

@@ -24,8 +24,68 @@ from desktop_support import (
 
 
 class SettingsTests(unittest.TestCase):
+    def test_shortcuts_page(self):
+        with tempfile.TemporaryDirectory() as folder:
+            engine = settings_engine(folder, "{}")
+            component = QQmlComponent(engine)
+            component.setData(f"""
+import QtQuick
+import "{(YASB / 'modules/settings').as_uri()}" as Settings
+Window {{
+    width: 640; height: 600; visible: true
+    property string matches: JSON.stringify(shortcuts.groups)
+    property int columnCount: shortcuts.columnCount
+    Flickable {{
+        anchors.fill: parent
+        contentHeight: shortcuts.implicitHeight
+        clip: true
+        Settings.ShortcutsPage {{ id: shortcuts; width: parent.width }}
+    }}
+}}
+""".encode(), QUrl())
+            window = component.create()
+            self.assertIsNotNone(window, component.errorString())
+            QTest.qWait(30)
+            search = window.findChild(QObject, "shortcutSearch")
+            source = window.findChild(QObject, "shortcutSource")
+
+            def entries():
+                return [entry for group in json.loads(window.property("matches")) for entry in group["entries"]]
+
+            self.assertGreater(len(entries()), 50)
+            source.setProperty("currentIndex", 1)
+            self.assertTrue(entries())
+            self.assertTrue(all(entry["source"] == "YASB" for entry in entries()))
+            source.setProperty("currentIndex", 2)
+            self.assertTrue(all(entry["source"] == "GlazeWM" for entry in entries()))
+            source.setProperty("currentIndex", 0)
+            search.setProperty("text", "alt + shift + b")
+            self.assertEqual([entry["keys"] for entry in entries()], [["alt+shift+b"]])
+            self.assertIn("Settings", entries()[0]["description"])
+            search.setProperty("text", "alt+←")
+            self.assertTrue(any("alt+left" in entry["keys"] for entry in entries()))
+            search.setProperty("text", "alt+r")
+            self.assertTrue(any(entry["mode"] == "resize" for entry in entries()))
+            search.setProperty("text", "no_such_shortcut_123")
+            self.assertEqual(entries(), [])
+            search.setProperty("text", "")
+            source.forceActiveFocus()
+            QTest.keyClick(window, Qt.Key_F, Qt.ControlModifier)
+            self.assertTrue(search.property("activeFocus"))
+            for width, columns in ((360, 1), (800, 2), (1200, 3)):
+                window.setWidth(width)
+                QTest.qWait(30)
+                self.assertEqual(window.property("columnCount"), columns)
+                for control in (search, source):
+                    point = control.mapToScene(control.position() * 0)
+                    self.assertGreaterEqual(point.x(), 0)
+                    self.assertLessEqual(point.x() + control.width(), width)
+            window.close()
+            window.deleteLater()
+
     def test_regional_preferences(self):
-        saved = json.dumps({"localeName": "es_MX", "weatherUnits": "imperial", "volume": False})
+        saved = json.dumps({"localeName": "es_MX", "weatherUnits": "imperial",
+                            "systemTemperatureUnit": "fahrenheit", "volume": False})
         with tempfile.TemporaryDirectory() as folder:
             engine = settings_engine(folder, saved)
             component = QQmlComponent(engine)
@@ -36,14 +96,17 @@ import Yasb
 QtObject {{
     property string locale: Desktop.localeName
     property string units: Desktop.weatherUnits
+    property string temperatureUnit: Desktop.systemTemperatureUnit
     property string saved: FileStore.data
     function change() {{
         Desktop.setRegionLocale("en_GB")
         Desktop.setWeatherUnits("metric")
+        Desktop.setSystemTemperatureUnit("celsius")
     }}
     function invalid() {{
         Desktop.setRegionLocale("invalid")
         Desktop.setWeatherUnits("invalid")
+        Desktop.setSystemTemperatureUnit("invalid")
     }}
 }}
 """.encode(), QUrl())
@@ -51,17 +114,114 @@ QtObject {{
             self.assertIsNotNone(page, component.errorString())
             self.assertEqual(page.property("locale"), "es_MX")
             self.assertEqual(page.property("units"), "imperial")
+            self.assertEqual(page.property("temperatureUnit"), "fahrenheit")
             engine.globalObject().setProperty("page", engine.newQObject(page))
             engine.evaluate("page.change()")
             self.assertEqual(page.property("locale"), "en_GB")
             self.assertEqual(page.property("units"), "metric")
+            self.assertEqual(page.property("temperatureUnit"), "celsius")
             values = json.loads(page.property("saved"))
             self.assertEqual(values["localeName"], "en_GB")
             self.assertEqual(values["weatherUnits"], "metric")
+            self.assertEqual(values["systemTemperatureUnit"], "celsius")
             self.assertFalse(values["volume"])
             engine.evaluate("page.invalid()")
             self.assertEqual(json.loads(page.property("saved")), values)
             page.deleteLater()
+
+    def test_language_region_controls(self):
+        with tempfile.TemporaryDirectory() as folder:
+            engine = settings_engine(folder, "{}")
+            module = Path(folder) / "Yasb"
+            with (module / "qmldir").open("a") as file:
+                file.write("WeatherForecast 1.0 WeatherForecast.qml\n")
+            (module / "WeatherForecast.qml").write_text("""import QtQml
+QtObject {
+    property string locationId
+    property string units
+    property string timeFormat
+    property bool hideDecimal
+    property int forecastDays
+    property var location: ({})
+    readonly property bool hasLocation: !!location.name
+    property bool searching: false
+    property string searchError: ""
+    property string error: ""
+    property var searchResults: []
+    property string query: ""
+    function search(text) {
+        query = text
+        searchResults = text.length > 1 ? [{name: "Madrid", region: "Spain", latitude: 40.4, longitude: -3.7}] : []
+    }
+    function setLocation(place) { location = place }
+    function clearLocation() { location = ({}) }
+}
+""")
+            component = QQmlComponent(engine)
+            component.setData(f"""
+import QtQuick
+import Yasb
+import "{(YASB / 'settings').as_uri()}"
+import "{(YASB / 'modules/settings').as_uri()}" as Settings
+import "{(YASB / 'modules/dashboard/performance').as_uri()}" as Performance
+Window {{
+    width: 680; height: 800; visible: true
+    property string saved: FileStore.data
+    property bool hasLocation: region.weather.hasLocation
+    property string city: region.weather.location.name || ""
+    property string query: region.weather.query
+    property real pageHeight: region.implicitHeight
+    Settings.LanguageRegionPage {{ id: region; width: parent.width; screenName: "test" }}
+    Performance.PerformanceChip {{
+        objectName: "temperatureChip"
+        visible: false
+        width: 300; height: 160
+        title: "CPU"; modelName: "Test CPU"; usage: 25; temperature: 50
+        fallback: "No data"; fallbackPercent: 0
+    }}
+}}
+""".encode(), QUrl())
+            window = component.create()
+            self.assertIsNotNone(window, component.errorString())
+            QTest.qWait(30)
+            search = window.findChild(QObject, "weatherCitySearch")
+            apply = window.findChild(QObject, "applyWeatherLocation")
+            clear = window.findChild(QObject, "clearWeatherLocation")
+            self.assertFalse(apply.property("enabled"))
+            self.assertFalse(clear.property("enabled"))
+            search.setProperty("text", "Madrid")
+            self.assertEqual(window.property("query"), "Madrid")
+            self.assertFalse(window.property("hasLocation"))
+            # Enter applies the first search result, using the same location ID as the dashboard.
+            search.accepted.emit()
+            self.assertEqual(window.property("city"), "Madrid")
+            self.assertEqual(search.property("text"), "")
+            self.assertTrue(clear.property("enabled"))
+            clear.clicked.emit()
+            self.assertFalse(window.property("hasLocation"))
+            for name, index in [("weatherUnitsChoice", 1), ("systemTemperatureChoice", 1),
+                                ("clockFormatChoice", 1)]:
+                window.findChild(QObject, name).activated.emit(index)
+            saved = json.loads(window.property("saved"))
+            self.assertEqual(saved["weatherUnits"], "imperial")
+            self.assertEqual(saved["systemTemperatureUnit"], "fahrenheit")
+            self.assertTrue(saved["clock24"])
+            self.assertIsNone(window.findChild(QObject, "regionLocaleChoice"))
+            chip = window.findChild(QObject, "temperatureChip")
+            self.assertTrue(any(child.property("text") == "122 °F" for child in chip.children()))
+            window.findChild(QObject, "systemTemperatureChoice").activated.emit(0)
+            self.assertTrue(any(child.property("text") == "50 °C" for child in chip.children()))
+            for width in (400, 680, 900):
+                window.setWidth(width)
+                QTest.qWait(30)
+                self.assertGreater(window.property("pageHeight"), 0)
+                for name in ("weatherUnitsChoice", "systemTemperatureChoice", "clockFormatChoice"):
+                    choice = window.findChild(QObject, name)
+                    point = choice.mapToScene(choice.position() * 0)
+                    self.assertGreaterEqual(point.x(), 0)
+                    self.assertLessEqual(point.x() + choice.width(), width)
+            window.close()
+            window.deleteLater()
 
     def test_panel_settings(self):
         with tempfile.TemporaryDirectory() as folder:

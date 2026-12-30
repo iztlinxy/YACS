@@ -20,6 +20,7 @@ Item {
     property string requestedWallpaper: ""
     property string errorMessage: ""
     readonly property string query: field.text.trim()
+    readonly property bool clipboardMode: Desktop.enabled("clipboardHistory") && /^cb(\s|$)/.test(query)
     readonly property bool commandMode: !wallpaperMode && query.startsWith(">")
     readonly property bool homeMode: !wallpaperMode && query === ""
     readonly property var homeApps: Apps.ordered(installedApps.apps, Desktop.activePinnedApps)
@@ -58,7 +59,7 @@ Item {
         positionOnOpen = false
         if (!wallpaperMode && !commandMode && !homeMode) {
             const text = /^[=@~]/.test(query) ? query[0] + " " + query.slice(1).trim() : query
-            search.search(text)
+            search.search(clipboardMode && query === "cb" ? "cb " : text)
         }
         activeList.currentIndex = 0
     }
@@ -253,7 +254,7 @@ Item {
                                 selected: ListView.isCurrentItem && !model.separator
                                 enabled: !model.separator
                                 height: model.separator ? 28 : 56
-                                appId: !model.separator && !/^[=@~]/.test(root.query)
+                                appId: !root.clipboardMode && !model.separator && !/^[=@~]/.test(root.query)
                                     ? Apps.idForResult(installedApps.apps, model.title, model.path) : ""
                                 onPinToggleRequested: root.togglePin(appId)
                                 onClicked: search.execute(index)

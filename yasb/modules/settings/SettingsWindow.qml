@@ -24,7 +24,7 @@ Window {
         { group: "Controls", page: panelsPage, title: "Panels", glyph: Symbols.desktop_windows, description: "Dashboard, launcher, sidebar, desktop and indicators" },
         { group: "Controls", page: shortcutsPage, title: "Shortcuts", glyph: Symbols.keyboard, description: "Keyboard shortcuts for YACS and GlazeWM" },
         { group: "YACS", title: "Apps", glyph: Symbols.apps, description: "Default apps, favourites, hidden apps" },
-        { group: "YACS", title: "Services", glyph: Symbols.settings_suggest, description: "Poll intervals, lyrics backend" },
+        { group: "YACS", page: servicesPage, title: "Services", glyph: Symbols.settings_suggest, description: "Lyrics and clipboard history" },
         { group: "YACS", page: regionPage, title: "Language & region", glyph: Symbols.language, description: "Language, weather, units and time formats" },
         { group: "System", page: updatesPage, title: "Updates", glyph: Symbols.system_update_alt, description: "YACS releases and downloads" },
         { group: "System", page: aboutPage, title: "About", glyph: Symbols.info, description: "YACS version and project credits" }
@@ -56,6 +56,7 @@ Window {
     Shortcut {
         sequence: "Esc"
         enabled: !(sectionLoader.item as WallpaperPage)?.dialogVisible
+            && !(sectionLoader.item as ServicesPage)?.dialogVisible
             && !(sectionLoader.item as NetworkPage)?.dialogVisible
         onActivated: {
             const appearance = sectionLoader.item as WallpaperPage
@@ -91,6 +92,12 @@ Window {
         AudioPage {
             output: root.output
             input: root.input
+            onRevealRequested: item => page.reveal(item)
+        }
+    }
+    Component {
+        id: servicesPage
+        ServicesPage {
             onRevealRequested: item => page.reveal(item)
         }
     }

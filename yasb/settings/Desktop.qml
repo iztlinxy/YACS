@@ -26,6 +26,9 @@ QtObject {
         { key: "battery", group: "bar", label: "Battery", initial: true },
         { key: "powerPlans", group: "bar", label: "Power plans", initial: true },
         { key: "visualizer", group: "panels", label: "Music visualiser", initial: true },
+        { key: "lyrics", group: "services", label: "Lyrics", initial: true },
+        { key: "onlineLyrics", group: "services", label: "Automatic lyrics", initial: true },
+        { key: "clipboardHistory", group: "services", label: "Clipboard history", initial: false },
         { key: "desktopClock", group: "desktop", label: "Clock over the wallpaper", initial: false },
         { key: "desktopVisualizer", group: "desktop", label: "Visualiser over the wallpaper", initial: false },
         { key: "osd", group: "panels", label: "Level indicators", initial: true },
@@ -61,6 +64,8 @@ QtObject {
     signal openSettingsPage(string screenName, string pageTitle)
     signal toggleSettings(string screenName)
     signal openDashboard(string screenName, int page)
+
+    readonly property string lyricsFolder: overrides.lyricsFolder || "%USERPROFILE%/Music/Lyrics"
 
     function enabled(key: string): bool {
         const value = overrides[key]

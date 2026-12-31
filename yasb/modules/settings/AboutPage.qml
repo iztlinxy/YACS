@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import Yasb
 import "../../settings"
 
 ColumnLayout {
@@ -15,79 +16,129 @@ ColumnLayout {
         launchError = Qt.openUrlExternally(url) ? "" : "Could not open the link in your browser."
     }
 
-    SettingsCard {
-        Layout.fillWidth: true
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 14
-            Rectangle {
-                Layout.preferredWidth: 52
-                Layout.preferredHeight: 52
-                radius: 18
-                color: Caelestia.primaryContainer
-                MaterialIcon {
-                    anchors.centerIn: parent
-                    text: Symbols.desktop_windows
-                    font.pixelSize: 26
-                    color: Caelestia.primary
-                }
-            }
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 2
-                UiText {
-                    text: "YACS"
-                    font.pixelSize: 26
-                    color: Caelestia.text
-                }
-                AboutText {
-                    Layout.fillWidth: true
-                    text: "Yet Another Caelestia Style"
-                }
-            }
-        }
-        AboutText {
-            Layout.fillWidth: true
-            text: "A Caelestia-inspired desktop for Windows, built with YASB and GlazeWM."
-        }
+    Process {
+        id: probe
+        command: ["powershell.exe", "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden",
+            "-Command", FileStore.read(Qt.resolvedUrl("../../services/system/Get-SystemInfo.ps1").toString())]
+        format: "json"
+        timeout: 5000
+        Component.onCompleted: run()
     }
 
-    SettingsCard {
+    SettingsSurface {
         Layout.fillWidth: true
-        UiText {
-            text: "System information"
-            font.pixelSize: 14
-            color: Caelestia.text
-        }
-        Repeater {
-            model: [
-                { label: "YACS version", value: root.version || "Unavailable" },
-                { label: "Platform", value: Qt.platform.os === "windows" ? "Windows" : Qt.platform.os }
-            ]
-            delegate: RowLayout {
-                id: infoRow
-                required property var modelData
-                Layout.fillWidth: true
-                AboutText {
-                    Layout.fillWidth: true
-                    text: infoRow.modelData.label
-                }
-                UiText {
-                    text: infoRow.modelData.value
-                    font.pixelSize: 15
-                    color: Caelestia.text
-                }
+        implicitHeight: 182
+        radius: 22
+        Column {
+            anchors.centerIn: parent
+            spacing: 5
+            Image {
+                anchors.horizontalCenter: parent.horizontalCenter
+                source: "yacs.svg"
+                sourceSize: Qt.size(208, 152)
+                width: 104
+                height: 76
+            }
+            UiText {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: "YACS"
+                font.pixelSize: 32
+                font.weight: Font.DemiBold
+                color: Caelestia.text
+                Accessible.name: "YACS, Yet Another Caelestia Style"
+            }
+            AboutText {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: root.version ? "v" + root.version : "Version unavailable"
+                font.pixelSize: 13
             }
         }
     }
 
+    InfoGroup {
+        title: "System"
+        rows: [
+            { label: "Hostname", value: probe.data?.hostname },
+            { label: "Device", value: probe.data?.device },
+            { label: "Operating system", value: Qt.platform.os === "windows"
+                ? ["Windows", Number(probe.data?.build) >= 22000 ? "11" : "", probe.data?.release].filter(Boolean).join(" ")
+                : Qt.platform.os },
+            { label: "Build", value: probe.data?.build },
+            { label: "Firmware", value: probe.data?.firmware }
+        ]
+    }
+
+    InfoGroup {
+        title: "Software"
+        rows: [
+            { label: "YACS", value: root.version },
+            { label: "YASB", value: Qt.application.version },
+            { label: "GlazeWM", value: probe.data?.wm }
+        ]
+    }
+
+    component Heading: UiText {
+        Layout.leftMargin: 6
+        font.pixelSize: 13
+        color: Caelestia.text
+        Accessible.role: Accessible.Heading
+    }
+
+    component InfoGroup: ColumnLayout {
+        id: group
+        required property string title
+        required property var rows
+        Layout.fillWidth: true
+        spacing: 6
+        Heading { text: group.title }
+        SettingsSurface {
+            Layout.fillWidth: true
+            implicitHeight: list.implicitHeight
+            Column {
+                id: list
+                width: parent.width
+                Repeater {
+                    model: group.rows
+                    delegate: Item {
+                        id: row
+                        required property var modelData
+                        required property int index
+                        width: list.width
+                        height: Math.max(36, fields.implicitHeight + 12)
+                        Rectangle {
+                            visible: row.index > 0
+                            x: 14
+                            width: parent.width - 28
+                            height: 1
+                            color: Caelestia.divider
+                        }
+                        RowLayout {
+                            id: fields
+                            anchors.centerIn: parent
+                            width: parent.width - 28
+                            spacing: 12
+                            AboutText {
+                                text: row.modelData.label
+                                color: Caelestia.text
+                            }
+                            AboutText {
+                                Layout.fillWidth: true
+                                Layout.minimumWidth: 0
+                                horizontalAlignment: Text.AlignRight
+                                wrapMode: Text.WrapAnywhere
+                                textFormat: Text.PlainText
+                                text: row.modelData.value || (probe.running ? "…" : "Unavailable")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    Heading { text: "Project and credits" }
     SettingsCard {
         Layout.fillWidth: true
-        UiText {
-            text: "Project and credits"
-            font.pixelSize: 14
-            color: Caelestia.text
-        }
         AboutText {
             Layout.fillWidth: true
             text: "Inspired by Caelestia Shell. YASB supplies the desktop panels and GlazeWM manages window tiling."

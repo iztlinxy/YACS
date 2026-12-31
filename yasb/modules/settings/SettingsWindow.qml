@@ -27,7 +27,7 @@ Window {
         { group: "YACS", page: servicesPage, title: "Services", glyph: Symbols.settings_suggest, description: "Lyrics and clipboard history" },
         { group: "YACS", page: regionPage, title: "Language & region", glyph: Symbols.language, description: "Language, weather, units and time formats" },
         { group: "System", page: updatesPage, title: "Updates", glyph: Symbols.system_update_alt, description: "YACS releases and downloads" },
-        { group: "System", page: aboutPage, title: "About", glyph: Symbols.info, description: "YACS version and project credits" }
+        { group: "System", page: aboutPage, title: "About System", glyph: Symbols.info, description: "Specs, versions and project credits" }
     ]
     property int sectionIndex: 0
     readonly property var section: sections[sectionIndex]
@@ -318,7 +318,7 @@ Window {
 
                     UiText {
                         Layout.fillWidth: true
-                        text: root.section.title
+                        text: root.section.page === aboutPage ? "About" : root.section.title
                         font.pixelSize: root.compact ? 23 : 28
                         font.weight: Font.DemiBold
                         color: Caelestia.text

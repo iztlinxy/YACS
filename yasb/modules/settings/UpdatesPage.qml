@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import "../../settings"
+import "../../services/updates/YacsRelease.js" as Release
 
 ColumnLayout {
     id: root
@@ -25,7 +26,20 @@ ColumnLayout {
         return "You're up to date"
     }
     readonly property bool busy: monitor.checking || monitor.applying
-    readonly property var history: (monitor.history ?? []).slice(0, 6)
+    readonly property var history: {
+        const releases = monitor.history ?? []
+        const rows = releases.slice(0, 6)
+        const version = Release.parseVersion(monitor.installedVersion)
+        if (!version || !releases.length || rows.some(row => row.version.value === version.value))
+            return rows
+
+        const published = releases.find(row => row.version.value === version.value)
+        const entry = published ?? { version, tag: "v" + version.value, localOnly: true }
+        if (rows.length === 6) rows.pop()
+        const index = rows.findIndex(row => Release.compareVersions(version, row.version) > 0)
+        rows.splice(index < 0 ? rows.length : index, 0, entry)
+        return rows
+    }
     property string launchError: ""
     spacing: 18
 
@@ -262,8 +276,9 @@ ColumnLayout {
                         leftPadding: 30
                         rightPadding: 8
                         text: modelData.tag
-                        hoverEnabled: true
-                        Accessible.name: text + (installed ? ", installed version" : "") + ". View release."
+                        enabled: !modelData.localOnly
+                        hoverEnabled: enabled
+                        Accessible.name: text + (installed ? ", installed version" : "") + (enabled ? ". View release." : "")
                         onClicked: root.openLink(root.monitor.releasesUrl + "/tag/" + modelData.tag)
                         onActiveFocusChanged: if (activeFocus) root.revealRequested(releaseEntry)
 
@@ -282,15 +297,15 @@ ColumnLayout {
                             color: Caelestia.divider
                         }
                         Rectangle {
-                            x: 0
-                            y: 9
-                            width: 17
-                            height: 17
-                            radius: 9
+                            x: 8.5 - width / 2
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 29
+                            height: width
+                            radius: width / 2
                             color: releaseEntry.installed ? Caelestia.primaryContainer : "transparent"
                             Rectangle {
                                 anchors.centerIn: parent
-                                width: releaseEntry.installed ? 10 : 5
+                                width: releaseEntry.installed ? 15 : 5
                                 height: width
                                 radius: width / 2
                                 color: releaseEntry.installed ? Caelestia.primary : Caelestia.divider
@@ -306,7 +321,7 @@ ColumnLayout {
                             UpdateText {
                                 Layout.fillWidth: true
                                 text: releaseEntry.text
-                                font.pixelSize: releaseEntry.installed ? 14 : 12
+                                font.pixelSize: 12
                                 color: releaseEntry.installed ? Caelestia.text : Caelestia.muted
                                 elide: Text.ElideRight
                                 wrapMode: Text.NoWrap

@@ -61,7 +61,7 @@ Item {
             job.command = [Environment.value("SystemRoot") + "/System32/curl.exe",
                 "-q", "--silent", "--show-error", "--fail", "--connect-timeout", "5",
                 "--max-time", "12", "--retry", "1", "--retry-delay", "1",
-                "--user-agent", "YACS/0.3 (https://github.com/iztlinxy/YACS)", root.query]
+                "--user-agent", "YACS/0.4.0 (https://github.com/iztlinxy/YACS)", root.query]
             job.run()
         }
     }

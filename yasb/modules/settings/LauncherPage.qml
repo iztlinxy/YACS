@@ -257,10 +257,13 @@ ColumnLayout {
     property bool hiddenOnly: false
     property int offset: 0
     readonly property int pageSize: 6
+    readonly property var indexedApps: catalog.apps.map(app => ({ app, name: Apps.normalized(app.name) }))
+        .sort((a, b) => a.app.name.localeCompare(b.app.name))
     readonly property var matches: {
         const term = Apps.normalized(filter.text.trim())
-        return catalog.apps.filter(app => (!hiddenOnly || Desktop.hiddenApps.includes(app.id))
-            && Apps.normalized(app.name).includes(term)).sort((a, b) => a.name.localeCompare(b.name))
+        const hidden = hiddenOnly ? new Set(Desktop.hiddenApps) : null
+        return indexedApps.filter(row => (!hidden || hidden.has(row.app.id))
+            && row.name.includes(term)).map(row => row.app)
     }
     onMatchesChanged: if (offset >= matches.length) offset = Math.max(0, Math.ceil(matches.length / pageSize) - 1) * pageSize
 }

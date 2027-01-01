@@ -62,8 +62,8 @@ Item {
     property WorkspaceCatalog catalog: WorkspaceCatalog {}
     function action(q) { return Actions.matching(q, Desktop.actionAliases).map(a => a.id) }
     function search() {
-        return Apps.results([{id:"a", name:"Test"}], [], [], Desktop.appAliases,
-                            {}, "test", true, 40).length
+        const index = Apps.catalog([{id:"a", name:"Test"}], [], [], Desktop.appAliases, {})
+        return Apps.results(index, "test", true, 40).length
     }
 }''', QUrl.fromLocalFile(str(root / "probe.qml")))
     obj = component.create()

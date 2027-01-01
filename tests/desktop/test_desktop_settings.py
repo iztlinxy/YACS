@@ -337,7 +337,7 @@ import "{(YASB / 'modules/launcher/Apps.js').as_uri()}" as Apps
 QtObject {{
     property var apps: [{{ id: "alpha", name: "Alpha" }}, {{ id: "beta", name: "Beta" }},
         {{ id: "other", name: "Alpha" }}, {{ id: "gamma", name: "Gamma" }}]
-    property string ordered: JSON.stringify(Apps.ordered(apps, Desktop.activePinnedApps))
+    property string ordered: JSON.stringify(Apps.catalog(apps, Desktop.activePinnedApps, [], {{}}, {{}}).all)
     property string saved: FileStore.data
     property bool volume: Desktop.enabled("volume")
     function toggle(id) {{ Desktop.togglePinnedApp(id) }}

@@ -24,13 +24,18 @@ Item {
     readonly property string argument: tool ? query.slice(Desktop.prefixes[tool].length).trim() : ""
     readonly property bool commandMode: tool === "actions"
     readonly property bool appMode: !wallpaperMode && !tool
-    readonly property var appMatches: appMode ? Apps.results(installedApps.apps, Desktop.activePinnedApps,
-        Desktop.hiddenApps, Desktop.appAliases, Desktop.launchCounts, query, Desktop.enabled("launcherFuzzy"), Desktop.resultLimit) : []
+    readonly property var appIndex: Apps.catalog(installedApps.apps, Desktop.activePinnedApps,
+        Desktop.hiddenApps, Desktop.appAliases, Desktop.launchCounts)
+    readonly property var appMatches: appMode ? Apps.results(appIndex, query, Desktop.enabled("launcherFuzzy"), Desktop.resultLimit) : []
     readonly property bool schemeMode: tool === "actions" && /^(scheme|esquemas)(\s|$)/i.test(argument)
     readonly property var commands: schemeMode ? Caelestia.findSchemes(argument.replace(/^\S+\s*/, ""))
         : commandMode ? Actions.matching(argument, Desktop.actionAliases) : []
-    readonly property var images: wallpaperChoices.items.filter(item =>
-        item.name.toLowerCase().includes(query.toLowerCase()))
+    readonly property var images: {
+        if (!wallpaperMode) return []
+        const filter = query.toLowerCase()
+        return filter ? wallpaperChoices.items.filter(item => item.name.toLowerCase().includes(filter))
+                      : wallpaperChoices.items
+    }
     readonly property var activeList: wallpaperMode ? wallpaperResults : commandMode ? commandResults
         : appMode ? installedResults : appResults
     implicitWidth: 0

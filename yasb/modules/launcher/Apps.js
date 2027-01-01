@@ -1,14 +1,23 @@
 // Keep IDs from the installed app catalog so launching still uses LaunchpadApps.
-function ordered(apps, pinnedIds, counts = {}) {
-    const byId = new Map(apps.map(app => [app.id, app]))
-    const pinned = new Set(pinnedIds)
-    const first = Array.from(pinned).filter(id => byId.has(id))
-        .map(id => Object.assign({}, byId.get(id), { group: "Pinned" }))
-    const remaining = apps.filter(app => !pinned.has(app.id))
-        .sort((left, right) => (counts[right.id] || 0) - (counts[left.id] || 0)
-            || left.name.localeCompare(right.name))
-        .map(app => Object.assign({}, app, { group: "All apps" }))
-    return first.concat(remaining)
+// QML rebuilds this snapshot on catalog or preference changes, never on typing.
+function catalog(apps, pins, hidden, aliases, counts) {
+    const excluded = new Set(hidden)
+    const rows = []
+    for (const app of apps) {
+        if (excluded.has(app.id)) continue
+        const name = normalized(app.name)
+        const words = name.split(/[^a-z0-9]+/).filter(Boolean)
+        rows.push({ app, name, words, order: rows.length, initials: words.map(word => word[0]).join(""),
+            alias: normalized(aliases[app.id] || ""), count: counts[app.id] || 0 })
+    }
+    rows.sort((a, b) => b.count - a.count || a.app.name.localeCompare(b.app.name) || a.order - b.order)
+    const pinned = new Map(pins.map(id => [id, null]))
+    const rest = []
+    for (const row of rows) {
+        if (pinned.has(row.app.id)) pinned.set(row.app.id, Object.assign({}, row.app, { group: "Pinned" }))
+        else rest.push(Object.assign({}, row.app, { group: "All apps" }))
+    }
+    return { rows, all: Array.from(pinned.values()).filter(Boolean).concat(rest) }
 }
 
 function idForResult(apps, title, path) {
@@ -24,18 +33,21 @@ function normalized(text) {
     return text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
 }
 
-function score(name, term, fuzzy) {
+function score(name, term, row) {
     if (name === term) return 0
     if (name.startsWith(term)) return 1
     if (name.includes(term)) return 2
-    if (!fuzzy) return 99
-    const words = name.split(/[^a-z0-9]+/).filter(Boolean)
-    if (words.map(word => word[0]).join("").startsWith(term)) return 3
+    if (!row) return 99
+    if (row.initials.startsWith(term)) return 3
     if (term.length < 3) return 99
-    let i = 0
-    for (const c of name) if (c === term[i] && ++i === term.length) return 4
+    let pos = -1
+    for (let i = 0; i < term.length; ++i) {
+        pos = name.indexOf(term[i], pos + 1)
+        if (pos < 0) break
+    }
+    if (pos >= 0) return 4
     // Accept a single insertion, deletion, substitution or adjacent transposition.
-    for (const word of words) {
+    for (const word of row.words) {
         if (Math.abs(word.length - term.length) > 1) continue
         let j = 0
         while (j < term.length && term[j] === word[j]) ++j
@@ -46,17 +58,23 @@ function score(name, term, fuzzy) {
     return 99
 }
 
-function results(apps, pins, hidden, aliases, counts, query, fuzzy, limit) {
-    const excluded = new Set(hidden)
-    const visible = apps.filter(app => !excluded.has(app.id))
+function results(index, query, fuzzy, limit) {
     const term = normalized(query.trim())
-    const frequency = (a, b) => (counts[b.id] || 0) - (counts[a.id] || 0)
-    if (!term) return ordered(visible, pins, counts)
-    return visible.map(app => {
-        const alias = aliases[app.id]
-        const rank = Math.min(score(normalized(app.name), term, fuzzy),
-            alias ? score(normalized(alias), term, false) : 99)
-        return Object.assign({}, app, { rank, group: "Search results" })
-    }).filter(app => app.rank < 99).sort((a, b) => a.rank - b.rank || frequency(a, b)
-        || a.name.localeCompare(b.name)).slice(0, limit)
+    if (!term) return index.all
+    // Within a score, catalog order already breaks ties by frequency and name.
+    const groups = [[], [], [], [], [], []]
+    for (const row of index.rows) {
+        let rank = score(row.name, term, fuzzy ? row : null)
+        if (row.alias) rank = Math.min(rank, score(row.alias, term, null))
+        if (rank < groups.length && groups[rank].length < limit) groups[rank].push(row.app)
+        if (groups[0].length === limit) break
+    }
+    const matches = []
+    for (let rank = 0; rank < groups.length; ++rank) {
+        for (const app of groups[rank]) {
+            matches.push(Object.assign({}, app, { rank, group: "Search results" }))
+            if (matches.length === limit) return matches
+        }
+    }
+    return matches
 }

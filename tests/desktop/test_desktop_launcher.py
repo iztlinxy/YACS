@@ -11,14 +11,38 @@ from desktop_support import (
 
 
 class LauncherTests(unittest.TestCase):
+    def test_reused_catalog_and_rebuild(self):
+        engine = QJSEngine()
+        result = engine.evaluate((YASB / "modules/launcher/Apps.js").read_text() + """
+const apps = [{id:"a", name:"Alpha"}, {id:"b", name:"Alpha"}, {id:"c", name:"Alpha Pro"},
+              {id:"d", name:"Alpine"}, {id:"e", name:"Hidden"}]
+const first = catalog(apps, ["d", "missing", "d"], ["e"], {d:"demo"}, {c:4, b:2})
+const ids = (index, query, limit=10) => results(index, query, true, limit).map(a => a.id)
+const queries = [ids(first, ""), ids(first, "alpha", 2), ids(first, "al"),
+                 ids(first, "demo"), ids(first, "ap"), ids(first, "hidden"), ids(first, "")]
+const next = catalog(apps, [], ["b"], {a:"demo"}, {})
+queries.push(ids(next, "demo"), ids(next, "alpha"), ids(next, "hidden"),
+             apps.every(app => !app.group && app.rank === undefined))
+queries
+""")
+        self.assertFalse(result.isError(), result.toString())
+        self.assertEqual(result.toVariant(), [
+            ["d", "c", "b", "a"], ["b", "a"], ["c", "b", "a", "d"],
+            ["d"], ["c"], [], ["d", "c", "b", "a"], ["a"], ["a", "c"], ["e"], True,
+        ])
+
     def test_search_ranking(self):
         engine = QJSEngine()
-        results = engine.evaluate((YASB / "modules/launcher/Apps.js").read_text() + "\nresults")
+        script = (YASB / "modules/launcher/Apps.js").read_text()
+        build = engine.evaluate(script + "\ncatalog")
+        results = engine.evaluate("results")
         apps = [{"id": str(i), "name": n} for i, n in enumerate(
             ["Visual Studio Code", "CÃ¡mara", "Firefox", "Calculator"])]
         def names(term, hidden=None, fuzzy=True, limit=40):
-            args = [apps, ["0"], hidden or [], {"2": "browser"}, {"3": 8}, term, fuzzy, limit]
-            data = results.call([engine.evaluate("(" + json.dumps(arg) + ")") for arg in args])
+            args = [apps, ["0"], hidden or [], {"2": "browser"}, {"3": 8}]
+            index = build.call([engine.evaluate("(" + json.dumps(arg) + ")") for arg in args])
+            self.assertFalse(index.isError(), index.toString())
+            data = results.call([index, engine.toScriptValue(term), engine.toScriptValue(fuzzy), engine.toScriptValue(limit)])
             self.assertFalse(data.isError(), data.toString())
             return [entry["name"] for entry in data.toVariant()]
 

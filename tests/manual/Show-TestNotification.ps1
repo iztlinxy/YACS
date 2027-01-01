@@ -18,4 +18,4 @@ $folder = Join-Path $env:LOCALAPPDATA 'YASB/data/IztliDots'
 $request = Join-Path $folder 'notice-test.json'
 $payload = @{ title = $Title; body = $Body; time = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() } | ConvertTo-Json -Compress
 [IO.File]::WriteAllText($request, $payload, [Text.UTF8Encoding]::new($false))
-Write-Output 'Solicitud enviada a YACS. Revisa el banner superior derecho.'
+Write-Output 'Solicitud enviada. Activa Settings > Panels > Level indicators > Listen for test notices en YACS para recibirla en los próximos 30 segundos.'

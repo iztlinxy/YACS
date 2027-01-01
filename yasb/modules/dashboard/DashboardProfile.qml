@@ -8,7 +8,7 @@ import Yasb
 Rectangle {
     id: root
     User { id: user }
-    PowerSession { id: session; Component.onCompleted: refresh() }
+    PowerSession { id: session }
 
     function uptime(seconds) {
         const days = Math.floor(seconds / 86400)
@@ -16,7 +16,7 @@ Rectangle {
         const mins = Math.floor(seconds % 3600 / 60)
         return days ? days + " d " + hours + " h" : (hours ? hours + " h " : "") + mins + " min"
     }
-    Timer { interval: 60000; repeat: true; running: true; onTriggered: session.refresh() }
+    Timer { interval: 60000; repeat: true; running: root.visible; triggeredOnStart: true; onTriggered: session.refresh() }
     width: 313; height: 121; radius: 30
     color: Caelestia.card
     Rectangle {

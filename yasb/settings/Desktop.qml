@@ -52,6 +52,8 @@ QtObject {
     readonly property int hoverDelay: 180
     readonly property int closeDelay: 450
     readonly property int osdDuration: 2000
+    // Only manual diagnostics need to watch for test requests. Never persist this.
+    readonly property Timer noticeTestWindow: Timer { interval: 300000 }
     readonly property int volumeStep: 5
     readonly property var regionLocales: ["en_US", "en_GB", "es_ES", "es_MX", "fr_FR", "de_DE", "pt_BR"]
     readonly property string localeName: regionLocales.includes(overrides.localeName) ? overrides.localeName : "en_US"

@@ -18,7 +18,7 @@ Item {
 
     Timer {
         interval: 1000
-        running: true
+        running: Notices.enabled && Desktop.noticeTestWindow.running
         repeat: true
         onTriggered: {
             const path = "%LOCALAPPDATA%/YASB/data/IztliDots/notice-test.json"

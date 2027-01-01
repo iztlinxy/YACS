@@ -48,8 +48,9 @@ Run an individual suite with, for example,
 `python -B tests/desktop/test_desktop_launcher.py` or use
 `python -B -m unittest discover -s tests/desktop -p "test_desktop_*.py" -v`.
 
-For a manual notification check, keep YASB running with event banners enabled
-and send an internal YACS notice.
+For a manual notification check, enable event banners and click **Settings →
+Panels → Level indicators → Listen for test notices**. Run the command below
+within five minutes. The listener stops automatically and is never saved.
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\manual\Show-TestNotification.ps1

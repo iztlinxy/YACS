@@ -34,6 +34,7 @@ class DesktopEdgeTests(unittest.TestCase):
         self.assertEqual(self.observed["storedAliases"], [{"controls": "go"}, {"b": "demo"}])
 
     def test_workspace_block_sequences(self):
+        self.assertEqual(self.observed["sharedWorkspaces"], [True, True, ["new"]])
         for case in ("project", "unindented", "reordered", "nested"):
             with self.subTest(case=case):
                 self.assertEqual(self.observed[case]["actual"], self.observed[case]["expected"])

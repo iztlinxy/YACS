@@ -116,6 +116,20 @@ Column {
                             onActiveFocusChanged: if (activeFocus) root.revealRequested(optionRow)
                         }
                     }
+                    Repeater {
+                        model: panel.modelData.key === "indicators" ? 1 : 0
+                        delegate: SettingsButton {
+                            id: testButton
+                            objectName: "noticeTestWindow"
+                            width: panel.width
+                            text: Desktop.noticeTestWindow.running ? "Stop listening for test notices" : "Listen for test notices"
+                            description: "Accept requests from Show-TestNotification.ps1 for five minutes"
+                            glyph: Symbols.notifications
+                            enabled: Desktop.enabled("eventBanners") || Desktop.noticeTestWindow.running
+                            onClicked: Desktop.noticeTestWindow.running = !Desktop.noticeTestWindow.running
+                            onActiveFocusChanged: if (activeFocus) root.revealRequested(testButton)
+                        }
+                    }
                 }
             }
         }

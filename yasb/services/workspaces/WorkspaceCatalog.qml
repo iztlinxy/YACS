@@ -1,10 +1,12 @@
+pragma Singleton
+
 import QtQml
 import Yasb
 
 QtObject {
     id: root
     property var configuredNames: []
-    property bool showAppIcons: false
+    property string lastConfig: ""
     readonly property bool connected: connection.connected
     readonly property var workspaces: {
         const live = new Map(connection.workspaces.map(item => [item.name, item]))
@@ -18,9 +20,9 @@ QtObject {
     readonly property GlazewmWorkspaceList connection: GlazewmWorkspaceList {
         monitorExclusive: false
         appIcons: ({
-            enabledPopulated: root.showAppIcons,
-            enabledActive: root.showAppIcons,
-            enabledFocused: root.showAppIcons,
+            enabledPopulated: true,
+            enabledActive: true,
+            enabledFocused: true,
             maxIcons: 0,
             hideDuplicates: true,
             hideFloating: false
@@ -39,12 +41,15 @@ QtObject {
             "~/.glzr/glazewm/config.yaml"]
         const file = candidates.find(path => path && FileStore.exists(path))
         if (!file) return
+        const config = FileStore.read(file)
+        if (config === lastConfig) return
+        lastConfig = config
         const names = []
         let inside = false
         let listIndent = -1
         let fieldIndent = -1
         // Track direct fields of block sequence entries, ignoring any nested lists.
-        for (const line of FileStore.read(file).replace(/^\uFEFF/, "").split(/\r?\n/)) {
+        for (const line of config.replace(/^\uFEFF/, "").split(/\r?\n/)) {
             if (/^\s*(?:#|$)/.test(line)) continue
             if (/^workspaces:\s*(?:#.*)?$/.test(line)) { inside = true; continue }
             if (!inside) continue

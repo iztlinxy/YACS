@@ -59,7 +59,8 @@ Item {
     property var utilities: Utilities
     property var prefs: Desktop
     property var store: FileStore
-    property WorkspaceCatalog catalog: WorkspaceCatalog {}
+    property var catalog: WorkspaceCatalog
+    property QtObject secondFrame: QtObject { property var catalog: WorkspaceCatalog }
     function action(q) { return Actions.matching(q, Desktop.actionAliases).map(a => a.id) }
     function search() {
         const index = Apps.catalog([{id:"a", name:"Test"}], [], [], Desktop.appAliases, {})
@@ -210,6 +211,15 @@ Item {
         engine.globalObject().setProperty("content", engine.evaluate(json.dumps(content)))
         actual = evaluate("x.store.managed=true; x.store.data=content; x.catalog.refreshConfig(); x.catalog.configuredNames")
         observations[label] = dict(expected=expected, actual=actual)
+    observations["sharedWorkspaces"] = evaluate("""
+        const previousNames = x.catalog.configuredNames
+        x.secondFrame.catalog.refreshConfig()
+        const shared = x.catalog === x.secondFrame.catalog
+        const unchanged = previousNames === x.catalog.configuredNames
+        x.store.data = "workspaces:\\n  - name: 'new'"
+        x.secondFrame.catalog.refreshConfig()
+        ;[shared, unchanged, x.catalog.configuredNames]
+    """)
     obj.deleteLater()
     QTest.qWait(5)
     return observations

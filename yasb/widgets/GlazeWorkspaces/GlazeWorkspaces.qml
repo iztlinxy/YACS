@@ -21,7 +21,7 @@ Item {
     implicitHeight: Math.max(34, Math.min(desktops.implicitHeight + 12, Math.floor(bar.height * 0.36), available))
 
     function revealFocused() {
-        const index = glaze.workspaces.findIndex(item => item.focused)
+        const index = Services.WorkspaceCatalog.workspaces.findIndex(item => item.focused)
         const item = workspaceButtons.itemAt(index)
         if (!item) return
         const bottom = item.y + Math.min(item.height, viewport.height)
@@ -32,10 +32,9 @@ Item {
     }
     onHeightChanged: Qt.callLater(revealFocused)
 
-    Services.WorkspaceCatalog {
-        id: glaze
-        showAppIcons: true
-        onWorkspacesChanged: Qt.callLater(root.revealFocused)
+    Connections {
+        target: Services.WorkspaceCatalog
+        function onWorkspacesChanged() { Qt.callLater(root.revealFocused) }
     }
     Rectangle {
         id: capsule
@@ -61,7 +60,7 @@ Item {
             spacing: 4
             Repeater {
                 id: workspaceButtons
-                model: glaze.workspaces
+                model: Services.WorkspaceCatalog.workspaces
                 delegate: Button {
                     id: workspace
                     required property var modelData
@@ -78,14 +77,14 @@ Item {
                     padding: 0
                     topPadding: 5
                     bottomPadding: 5
-                    enabled: glaze.connected
+                    enabled: Services.WorkspaceCatalog.connected
                     hoverEnabled: true
                     Accessible.name: (modelData.displayName || "Workspace " + modelData.name) + ", " + windowCountText
                     Accessible.selected: current
                     onActiveFocusChanged: {
                         if (activeFocus) viewport.contentY = Math.min(y, Math.max(0, viewport.contentHeight - viewport.height))
                     }
-                    onClicked: glaze.activateWorkspace(modelData.name)
+                    onClicked: Services.WorkspaceCatalog.activateWorkspace(modelData.name)
                     background: Rectangle {
                         anchors.centerIn: parent
                         width: 24
@@ -123,14 +122,14 @@ Item {
     WorkspaceMark {
         anchors.centerIn: parent
         ink: root.emptyColor
-        visible: !glaze.connected && glaze.workspaces.length === 0
+        visible: !Services.WorkspaceCatalog.connected && Services.WorkspaceCatalog.workspaces.length === 0
         Accessible.name: "GlazeWM disconnected"
     }
     WheelHandler {
-        enabled: glaze.connected
+        enabled: Services.WorkspaceCatalog.connected
         onWheel: event => {
             if (event.angleDelta.y !== 0) {
-                glaze.step(event.angleDelta.y > 0 ? -1 : 1)
+                Services.WorkspaceCatalog.step(event.angleDelta.y > 0 ? -1 : 1)
                 event.accepted = true
             }
         }

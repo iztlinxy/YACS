@@ -15,8 +15,10 @@ Item {
     property date now: new Date()
 
     Timer {
-        interval: 1000
-        running: true
+        // The clock displays minutes. Align to the next boundary after each wake.
+        interval: 60000 - (root.now.getSeconds() * 1000 + root.now.getMilliseconds())
+        running: root.visible && root.page === 0
+        onRunningChanged: if (running) root.now = new Date()
         repeat: true
         onTriggered: root.now = new Date()
     }

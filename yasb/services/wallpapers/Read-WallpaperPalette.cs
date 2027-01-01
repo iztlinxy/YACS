@@ -26,54 +26,12 @@ internal static class WallpaperPalette
 
         try
         {
-            string appData = Environment.GetEnvironmentVariable("APPDATA")
-                ?? Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-            string cached = Path.Combine(appData, @"Microsoft\Windows\Themes\TranscodedWallpaper");
-            string path = args.Length == 1 ? args[0] : null;
-            if (String.IsNullOrEmpty(path))
-            {
-                using (var desktop = Registry.CurrentUser.OpenSubKey(@"Control Panel\Desktop"))
-                    path = desktop == null ? null : desktop.GetValue("WallPaper") as string;
-                if (!File.Exists(path)) path = cached;
-                if (!File.Exists(path)) return 0;
-            }
-            if (!File.Exists(path)) throw new FileNotFoundException("Wallpaper image not found.", path);
+            byte[] pixels = LoadWallpaper(args.FirstOrDefault());
+            if (pixels == null) return 0;
 
-            byte[] pixels;
-            try { pixels = ReadPixels(path); }
-            catch
-            {
-                // Explorer may have transcoded a format that this process cannot decode.
-                if (String.Equals(path, cached, StringComparison.OrdinalIgnoreCase) || !File.Exists(cached)) throw;
-                pixels = ReadPixels(cached);
-            }
-
-            var bins = new Bin[4096];
-            var stats = new Statistics();
-            for (int i = 0; i < pixels.Length; i += 4)
-            {
-                if (pixels[i + 3] == 0) continue;
-                int r = pixels[i + 2], g = pixels[i + 1], b = pixels[i];
-                int key = ((r >> 4) << 8) | (g & 240) | (b >> 4);
-                bins[key].Add(r, g, b);
-                stats.Add(r, g, b);
-            }
-            if (stats.n == 0) return 0;
-            var dominant = bins.Where(bin => bin.count > 0).OrderByDescending(bin => bin.count)
-                .Take(ToneCount).Select(bin => bin.Mean()).ToArray();
-            var tones = dominant.OrderBy(Luminance).ToArray();
-            Color primary = dominant[0], secondary = primary;
-            bool extracted = tones.Length >= 10;
-            if (!extracted) ExtractSeeds(pixels, out primary, out secondary);
-            var palettes = new
-            {
-                analysis = stats.Analyse(primary),
-                colors = dominant.Select(Hex).ToArray(),
-                extracted,
-                dark = extracted ? FromTones(tones, true) : ThemePalette(primary, secondary, true),
-                light = extracted ? FromTones(tones.Reverse().ToArray(), false) : ThemePalette(primary, secondary, false)
-            };
-            Console.WriteLine(new JavaScriptSerializer().Serialize(palettes));
+            var palettes = BuildPalettes(pixels);
+            if (palettes != null)
+                Console.WriteLine(new JavaScriptSerializer().Serialize(palettes));
             return 0;
         }
         catch (Exception error)
@@ -81,6 +39,58 @@ internal static class WallpaperPalette
             Console.Error.WriteLine(error.Message);
             return 1;
         }
+    }
+
+    static byte[] LoadWallpaper(string path)
+    {
+        string appData = Environment.GetEnvironmentVariable("APPDATA")
+            ?? Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        string cached = Path.Combine(appData, @"Microsoft\Windows\Themes\TranscodedWallpaper");
+        if (String.IsNullOrEmpty(path))
+        {
+            using (var desktop = Registry.CurrentUser.OpenSubKey(@"Control Panel\Desktop"))
+                path = desktop == null ? null : desktop.GetValue("WallPaper") as string;
+            if (!File.Exists(path)) return File.Exists(cached) ? ReadPixels(cached) : null;
+        }
+        else if (!File.Exists(path))
+            throw new FileNotFoundException("Wallpaper image not found.", path);
+
+        try { return ReadPixels(path); }
+        catch
+        {
+            // Explorer may have transcoded a format that this process cannot decode.
+            if (String.Equals(path, cached, StringComparison.OrdinalIgnoreCase) || !File.Exists(cached)) throw;
+            return ReadPixels(cached);
+        }
+    }
+
+    static object BuildPalettes(byte[] pixels)
+    {
+        var bins = new Bin[4096];
+        var stats = new Statistics();
+        for (int i = 0; i < pixels.Length; i += 4)
+        {
+            if (pixels[i + 3] == 0) continue;
+            int r = pixels[i + 2], g = pixels[i + 1], b = pixels[i];
+            int key = ((r >> 4) << 8) | (g & 240) | (b >> 4);
+            bins[key].Add(r, g, b);
+            stats.Add(r, g, b);
+        }
+        if (stats.n == 0) return null;
+        var dominant = bins.Where(bin => bin.count > 0).OrderByDescending(bin => bin.count)
+            .Take(ToneCount).Select(bin => bin.Mean()).ToArray();
+        var tones = dominant.OrderBy(Luminance).ToArray();
+        Color primary = dominant[0], secondary = primary;
+        bool extracted = tones.Length >= 10;
+        if (!extracted) ExtractSeeds(pixels, out primary, out secondary);
+        return new
+        {
+            analysis = stats.Analyse(primary),
+            colors = dominant.Select(Hex).ToArray(),
+            extracted,
+            dark = extracted ? FromTones(tones, true) : ThemePalette(primary, secondary, true),
+            light = extracted ? FromTones(tones.Reverse().ToArray(), false) : ThemePalette(primary, secondary, false)
+        };
     }
 
     // Same 4-bit RGB buckets and mean colours as tests/manual/Show-WallpaperPalette.ps1.

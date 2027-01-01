@@ -209,7 +209,9 @@ focuses the search field. Resize-mode shortcuts show the **Alt + R** prefix.
 The page uses Settings' scrolling and close button; **Esc** closes Settings.
 
 **Network** scans for Wi-Fi networks and displays the Ethernet connection.
-**Connected devices** manages saved Bluetooth devices. **Audio** selects devices,
+**Connected devices** manages saved Bluetooth devices. Choose **Pair a device in
+Windows** to open Windows Bluetooth settings for discovery and pairing.
+**Audio** selects devices,
 adjusts levels and controls mute. Use **App volumes** to refresh the application
 list and mix sessions independently. **Updates** compares the local YACS version
 with published YACS releases and applies file updates to copies installed from the release ZIP.
@@ -238,13 +240,16 @@ in rounded cards. Search for a city or region, select a result and press
 **Apply location** to update the dashboard's weather location. **Clear location**
 removes the saved city. Weather units switch between Celsius with km/h and
 Fahrenheit with mph; CPU and GPU temperature units can be chosen independently.
-Choose a 12-hour or 24-hour clock. The YACS interface is currently English.
+Choose a 12-hour or 24-hour clock and a regional format for dates and calendar
+labels (US or UK English, Spanish for Spain or Mexico, French for France,
+German for Germany or Brazilian Portuguese). The YACS interface stays in English.
 The system language button opens Windows language settings.
 
 **About** shows the installed YACS version, platform and project credits,
 with links to the repository, releases and upstream projects.
 
-**Apps** and **Services** are under development. User preferences
+**Launcher** configures search providers. **Services** controls lyrics and
+clipboard history. User preferences
 are stored in `%LOCALAPPDATA%\YASB\data\IztliDots\preferences.json`.
 
 All Settings pages share Wallpaper & Style's rounded cards, spacing, regular

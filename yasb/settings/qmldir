@@ -5,3 +5,4 @@ singleton Symbols 1.0 Symbols.qml
 UiText 1.0 UiText.qml
 SchemeSwatch 1.0 SchemeSwatch.qml
 MaterialIcon 1.0 MaterialIcon.qml
+CitySearch 1.0 CitySearch.qml

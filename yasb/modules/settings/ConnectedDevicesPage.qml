@@ -122,37 +122,19 @@ Column {
                 width: deviceRows.width
                 height: 46
                 glyph: Symbols.add
-                text: "Pair new device"
+                objectName: "pairInWindows"
+                text: "Pair a device in Windows"
                 onClicked: root.openBluetoothSettings()
                 onActiveFocusChanged: if (activeFocus) root.revealRequested(pair)
             }
         }
     }
 
-    SettingsSurface {
+    UiText {
         width: root.width
-        height: visibilityRows.implicitHeight
-
-        // Windows manages these states outside YASB's BluetoothMonitor.
-        Column {
-            id: visibilityRows
-            width: parent.width
-            SettingRow {
-                width: parent.width
-                grouped: true
-                text: "Discoverable"
-                description: "Allow nearby devices to find this one"
-                enabled: false
-            }
-            Divider { width: visibilityRows.width }
-            SettingRow {
-                width: parent.width
-                grouped: true
-                text: "Pairable"
-                description: "Allow nearby devices to pair with this one"
-                enabled: false
-            }
-        }
+        text: "Windows manages Bluetooth discovery and pairing."
+        wrapMode: Text.WordWrap
+        color: Caelestia.muted
     }
     UiText {
         width: root.width

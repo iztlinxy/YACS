@@ -22,6 +22,8 @@ ColumnLayout {
     }
     spacing: 18
 
+    CitySearch { id: cities; forecast: root.weather }
+
     function applyLocation() {
         if (!selectedLocation) return
         weather.setLocation(selectedLocation)
@@ -141,11 +143,11 @@ ColumnLayout {
                 }
                 onTextChanged: {
                     root.selectedLocation = null
-                    root.weather.search(text.trim())
+                    cities.search(text)
                 }
                 onAccepted: {
-                    if (!root.selectedLocation && !root.weather.searching && root.weather.searchResults.length)
-                        root.selectedLocation = root.weather.searchResults[0]
+                    if (!root.selectedLocation && cities.results.length)
+                        root.selectedLocation = cities.results[0]
                     root.applyLocation()
                 }
                 onActiveFocusChanged: if (activeFocus) root.revealRequested(citySearch)
@@ -153,11 +155,11 @@ ColumnLayout {
 
             ColumnLayout {
                 Layout.fillWidth: true
-                visible: root.searchingCity && !root.weather.searching
+                visible: cities.results.length > 0
                 spacing: 3
 
                 Repeater {
-                    model: root.searchingCity && !root.weather.searching ? root.weather.searchResults : []
+                    model: cities.results
                     delegate: SettingsAction {
                         id: cityResult
                         required property var modelData
@@ -211,9 +213,9 @@ ColumnLayout {
             RegionText {
                 Layout.fillWidth: true
                 visible: text !== ""
-                text: root.searchingCity ? root.weather.searchError || (root.weather.searching ? "Searching…"
-                    : !root.weather.searchResults.length ? "No matching locations" : "") : root.weather.error
-                color: root.weather.searchError || (!root.searchingCity && root.weather.error) ? Caelestia.error : Caelestia.muted
+                text: root.searchingCity ? cities.error || (cities.busy ? "Searching…"
+                    : !cities.results.length ? "No matching locations" : "") : root.weather.error
+                color: cities.error || (!root.searchingCity && root.weather.error) ? Caelestia.error : Caelestia.muted
             }
         }
     }
@@ -265,6 +267,22 @@ ColumnLayout {
         spacing: 6
 
         SettingsHeading { text: "Time & date" }
+        RegionRow {
+            Layout.fillWidth: true
+            title: "Regional format"
+            description: "Dates and calendar labels"
+            RegionChoice {
+                objectName: "regionLocaleChoice"
+                Layout.preferredWidth: Math.min(220, root.width * 0.5)
+                names: Desktop.regionLocales.map(code => {
+                    const locale = Qt.locale(code)
+                    return locale.nativeLanguageName + " (" + code.split("_")[1] + ")"
+                })
+                current: Desktop.regionLocales.indexOf(Desktop.localeName)
+                Accessible.name: "Regional format"
+                onChosen: index => Desktop.setRegionLocale(Desktop.regionLocales[index])
+            }
+        }
         RegionRow {
             Layout.fillWidth: true
             title: "Clock format"

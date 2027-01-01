@@ -129,6 +129,43 @@ QtObject {{
             self.assertEqual(json.loads(page.property("saved")), values)
             page.deleteLater()
 
+    def test_bluetooth_settings(self):
+        with tempfile.TemporaryDirectory() as folder:
+            engine = settings_engine(folder, "{}")
+            module = Path(folder) / "Yasb"
+            with (module / "qmldir").open("a") as file:
+                file.write("BluetoothMonitor 1.0 BluetoothMonitor.qml\n")
+            (module / "BluetoothMonitor.qml").write_text("""import QtQml
+QtObject {
+    objectName: "monitor"
+    property bool watching
+    property bool radioOn: true
+    property bool busy: false
+    property string error: ""
+    property string pending: ""
+    property var devices: []
+    signal statusChanged()
+}
+""")
+            component = QQmlComponent(engine)
+            component.setData(f'''
+import QtQuick
+import "{(YASB / 'modules/settings').as_uri()}" as Settings
+Settings.ConnectedDevicesPage {{ width: 400; active: true }}
+'''.encode(), QUrl())
+            page = component.create()
+            self.assertIsNotNone(page, component.errorString())
+            monitor = page.findChild(QObject, "monitor")
+            self.assertTrue(monitor.property("watching"))
+            self.assertIn("Windows", page.findChild(QObject, "pairInWindows").property("text"))
+            page.setProperty("expandedAddress", "device")
+            monitor.setProperty("radioOn", False)
+            monitor.statusChanged.emit()
+            self.assertEqual(page.property("expandedAddress"), "")
+            page.setProperty("active", False)
+            self.assertFalse(monitor.property("watching"))
+            page.deleteLater()
+
     def test_language_region_controls(self):
         with tempfile.TemporaryDirectory() as folder:
             engine = settings_engine(folder, "{}")
@@ -170,6 +207,7 @@ Window {{
     property bool hasLocation: region.weather.hasLocation
     property string city: region.weather.location.name || ""
     property string query: region.weather.query
+    property QtObject provider: region.weather
     property real pageHeight: region.implicitHeight
     Settings.LanguageRegionPage {{ id: region; width: parent.width }}
     Performance.PerformanceChip {{
@@ -189,6 +227,21 @@ Window {{
             clear = window.findChild(QObject, "clearWeatherLocation")
             self.assertFalse(apply.property("enabled"))
             self.assertFalse(clear.property("enabled"))
+            provider = window.property("provider")
+            search.setProperty("text", "Ma")
+            provider.setProperty("searching", True)
+            search.setProperty("text", "Mad")
+            search.setProperty("text", "Paris")
+            self.assertEqual(window.property("query"), "Ma")
+            provider.setProperty("searching", False)
+            search.accepted.emit()
+            self.assertFalse(window.property("hasLocation"))
+            QTest.qWait(20)
+            self.assertEqual(window.property("query"), "Paris")
+            provider.setProperty("searchError", "Offline")
+            search.accepted.emit()
+            self.assertFalse(window.property("hasLocation"))
+            provider.setProperty("searchError", "")
             search.setProperty("text", "Madrid")
             self.assertEqual(window.property("query"), "Madrid")
             self.assertFalse(window.property("hasLocation"))
@@ -206,7 +259,13 @@ Window {{
             self.assertEqual(saved["weatherUnits"], "imperial")
             self.assertEqual(saved["systemTemperatureUnit"], "fahrenheit")
             self.assertTrue(saved["clock24"])
-            self.assertIsNone(window.findChild(QObject, "regionLocaleChoice"))
+            locale = window.findChild(QObject, "regionLocaleChoice")
+            self.assertEqual(locale.property("count"), 7)
+            for index, code in enumerate(("en_US", "en_GB", "es_ES", "es_MX", "fr_FR", "de_DE", "pt_BR")):
+                locale.activated.emit(index)
+                self.assertEqual(json.loads(window.property("saved")).get("localeName", "en_US"), code)
+                self.assertEqual(locale.property("currentIndex"), index)
+                self.assertIn(code[-2:], locale.property("currentText"))
             chip = window.findChild(QObject, "temperatureChip")
             self.assertTrue(any(child.property("text") == "122 °F" for child in chip.children()))
             window.findChild(QObject, "systemTemperatureChoice").activated.emit(0)
@@ -215,7 +274,7 @@ Window {{
                 window.setWidth(width)
                 QTest.qWait(30)
                 self.assertGreater(window.property("pageHeight"), 0)
-                for name in ("weatherUnitsChoice", "systemTemperatureChoice", "clockFormatChoice"):
+                for name in ("regionLocaleChoice", "weatherUnitsChoice", "systemTemperatureChoice", "clockFormatChoice"):
                     choice = window.findChild(QObject, name)
                     point = choice.mapToScene(choice.position() * 0)
                     self.assertGreaterEqual(point.x(), 0)

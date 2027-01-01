@@ -15,6 +15,7 @@ Item {
     readonly property var locale: Qt.locale(Desktop.localeName)
     readonly property bool picking: expanded && field.text.trim().length > 1
     onExpandedChanged: if (!expanded) field.clear()
+    CitySearch { id: cities; forecast: root.weather }
 
     component SkyIcon: MaterialIcon {
         required property string condition
@@ -110,9 +111,8 @@ Item {
             selectedTextColor: Caelestia.primaryInk
             placeholderTextColor: Caelestia.muted
             background: Rectangle { radius: 20; color: Caelestia.high }
-            onTextEdited: root.weather.search(text.trim())
-            onAccepted: if (root.picking && !root.weather.searching && root.weather.searchResults.length)
-                root.pick(root.weather.searchResults[0])
+            onTextChanged: cities.search(text)
+            onAccepted: if (root.picking && cities.results.length) root.pick(cities.results[0])
         }
         DashboardButton {
             x: 720
@@ -136,8 +136,8 @@ Item {
             y: 60
             width: parent.width; height: 318
             clip: true
-            visible: root.picking && !root.weather.searching
-            model: root.weather.searchResults
+            visible: root.picking && cities.results.length > 0
+            model: cities.results
             spacing: 4
             ScrollBar.vertical: ScrollBar {}
             delegate: DashboardButton {
@@ -185,8 +185,8 @@ Item {
         UiText {
             anchors.bottom: parent.bottom
             width: parent.width
-            text: root.picking ? root.weather.searchError || (root.weather.searching ? "Searching…"
-                : !root.weather.searchResults.length ? "No results" : "")
+            text: root.picking ? cities.error || (cities.busy ? "Searching…"
+                : !cities.results.length ? "No results" : "")
                 : root.weather.error || (root.weather.ready ? "Forecast from Open-Meteo" : "")
             horizontalAlignment: Text.AlignHCenter
             elide: Text.ElideRight

@@ -9,8 +9,9 @@ QtObject {
     property string lastConfig: ""
     readonly property bool connected: connection.connected
     readonly property var workspaces: {
-        const live = new Map(connection.workspaces.map(item => [item.name, item]))
-        const names = Array.from(new Set(configuredNames.concat(connection.workspaces.map(item => item.name))))
+        const active = connected ? connection.workspaces : []
+        const live = new Map(active.map(item => [item.name, item]))
+        const names = Array.from(new Set(configuredNames.concat(active.map(item => item.name))))
         names.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
         return names.map(name => live.get(name) || {
             name: name, displayName: "", focused: false, displayed: false,
@@ -42,7 +43,7 @@ QtObject {
         const file = candidates.find(path => path && FileStore.exists(path))
         if (!file) return
         const config = FileStore.read(file)
-        if (config === lastConfig) return
+        if (!config || config === lastConfig) return
         lastConfig = config
         const names = []
         let inside = false
@@ -82,9 +83,9 @@ QtObject {
         }
     }
     function activateWorkspace(name) {
-        if (!connected) return
+        if (!connected || !name) return
         if (connection.workspaces.some(item => item.name === name)) connection.activateWorkspace(name)
-        else {
+        else if (configuredNames.includes(name) && !focusCommand.running) {
             // Dormant workspaces are not in IPC's list yet; focusing by name creates them.
             focusCommand.command = ["glazewm.exe", "command", "focus", "--workspace", name]
             focusCommand.run()
@@ -94,7 +95,8 @@ QtObject {
         if (!connected || workspaces.length === 0) return
         let index = workspaces.findIndex(item => item.focused)
         if (index < 0) index = workspaces.findIndex(item => item.displayed)
-        const next = (Math.max(0, index) + direction + workspaces.length) % workspaces.length
+        if (index < 0 && direction < 0) index = 0
+        const next = (index + direction + workspaces.length) % workspaces.length
         activateWorkspace(workspaces[next].name)
     }
 }

@@ -30,6 +30,8 @@ QtObject {
     property string password
     property bool connected: false
     property var recording: ({active:false})
+    property int toggles: 0
+    function toggleRecord() { toggles++ }
     signal obsChanged()
 }
 ''')
@@ -40,6 +42,8 @@ QtObject { function value(key) { return "" } }
     (module / "GlazewmWorkspaceList.qml").write_text('''import QtQml
 QtObject {
     property var workspaces: []
+    property string activated: ""
+    function activateWorkspace(name) { activated = name }
     property bool connected: false
     property bool monitorExclusive
     property var appIcons
@@ -111,6 +115,20 @@ Item {
     QTest.qWait(80)
     observations["obsTimeout"] = evaluate("""
         [x.utilities.obsStarting, x.utilities.obsStartMessage]
+    """)
+    observations["obsReconnect"] = evaluate("""
+        const obs = x.utilities
+        obs.startObsRecording()
+        obs.obsLauncher.running = false
+        obs.obsLauncher.finished(2)
+        const waiting = obs.waitingForObs && obs.obsStarting
+        obs.recorder.connected = true
+        obs.recorder.obsChanged()
+        obs.recorder.obsChanged()
+        obs.startObsRecording()
+        obs.recorder.recording = {active:true}
+        obs.recorder.obsChanged()
+        ;[waiting, obs.recorder.toggles, obs.waitingForObs, obs.obsStarting, obs.obsStartMessage]
     """)
     observations["reservedAlias"] = evaluate("""
         x.prefs.setAlias("weather", "media", true)
@@ -199,6 +217,15 @@ Item {
         x.notices.post("three", "", "x", {})
         ;[resumed, cleared, x.notices.expiry.running]
     """)
+    observations["silenceApplications"] = evaluate("""
+        const queue = x.notices
+        queue.clear()
+        queue.post("app", "", "", {origin:"windows"})
+        queue.post("local", "", "")
+        queue.post("another", "", "", {origin:"windows"})
+        queue.silenceApplications()
+        ;[queue.current.title, queue.pending.length, queue.expiry.running]
+    """)
     for label, content in (
         ("project", (YASB.parent / "glazewm/config.yaml").read_text(encoding="utf-8-sig")),
         ("unindented", "workspaces:\n- name: '1'\n- name: '2'\n"),
@@ -219,6 +246,23 @@ Item {
         x.store.data = "workspaces:\\n  - name: 'new'"
         x.secondFrame.catalog.refreshConfig()
         ;[shared, unchanged, x.catalog.configuredNames]
+    """)
+    observations["reconnect"] = evaluate("""
+        const ws = x.catalog
+        ws.configuredNames = ["1", "2"]
+        ws.connection.workspaces = [{name:"3", focused:true}]
+        ws.step(1)
+        const offline = ws.workspaces.map(item => item.name)
+        const blocked = !ws.focusCommand.running
+        ws.connection.connected = true
+        ws.step(1)
+        const dormant = ws.focusCommand.command.slice(-1)[0]
+        ws.focusCommand.complete("")
+        ws.connection.workspaces = [{name:"1"}, {name:"2"}]
+        ws.step(1)
+        const forward = ws.connection.activated
+        ws.step(-1)
+        ;[offline, blocked, dormant, forward, ws.connection.activated]
     """)
     obj.deleteLater()
     QTest.qWait(5)

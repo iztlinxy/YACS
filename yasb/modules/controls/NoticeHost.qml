@@ -15,6 +15,8 @@ Item {
     readonly property var events: NoticeEvents
     implicitWidth: 0
     implicitHeight: 0
+    // Removing the host screen can destroy the card without a hover exit.
+    Component.onDestruction: if (Notices) Notices.paused = false
 
     Timer {
         interval: 1000

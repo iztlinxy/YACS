@@ -39,6 +39,15 @@ class DesktopEdgeTests(unittest.TestCase):
             with self.subTest(case=case):
                 self.assertEqual(self.observed[case]["actual"], self.observed[case]["expected"])
 
+    def test_workspace_reconnect(self):
+        self.assertEqual(self.observed["reconnect"], [["1", "2"], True, "1", "1", "2"])
+
+    def test_silence_preserves_local_notices(self):
+        self.assertEqual(self.observed["silenceApplications"], ["local", 0, True])
+
+    def test_obs_reconnect_sends_one_request(self):
+        self.assertEqual(self.observed["obsReconnect"], [True, 1, False, False, ""])
+
     def test_obs_start_requires_confirmation(self):
         launch = self.observed["obsProcessWithoutConfirmation"]
         self.assertFalse(launch["active"])

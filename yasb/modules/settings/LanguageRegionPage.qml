@@ -33,7 +33,7 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: 6
 
-        SectionLabel { text: "Language" }
+        SettingsHeading { text: "Language" }
         RegionRow {
             Layout.fillWidth: true
             title: "System language"
@@ -63,7 +63,7 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: 6
 
-        SectionLabel { text: "Weather" }
+        SettingsHeading { text: "Weather" }
         SettingsCard {
             Layout.fillWidth: true
             radius: 22
@@ -222,7 +222,7 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: 6
 
-        SectionLabel { text: "Units" }
+        SettingsHeading { text: "Units" }
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 2
@@ -264,7 +264,7 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: 6
 
-        SectionLabel { text: "Time & date" }
+        SettingsHeading { text: "Time & date" }
         RegionRow {
             Layout.fillWidth: true
             title: "Clock format"
@@ -280,14 +280,6 @@ ColumnLayout {
         }
     }
 
-    component SectionLabel: UiText {
-        Layout.fillWidth: true
-        Layout.leftMargin: 6
-        font.pixelSize: 13
-        color: Caelestia.muted
-        Accessible.role: Accessible.Heading
-        Accessible.name: text
-    }
     component RegionText: UiText {
         font.pixelSize: 12
         wrapMode: Text.WordWrap

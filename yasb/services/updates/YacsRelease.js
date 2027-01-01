@@ -32,3 +32,19 @@ function releaseHistory(releases, includeBeta) {
     }
     return history.sort((left, right) => compareVersions(right.version, left.version))
 }
+
+// Keep the installed release visible even when it is older than the latest six.
+function timeline(releases, installedVersion) {
+    const limit = 6
+    const rows = releases.slice(0, limit)
+    const version = parseVersion(installedVersion)
+    if (!version || !rows.length || rows.some(row => row.version.value === installedVersion))
+        return rows
+
+    const published = releases.find(row => row.version.value === installedVersion)
+    const entry = published ?? { version, tag: "v" + installedVersion, localOnly: true }
+    if (rows.length === limit) rows.pop()
+    const index = rows.findIndex(row => compareVersions(version, row.version) > 0)
+    rows.splice(index < 0 ? rows.length : index, 0, entry)
+    return rows
+}

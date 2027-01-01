@@ -21,6 +21,31 @@ from desktop_support import (
 
 
 class UpdateTests(unittest.TestCase):
+    def test_timeline_keeps_installed_release_without_mutating_history(self):
+        engine = QJSEngine()
+        script = (YASB / "services/updates/YacsRelease.js").read_text(encoding="utf-8")
+        result = engine.evaluate(script + """
+const releases = releaseHistory([1, 2, 3, 4, 5, 6, 7].map(n => ({ tag_name: "v1." + n + ".0" })), false)
+const older = timeline(releases, "1.1.0")
+const local = timeline(releases, "1.6.1")
+const checks = {
+    older: older.map(row => row.tag),
+    published: older[5] === releases[6],
+    local: local[1].localOnly && local[1].tag,
+    latest: timeline(releases, "2.0.0")[0].tag,
+    empty: timeline([], "1.0.0").length,
+    invalid: timeline(releases, "bad")[5].tag,
+    original: releases.length
+}
+checks
+""")
+        self.assertFalse(result.isError(), result.toString())
+        self.assertEqual(result.toVariant(), {
+            "older": ["v1.7.0", "v1.6.0", "v1.5.0", "v1.4.0", "v1.3.0", "v1.1.0"],
+            "published": True, "local": "v1.6.1", "latest": "v2.0.0",
+            "empty": 0, "invalid": "v1.2.0", "original": 7,
+        })
+
     def test_yacs_release_order(self):
         engine = QJSEngine()
         script = (YASB / "services/updates/YacsRelease.js").read_text(encoding="utf-8")

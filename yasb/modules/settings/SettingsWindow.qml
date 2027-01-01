@@ -67,21 +67,18 @@ Window {
         WallpaperPage {
             screenName: root.owner.Screen.name
             viewportHeight: page.height
-            onRevealRequested: item => page.reveal(item)
         }
     }
     Component {
         id: networkPage
         NetworkPage {
             active: root.visible
-            onRevealRequested: item => page.reveal(item)
         }
     }
     Component {
         id: devicesPage
         ConnectedDevicesPage {
             active: root.visible
-            onRevealRequested: item => page.reveal(item)
         }
     }
     Component {
@@ -89,54 +86,42 @@ Window {
         AudioPage {
             output: root.output
             input: root.input
-            onRevealRequested: item => page.reveal(item)
         }
     }
     Component {
         id: servicesPage
-        ServicesPage {
-            onRevealRequested: item => page.reveal(item)
-        }
+        ServicesPage {}
     }
     Component {
         id: launcherPage
-        LauncherPage {
-            onRevealRequested: item => page.reveal(item)
-        }
+        LauncherPage {}
     }
     Component {
         id: panelsPage
         PanelsPage {
             onLauncherRequested: root.sectionIndex = root.sections.findIndex(entry => entry.title === "Launcher")
-            onRevealRequested: item => page.reveal(item)
         }
     }
     Component {
         id: shortcutsPage
-        ShortcutsPage {
-            onRevealRequested: item => page.reveal(item)
-        }
+        ShortcutsPage {}
     }
     Component {
         id: updatesPage
         UpdatesPage {
             monitor: Services.YacsUpdates
-            onRevealRequested: item => page.reveal(item)
         }
     }
 
     Component {
         id: regionPage
-        LanguageRegionPage {
-            onRevealRequested: item => page.reveal(item)
-        }
+        LanguageRegionPage {}
     }
 
     Component {
         id: aboutPage
         AboutPage {
             version: Services.YacsUpdates.installedVersion
-            onRevealRequested: item => page.reveal(item)
         }
     }
 
@@ -353,36 +338,20 @@ Window {
                     readonly property int verticalPadding: 16
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    contentHeight: options.y + options.implicitHeight + verticalPadding
+                    contentHeight: sectionLoader.height + 2 * verticalPadding
 
-                    Column {
-                        id: options
+                    Loader {
+                        id: sectionLoader
                         x: page.horizontalPadding
                         y: page.verticalPadding
                         width: Math.max(1, page.width - 2 * page.horizontalPadding - 8)
-                        spacing: 5
-
-                        Loader {
-                            id: sectionLoader
-                            width: options.width
-                            active: root.visible && !!root.section.page
-                            visible: active
-                            sourceComponent: root.section.page ?? null
-                            onLoaded: (item as ShortcutsPage)?.focusSearch()
-                        }
-                        SettingsCard {
-                            width: options.width
-                            visible: !root.section.page
-                            UiText {
-                                Layout.fillWidth: true
-                                text: "Page under construction"
-                                Accessible.role: Accessible.StaticText
-                                Accessible.name: text
-                                wrapMode: Text.WordWrap
-                                font.pixelSize: 14
-                                color: Caelestia.muted
-                            }
-                        }
+                        active: root.visible
+                        sourceComponent: root.section.page
+                        onLoaded: (item as ShortcutsPage)?.focusSearch()
+                    }
+                    Connections {
+                        target: sectionLoader.item
+                        function onRevealRequested(item: Item) { page.reveal(item) }
                     }
                 }
             }

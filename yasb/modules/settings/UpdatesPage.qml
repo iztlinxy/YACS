@@ -26,20 +26,7 @@ ColumnLayout {
         return "You're up to date"
     }
     readonly property bool busy: monitor.checking || monitor.applying
-    readonly property var history: {
-        const releases = monitor.history ?? []
-        const rows = releases.slice(0, 6)
-        const version = Release.parseVersion(monitor.installedVersion)
-        if (!version || !releases.length || rows.some(row => row.version.value === version.value))
-            return rows
-
-        const published = releases.find(row => row.version.value === version.value)
-        const entry = published ?? { version, tag: "v" + version.value, localOnly: true }
-        if (rows.length === 6) rows.pop()
-        const index = rows.findIndex(row => Release.compareVersions(version, row.version) > 0)
-        rows.splice(index < 0 ? rows.length : index, 0, entry)
-        return rows
-    }
+    readonly property var history: Release.timeline(monitor.history ?? [], monitor.installedVersion)
     property string launchError: ""
     spacing: 18
 
@@ -146,7 +133,7 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: 6
 
-        SectionLabel { text: "General" }
+        SettingsHeading { text: "General" }
         SettingsSurface {
             Layout.fillWidth: true
             implicitHeight: general.implicitHeight
@@ -253,82 +240,18 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: 6
 
-        SectionLabel { text: "Version History" }
+        SettingsHeading { text: "Version History" }
         SettingsCard {
             Layout.fillWidth: true
             radius: 22
 
-            Column {
-                id: timeline
+            ReleaseTimeline {
                 objectName: "versionTimeline"
                 Layout.fillWidth: true
-
-                Repeater {
-                    model: root.history
-                    delegate: Button {
-                        id: releaseEntry
-                        required property var modelData
-                        required property int index
-                        readonly property bool installed: modelData.version.value === root.monitor.installedVersion
-                        objectName: "release_" + modelData.tag
-                        width: timeline.width
-                        height: 34
-                        leftPadding: 30
-                        rightPadding: 8
-                        text: modelData.tag
-                        enabled: !modelData.localOnly
-                        hoverEnabled: enabled
-                        Accessible.name: text + (installed ? ", installed version" : "") + (enabled ? ". View release." : "")
-                        onClicked: root.openLink(root.monitor.releasesUrl + "/tag/" + modelData.tag)
-                        onActiveFocusChanged: if (activeFocus) root.revealRequested(releaseEntry)
-
-                        background: Rectangle {
-                            radius: 10
-                            color: releaseEntry.hovered ? Caelestia.high : "transparent"
-                            border.width: releaseEntry.visualFocus ? 1 : 0
-                            border.color: Caelestia.primary
-                        }
-                        Rectangle {
-                            x: 8
-                            y: releaseEntry.index === 0 ? 17 : 0
-                            width: 1
-                            height: root.history.length === 1 ? 0
-                                : releaseEntry.index === 0 || releaseEntry.index === root.history.length - 1 ? 17 : 34
-                            color: Caelestia.divider
-                        }
-                        Rectangle {
-                            x: 8.5 - width / 2
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: 29
-                            height: width
-                            radius: width / 2
-                            color: releaseEntry.installed ? Caelestia.primaryContainer : "transparent"
-                            Rectangle {
-                                anchors.centerIn: parent
-                                width: releaseEntry.installed ? 15 : 5
-                                height: width
-                                radius: width / 2
-                                color: releaseEntry.installed ? Caelestia.primary : Caelestia.divider
-                            }
-                        }
-                        contentItem: RowLayout {
-                            spacing: 6
-                            MaterialIcon {
-                                text: Symbols.sell
-                                font.pixelSize: 15
-                                color: releaseEntry.installed ? Caelestia.text : Caelestia.muted
-                            }
-                            UpdateText {
-                                Layout.fillWidth: true
-                                text: releaseEntry.text
-                                font.pixelSize: 12
-                                color: releaseEntry.installed ? Caelestia.text : Caelestia.muted
-                                elide: Text.ElideRight
-                                wrapMode: Text.NoWrap
-                            }
-                        }
-                    }
-                }
+                history: root.history
+                installedVersion: root.monitor.installedVersion
+                onReleaseRequested: tag => root.openLink(root.monitor.releasesUrl + "/tag/" + tag)
+                onRevealRequested: item => root.revealRequested(item)
             }
             UpdateText {
                 Layout.fillWidth: true
@@ -347,14 +270,6 @@ ColumnLayout {
         }
     }
 
-    component SectionLabel: UpdateText {
-        Layout.fillWidth: true
-        Layout.leftMargin: 6
-        font.pixelSize: 13
-        color: Caelestia.muted
-        Accessible.role: Accessible.Heading
-        Accessible.name: text
-    }
     component Divider: Rectangle {
         width: parent.width
         height: 1

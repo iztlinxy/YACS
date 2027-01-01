@@ -23,6 +23,20 @@ ColumnLayout {
         return arrows[key] ?? key.charAt(0).toUpperCase() + key.slice(1)
     }
 
+    function matchesShortcut(entry, chordQuery, terms) {
+        if (chordQuery) {
+            if (entry.mode === "resize" && chordQuery === "alt+r") return true
+            const matches = value => value === chordQuery || value.startsWith(chordQuery + "+")
+            return entry.keys.some(chord => matches(chord)
+                || matches(chord.split("+").map(key => keyLabel(key).toLowerCase()).join("+")))
+        }
+        if (!terms.length) return true
+        const keys = entry.keys.join("+").split("+")
+        const text = [entry.source, entry.group, entry.description, entry.mode === "resize" ? "alt+r" : "",
+            ...entry.commands, ...keys, ...keys.map(key => keyLabel(key))].join(" ").toLowerCase()
+        return terms.every(term => text.includes(term))
+    }
+
     function filteredGroups(queryText: string, source: string): var {
         const query = queryText.trim().toLowerCase()
         const chordQuery = /^(?:[\w←→↑↓]+\s*\+\s*)+[\w←→↑↓]+$/.test(query)
@@ -33,20 +47,7 @@ ColumnLayout {
             "GlazeWM · Move windows", "GlazeWM · Resize mode"]
         for (const entry of Catalog.entries) {
             if (source !== "All apps" && entry.source !== source) continue
-            const keys = entry.keys.join("+").split("+")
-            const keyLabels = keys.map(key => root.keyLabel(key))
-            const text = [entry.source, entry.group, entry.description, entry.mode === "resize" ? "alt+r" : "", ...entry.commands,
-                ...keys, ...keyLabels].join(" ").toLowerCase()
-            if (chordQuery) {
-                if (entry.mode === "resize" && chordQuery === "alt+r") {
-                    // Include the actions available after entering resize mode.
-                } else
-                if (!entry.keys.some(chord => {
-                    const labels = chord.split("+").map(key => root.keyLabel(key).toLowerCase()).join("+")
-                    return chord === chordQuery || chord.startsWith(chordQuery + "+")
-                        || labels === chordQuery || labels.startsWith(chordQuery + "+")
-                })) continue
-            } else if (!terms.every(term => text.includes(term))) continue
+            if (!matchesShortcut(entry, chordQuery, terms)) continue
 
             const heading = entry.source === entry.group ? entry.group : entry.source + " · " + entry.group
             if (!groupsByTitle.has(heading)) {
@@ -191,15 +192,7 @@ ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 6
 
-                        ShortcutText {
-                            Layout.fillWidth: true
-                            Layout.leftMargin: 6
-                            text: section.modelData.title
-                            font.pixelSize: 13
-                            color: Caelestia.muted
-                            wrapMode: Text.WordWrap
-                            Accessible.role: Accessible.Heading
-                        }
+                        SettingsHeading { text: section.modelData.title }
                         SettingsCard {
                             Layout.fillWidth: true
                             Repeater {
@@ -219,7 +212,7 @@ ColumnLayout {
     SettingsCard {
         Layout.fillWidth: true
         visible: root.groups.length === 0
-        ShortcutText {
+        UiText {
             Layout.fillWidth: true
             text: "No matching shortcuts."
             font.pixelSize: 14
@@ -228,70 +221,45 @@ ColumnLayout {
         }
     }
 
-    component ShortcutText: Text {
-        font.family: Typography.sans
-        font.variableAxes: Typography.sansAxes
-    }
-
     component ShortcutRow: Rectangle {
         id: shortcut
         required property var entry
         Accessible.role: Accessible.StaticText
         Accessible.name: entry.keys.join(" or ") + ". " + entry.description
-        implicitHeight: entry.mode === "resize" ? resizeDetails.implicitHeight + 8 : Math.max(28, row.implicitHeight + 4)
+        readonly property bool resizeMode: entry.mode === "resize"
+        implicitHeight: Math.max(28, row.implicitHeight + 2 * row.anchors.margins)
         radius: 12
         color: hover.hovered ? Caelestia.low : "transparent"
         HoverHandler { id: hover }
-        ColumnLayout {
-            id: resizeDetails
-            visible: shortcut.entry.mode === "resize"
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
-            anchors.margins: 4
-            spacing: 2
-            ShortcutText {
+
+        GridLayout {
+            id: row
+            columns: shortcut.resizeMode ? 1 : 2
+            anchors.fill: parent
+            anchors.margins: shortcut.resizeMode ? 4 : 2
+            columnSpacing: 8
+            rowSpacing: 2
+
+            UiText {
+                visible: shortcut.resizeMode
                 Layout.fillWidth: true
                 text: "Alt + R → " + shortcut.entry.keys.map(key => root.keyLabel(key)).join(" / ")
                 font.pixelSize: 13
                 font.weight: Font.DemiBold
                 color: Caelestia.primary
             }
-            ShortcutText {
-                Layout.fillWidth: true
-                text: shortcut.entry.description
-                font.pixelSize: 13
-                color: Caelestia.text
-                wrapMode: Text.Wrap
-            }
-        }
-        RowLayout {
-            id: row
-            visible: shortcut.entry.mode !== "resize"
-            anchors.fill: parent
-            anchors.margins: 2
-            spacing: 8
-
             Flow {
                 id: keyBindings
+                visible: !shortcut.resizeMode
                 Layout.preferredWidth: Math.min(124, shortcut.width * 0.43)
                 spacing: 3
                 Repeater {
-                    model: shortcut.entry.keys
+                    model: shortcut.resizeMode ? [] : shortcut.entry.keys
                     delegate: Row {
                         id: chord
-                        required property int index
                         required property string modelData
-                        width: shortcut.entry.mode === "resize" ? implicitWidth : keyBindings.width
+                        width: keyBindings.width
                         spacing: 3
-                        ShortcutText {
-                            visible: shortcut.entry.mode === "resize" && chord.index > 0
-                            height: 22
-                            verticalAlignment: Text.AlignVCenter
-                            text: "or"
-                            color: Caelestia.muted
-                            font.pixelSize: 11
-                        }
                         Repeater {
                             model: chord.modelData.split("+")
                             delegate: Rectangle {
@@ -301,7 +269,7 @@ ColumnLayout {
                                 radius: 4
                                 color: Caelestia.high
                                 border.color: Caelestia.divider
-                                ShortcutText {
+                                UiText {
                                     id: keyText
                                     anchors.centerIn: parent
                                     text: root.keyLabel(parent.modelData)
@@ -313,7 +281,7 @@ ColumnLayout {
                     }
                 }
             }
-            ShortcutText {
+            UiText {
                 Layout.fillWidth: true
                 text: shortcut.entry.description
                 font.pixelSize: 13

@@ -34,11 +34,12 @@ QtObject {
     }
     function dismiss() {
         expiry.stop()
-        paused = false
         const next = pending[0] ?? null
         pending = pending.slice(1)
+        // Replacing the card under a stationary pointer sends no new hover event.
         current = next
-        if (current) expiry.restart()
+        if (!current) paused = false
+        else if (!paused) expiry.restart()
     }
     function clear() {
         expiry.stop()

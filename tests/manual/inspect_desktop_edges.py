@@ -91,6 +91,26 @@ Item {
         ;({message:x.utilities.obsStartMessage, starting:x.utilities.obsStarting,
            timeout:x.utilities.obsStartWait.running, active:x.utilities.recorder.recording.active})
     """)
+    observations["obsConfirmation"] = evaluate("""
+        const service = x.utilities
+        service.startObsRecording()
+        const duplicate = service.obsLauncher.running
+        service.recorder.connected = true
+        service.recorder.recording = {active:true}
+        service.recorder.obsChanged()
+        ;[duplicate, service.obsStarting, service.obsStartMessage]
+    """)
+    evaluate("""
+        x.utilities.recorder.connected = false
+        x.utilities.recorder.recording = {active:false}
+        x.utilities.startObsRecording()
+        x.utilities.obsLauncher.complete("")
+        x.utilities.obsStartWait.interval = 10
+    """)
+    QTest.qWait(80)
+    observations["obsTimeout"] = evaluate("""
+        [x.utilities.obsStarting, x.utilities.obsStartMessage]
+    """)
     observations["reservedAlias"] = evaluate("""
         x.prefs.setAlias("weather", "media", true)
         x.action("media")
@@ -168,6 +188,15 @@ Item {
         x.notices.dismiss()
         ;({wasPaused, title:x.notices.current.title, paused:x.notices.paused,
            running:x.notices.expiry.running})
+    """)
+    observations["noticeResume"] = evaluate("""
+        x.notices.paused = false
+        const resumed = x.notices.expiry.running
+        x.notices.paused = true
+        x.notices.dismiss()
+        const cleared = !x.notices.paused && !x.notices.current && !x.notices.expiry.running
+        x.notices.post("three", "", "x", {})
+        ;[resumed, cleared, x.notices.expiry.running]
     """)
     for label, content in (
         ("project", (YASB.parent / "glazewm/config.yaml").read_text(encoding="utf-8-sig")),

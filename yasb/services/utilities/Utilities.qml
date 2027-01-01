@@ -38,7 +38,11 @@ QtObject {
         onFinished: code => {
             switch (code) {
             case 0:
-                if (!root.recorder.recording.active) root.obsStartMessage = "OBS received the recording request."
+                // Starting the process does not confirm that OBS started capturing.
+                if (!root.recorder.connected || !root.recorder.recording.active) {
+                    root.obsStartMessage = "Waiting for OBS to confirm recording…"
+                    root.obsStartWait.restart()
+                }
                 root.obsConfigRefresh.restart()
                 break
             case 2:
@@ -66,7 +70,7 @@ QtObject {
         interval: 5000
         onTriggered: {
             root.obsStartMessage = root.waitingForObs ? "Connect to the OBS WebSocket server."
-                : "OBS did not confirm that recording started."
+                : "OBS did not confirm recording. Check OBS before trying again."
             root.waitingForObs = false
         }
     }

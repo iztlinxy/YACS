@@ -40,12 +40,15 @@ display. If the selected display disconnects, banners use the primary display
 until the selected display returns. Volume and brightness overlays are unchanged.
 A circular icon sits beside the title and
 relative time, with the message below. Expand the chevron to read more or dismiss
-the banner. Hovering or expanding pauses its five-second timeout. Clicking an
+the banner. Hovering or expanding pauses its five-second timeout. If the next
+banner appears under the pointer, its timeout waits for the pointer to leave. Clicking an
 app notification opens its source; dismissing the banner preserves Windows history.
 
 Banners cover OBS recording start, pause, resume and stop, recording errors,
 Keep awake, Do Not Disturb, dark/light theme, power profiles and GlazeWM binding
 modes. OBS must confirm a recording state before a recording banner appears.
+If confirmation takes longer than five seconds, check OBS before retrying.
+Recording may already be active when WebSocket feedback is unavailable.
 Snipping Tool prompts you to select an area; it does not report an unconfirmed
 recording as started. Existing notifications are not replayed at startup. Do Not
 Disturb silences app banners while explicit desktop actions still give feedback.

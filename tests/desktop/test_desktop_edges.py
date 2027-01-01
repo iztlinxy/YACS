@@ -38,6 +38,20 @@ class DesktopEdgeTests(unittest.TestCase):
             with self.subTest(case=case):
                 self.assertEqual(self.observed[case]["actual"], self.observed[case]["expected"])
 
+    def test_obs_start_requires_confirmation(self):
+        launch = self.observed["obsProcessWithoutConfirmation"]
+        self.assertFalse(launch["active"])
+        self.assertTrue(launch["starting"] and launch["timeout"])
+        self.assertEqual(self.observed["obsConfirmation"], [False, False, ""])
+        starting, message = self.observed["obsTimeout"]
+        self.assertFalse(starting)
+        self.assertIn("did not confirm", message)
+
+    def test_hover_survives_notice_replacement(self):
+        self.assertEqual(self.observed["nextNoticeWithoutNewHoverEvent"],
+                         {"wasPaused": True, "title": "two", "paused": True, "running": False})
+        self.assertEqual(self.observed["noticeResume"], [True, True, True])
+
     def test_update_survives_transient_read_then_completes(self):
         self.assertEqual(self.observed["updateCompletion"],
                          [[True, False, "success"], [True, False, "failed"]])

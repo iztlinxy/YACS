@@ -1,0 +1,26 @@
+"""Regression checks for the offline desktop diagnostics."""
+
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "manual"))
+from inspect_desktop_edges import inspect as inspect_desktop
+
+
+class DesktopEdgeTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with tempfile.TemporaryDirectory() as folder:
+            cls.observed = inspect_desktop(folder)
+
+    def test_lost_update_heartbeat(self):
+        self.assertEqual(self.observed["staleUpdateAfterReload"], {
+            "wasApplying": True, "survived": True, "applying": False,
+            "failed": True, "startedAt": 0,
+        })
+
+    def test_update_survives_transient_read_then_completes(self):
+        self.assertEqual(self.observed["updateCompletion"],
+                         [[True, False, "success"], [True, False, "failed"]])

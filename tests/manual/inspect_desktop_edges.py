@@ -118,11 +118,30 @@ Item {
             message:"working", root:x.updates.configPath()})
         x.updates.readUpdateResult()
         const wasApplying = x.updates.applying
+        x.store.data = "{"
+        x.updates.readUpdateResult()
+        const survived = x.updates.applying
         x.updates.result.time = Date.now() - 400000
         x.store.data = ""
         x.updates.readUpdateResult()
-        ;({wasApplying, applying:x.updates.applying, failed:x.updates.updateFailed,
+        ;({wasApplying, survived, applying:x.updates.applying, failed:x.updates.updateFailed,
            startedAt:x.updates.startedAt})
+    """)
+    observations["updateCompletion"] = evaluate("""
+        ["success", "failed"].map(state => {
+            x.updates.startedAt = Date.now() - 20000
+            x.updates.result = null
+            const report = {root:x.updates.configPath(), message:"working",
+                            state:"running", time:Date.now() - 10000}
+            x.store.data = JSON.stringify(report)
+            x.updates.readUpdateResult()
+            x.store.data = JSON.stringify(Object.assign({}, report, {root:"other"}))
+            x.updates.readUpdateResult()
+            const survived = x.updates.applying
+            x.store.data = JSON.stringify(Object.assign({}, report, {state:state, time:Date.now()}))
+            x.updates.readUpdateResult()
+            return [survived, x.updates.applying, x.updates.result.state]
+        })
     """)
     observations["nextNoticeWithoutNewHoverEvent"] = evaluate("""
         x.notices.post("one", "", "x", {})

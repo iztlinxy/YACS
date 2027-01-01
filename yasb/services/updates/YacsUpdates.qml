@@ -98,8 +98,12 @@ QtObject {
             const path = "%LOCALAPPDATA%/YASB/data/IztliDots/update-result.json"
             const data = JSON.parse(FileStore.read(path).replace(/^\uFEFF/, ""))
             if (typeof data?.root === "string" && normalizedPath(data.root) === normalizedPath(configPath())
-                    && typeof data.message === "string" && data.time >= startedAt) status = data
+                    && typeof data.message === "string" && ["running", "success", "failed"].includes(data.state)
+                    && Number.isFinite(data.time) && data.time >= startedAt) status = data
         } catch (error) { }
+        // A read failure after the first heartbeat is not a startup failure.
+        // After a reload startedAt is zero, so age the last valid heartbeat too.
+        if (!status && result?.state === "running") status = result
         if (status?.state === "running" && now - status.time > 360000)
             status = { state: "failed", message: "The update stopped reporting progress. Check the installation and its backup." }
         if (!status && startedAt && now - startedAt > 15000)

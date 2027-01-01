@@ -113,6 +113,16 @@ PowerShell so it loads the same .NET Framework runtime as the updater executable
 Wallhaven tests exercise the compiled client with simulated responses. `-Live`
 also checks the real search/download/cache flow without applying a wallpaper.
 
+After building, run the following additional check with Python and PyYAML.
+It compares the source tree against the ZIP and resolves literal local imports,
+QML registrations, service paths, layouts and widgets. It cannot check dynamic
+paths or load native plugins.
+
+```powershell
+$version = (.\Scripts\Get-DotfilesVersion.ps1).Version
+python -B tests/test_package_paths.py "dist/YACS-v$version.zip"
+```
+
 ## Measure Wallhaven
 
 Use Windows PowerShell 5.1 for the benchmark; its profiler loads the .NET Framework test assembly.

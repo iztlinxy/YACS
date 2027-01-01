@@ -148,6 +148,11 @@ ColumnLayout {
     SettingsCard {
         visible: aliases.checked
         Layout.fillWidth: true
+        Hint {
+            id: aliasError
+            visible: !!text
+            color: Caelestia.error
+        }
         Repeater {
             model: Actions.matching("")
             delegate: RowLayout {
@@ -156,14 +161,18 @@ ColumnLayout {
                 Layout.fillWidth: true
                 Hint { text: actionRow.modelData.title }
                 Field {
+                    objectName: "actionAlias_" + actionRow.modelData.id
                     Layout.preferredWidth: 130
                     placeholderText: "Alias"
                     Accessible.name: actionRow.modelData.title + " alias"
                     maximumLength: 32
                     text: Desktop.actionAliases[actionRow.modelData.id] || ""
                     onEditingFinished: {
-                        if (text !== (Desktop.actionAliases[actionRow.modelData.id] || ""))
-                            Desktop.setAlias(actionRow.modelData.id, text, true)
+                        const key = actionRow.modelData.id
+                        if (text === (Desktop.actionAliases[key] || "")) return
+                        aliasError.text = Desktop.setAlias(key, text, true) ? ""
+                            : "Alias already in use or reserved. Choose another name for " + actionRow.modelData.title + "."
+                        text = Qt.binding(() => Desktop.actionAliases[key] || "")
                     }
                 }
             }

@@ -2,6 +2,7 @@ pragma Singleton
 
 import QtQml
 import Yasb
+import "../modules/launcher/Actions.js" as Actions
 
 QtObject {
     // Shared by all bars. Only explicit overrides are stored outside the repository.
@@ -89,8 +90,8 @@ QtObject {
         return result
     }
     readonly property var hiddenApps: Array.isArray(overrides.hiddenApps) ? overrides.hiddenApps : []
-    readonly property var actionAliases: overrides.actionAliases ?? ({})
-    readonly property var appAliases: overrides.appAliases ?? ({})
+    readonly property var actionAliases: cleanAliases(overrides.actionAliases, true)
+    readonly property var appAliases: cleanAliases(overrides.appAliases, false)
     readonly property var launchCounts: enabled("launcherFrequent") ? overrides.launchCounts ?? ({}) : ({})
     readonly property int resultLimit: [10, 20, 40, 80].includes(overrides.resultLimit) ? overrides.resultLimit : 40
     readonly property int launcherWidth: [500, 600, 720].includes(overrides.launcherWidth) ? overrides.launcherWidth : 600
@@ -122,11 +123,23 @@ QtObject {
     function toggleHidden(id: string) {
         setPreference("hiddenApps", hiddenApps.includes(id) ? hiddenApps.filter(item => item !== id) : [...hiddenApps, id])
     }
-    function setAlias(id: string, aliasText: string, action = false) {
+    function cleanAliases(values, action) {
+        const result = {}
+        if (!values || typeof values !== "object" || Array.isArray(values)) return result
+        for (const id of Object.keys(values)) {
+            const value = values[id]
+            if (typeof value !== "string" || !value.trim()) continue
+            if (!action || Actions.availableAlias(id, value, result)) result[id] = value.trim()
+        }
+        return result
+    }
+    function setAlias(id: string, aliasText: string, action = false): bool {
+        if (action && !Actions.availableAlias(id, aliasText, actionAliases)) return false
         const next = Object.assign({}, action ? actionAliases : appAliases)
         if (aliasText.trim()) next[id] = aliasText.trim()
         else delete next[id]
         setPreference(action ? "actionAliases" : "appAliases", next)
+        return true
     }
     function recordLaunch(id: string) {
         if (enabled("launcherFrequent"))

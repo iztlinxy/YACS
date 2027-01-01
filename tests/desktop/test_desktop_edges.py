@@ -26,6 +26,13 @@ class DesktopEdgeTests(unittest.TestCase):
                          {"retrying": True, "error": "", "url": None})
         self.assertEqual(self.observed["thumbnailAfterEviction"], [True, "abc123", True])
 
+    def test_launcher_aliases(self):
+        self.assertEqual(self.observed["invalidStoredAlias"], 1)
+        self.assertEqual(self.observed["reservedAlias"], ["media"])
+        self.assertEqual(self.observed["duplicateAlias"], ["controls"])
+        self.assertEqual(self.observed["aliasValidation"], [True, False, False, True, True, "weather"])
+        self.assertEqual(self.observed["storedAliases"], [{"controls": "go"}, {"b": "demo"}])
+
     def test_update_survives_transient_read_then_completes(self):
         self.assertEqual(self.observed["updateCompletion"],
                          [[True, False, "success"], [True, False, "failed"]])

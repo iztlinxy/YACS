@@ -59,12 +59,14 @@ import "{(YASB / 'modules/launcher').as_uri()}" as Launcher
 Item {{
     width: 480; height: 2000
     Settings.LauncherPage {{ id: page; width: parent.width }}
+    Settings.ServicesPage {{ id: services; width: parent.width }}
     Launcher.AppSearch {{ id: search }}
     property string config: JSON.stringify(search.providers)
     function toggle(key) {{ Desktop.toggle(key) }}
     function record() {{ Desktop.recordLaunch("abc") }}
     property string saved: FileStore.data
     function tool(text) {{ return Desktop.launcherTool(text) }}
+    function clipboardHint() {{ return find("clipboardHint", services).text }}
     function find(name, item = page) {{
         if (item.objectName === name) return item
         for (const child of item.children || []) {{
@@ -95,6 +97,16 @@ Item {{
             self.assertEqual(json.loads(obj.property("saved"))["launchCounts"], {"abc": 1})
             def control(name):
                 return engine.evaluate(f'probe.find("{name}")').toQObject()
+            clipboard = control("prefix_clipboard")
+            for value in ("clip", "!", "cb"):
+                clipboard.setProperty("text", value)
+                clipboard.editingFinished.emit()
+                self.assertIn(f"Type {value} followed", obj.clipboardHint())
+            action = control("actionAlias_weather")
+            for value, expected in (("forecast", "forecast"), ("media", "forecast"), ("", "")):
+                action.setProperty("text", value)
+                action.editingFinished.emit()
+                self.assertEqual(action.property("text"), expected)
             prefix = control("prefix_actions")
             prefix.setProperty("text", "@")
             prefix.editingFinished.emit()

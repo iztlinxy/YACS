@@ -32,6 +32,16 @@ function normalize(value) {
     return value.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
 }
 
+function availableAlias(id, value, aliases) {
+    const key = normalize(value)
+    if (!key) return true
+    // The launcher routes these terms before dispatching individual actions.
+    if (/^(scheme|esquemas)(\s|$)/.test(key)) return false
+    return !actions.some(action => action.id !== id && (
+        action.id === key || normalize(action.title) === key || searchAliases[action.id] === key
+        || normalize(aliases[action.id] || "") === key))
+}
+
 function matching(query, aliases = {}) {
     const term = normalize(query)
     if (!term) return actions.filter(action => !action.tool)

@@ -17,8 +17,6 @@ def inspect(folder):
     for name in ("YacsUpdates", "Notices", "WorkspaceCatalog", "Utilities"):
         copy_service(folder, name)
     launcher = root / "modules/launcher"
-    launcher.mkdir()
-    shutil.copy(YASB / "modules/launcher/Actions.js", launcher)
     shutil.copy(YASB / "modules/launcher/Apps.js", launcher)
     module = root / "Yasb"
     with (module / "qmldir").open("a") as file:
@@ -101,6 +99,19 @@ Item {
         x.prefs.setAlias("controls", "zz", true)
         x.prefs.setAlias("weather", "zz", true)
         x.action("zz")
+    """)
+    observations["aliasValidation"] = evaluate("""
+        const accepted = x.prefs.setAlias("controls", "Café", true)
+        const conflict = x.prefs.setAlias("weather", "CAFE", true)
+        const reserved = x.prefs.setAlias("weather", "esquemas soft", true)
+        const cleared = x.prefs.setAlias("controls", "", true)
+        const reused = x.prefs.setAlias("weather", "cafe", true)
+        ;[accepted, conflict, reserved, cleared, reused, x.action("café")[0]]
+    """)
+    observations["storedAliases"] = evaluate("""
+        x.prefs.overrides = {actionAliases:{weather:"media", controls:"go", settings:"GO", random:7},
+                             appAliases:{a:42, b:"demo"}}
+        ;[x.prefs.actionAliases, x.prefs.appAliases]
     """)
     observations["clipboardRoutes"] = evaluate("""
         x.prefs.setPreference("clipboardHistory", true)

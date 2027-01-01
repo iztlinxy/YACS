@@ -41,6 +41,9 @@ WALLPAPER_PALETTES = {
 
 def settings_engine(folder, initial_data="invalid"):
     # Load the real singletons against an in-memory store, never the user profile.
+    launcher = Path(folder) / "modules/launcher"
+    launcher.mkdir(parents=True)
+    shutil.copy(YASB / "modules/launcher/Actions.js", launcher)
     module = Path(folder) / "Yasb"
     module.mkdir()
     (module / "qmldir").write_text("module Yasb\nsingleton FileStore 1.0 FileStore.qml\n")

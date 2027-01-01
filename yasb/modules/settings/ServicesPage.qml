@@ -60,6 +60,8 @@ Column {
         width: parent.width
         wrapMode: Text.WordWrap
         color: Caelestia.muted
-        text: "Enable Windows clipboard history with Win + V. Type cb followed by a space in Launcher to browse up to 30 items. Previews may show sensitive text. Turning this off leaves Windows history intact."
+        objectName: "clipboardHint"
+        text: "Enable Windows clipboard history with Win + V. Type " + Desktop.prefixes.clipboard
+            + " followed by a space in Launcher to browse up to 30 items. Previews may show sensitive text. Turning this off leaves Windows history intact."
     }
 }

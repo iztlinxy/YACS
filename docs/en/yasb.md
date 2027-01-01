@@ -87,7 +87,10 @@ without a space. The following examples use the defaults.
 
 The action list shows nine desktop commands. The redundant shortcuts
 `>windows`, `>calculator` and `>units` still work by name. Set shortcuts under
-**YACS action aliases** and use them after the action prefix.
+**YACS action aliases** and use them after the action prefix. Aliases must be
+unique across actions, ignoring case and accents. Other commands and the
+scheme selectors are reserved. The clipboard hint in Services follows your
+configured prefix.
 
 In **Applications**, filter by name to edit an alias or hide an app. Use
 **Hidden only â†’ Restore** to bring it back with its existing pin. Hiding

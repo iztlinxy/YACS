@@ -14,13 +14,14 @@ ROOT = Path(__file__).resolve().parents[2]
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 sys.path.insert(0, str(ROOT / "tests/desktop"))
 from desktop_support import QObject, QQmlComponent, QTest, QUrl, launcher_engine
+from shiboken6 import isValid
 
 
 def summarize(values):
     return dict(samplesMs=values, medianMs=median(values), p95Ms=sorted(values)[ceil(.95 * len(values)) - 1])
 
 
-def measure(folder, source):
+def measure(folder, source, iterations=30):
     engine = launcher_engine(folder)
     module = Path(folder) / "Yasb"
     with (module / "qmldir").open("a") as file:
@@ -46,7 +47,7 @@ Settings.LauncherPage {{
     if not component.isReady():
         raise RuntimeError(component.errorString())
     timings = {"create": [], "broad": [], "narrow": [], "clear": []}
-    for i in range(35):
+    for i in range(iterations + 5):
         start = perf_counter_ns()
         page = component.create()
         elapsed = (perf_counter_ns() - start) / 1e6
@@ -66,16 +67,22 @@ Settings.LauncherPage {{
                 timings[key].append(round(elapsed, 4))
         page.deleteLater()
         QTest.qWait(5)
+        if isValid(page) or isValid(field):
+            raise RuntimeError(f"Page or filter survived deferred deletion in cycle {i + 1}")
     return {key: summarize(values) for key, values in timings.items()}
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=ROOT, help="Checkout containing the yasb directory")
+    parser.add_argument("--iterations", type=int, default=30, help="Measured page lifecycles after warm-up")
     args = parser.parse_args()
+    if args.iterations < 1:
+        parser.error("--iterations must be positive")
     with tempfile.TemporaryDirectory() as folder:
         print(json.dumps(dict(
             measuredAtUtc=datetime.now(timezone.utc).isoformat(),
             scope="Offscreen Qt, 1000 synthetic apps, 5 warm-ups. Synchronous component creation and filter changes only. Excludes compilation, rendering and provider I/O.",
-            cases=measure(folder, args.root.resolve()),
+            cases=measure(folder, args.root.resolve(), args.iterations),
+            verifiedDestructions=args.iterations + 5,
         ), indent=2))

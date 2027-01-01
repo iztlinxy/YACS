@@ -75,6 +75,8 @@ QtObject {
     readonly property string mic_off: "\ue02b"
     readonly property string mode_standby: "\uf037"
     readonly property string mouse: "\ue323"
+    readonly property string media_placeholder: "\ue3c4"
+    readonly property string queue_music: "\ue03d"
     readonly property string music_note: "\ue405"
     readonly property string notifications: "\ue7f5"
     readonly property string open_in_new: "\ue89e"

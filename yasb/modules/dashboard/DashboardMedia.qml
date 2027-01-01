@@ -79,7 +79,7 @@ Rectangle {
             }
             MaterialIcon {
                 anchors.centerIn: parent
-                text: "\ue03d" // queue_music
+                text: Symbols.queue_music
                 font.pixelSize: 44
                 color: Caelestia.surface
             }
@@ -206,7 +206,7 @@ Rectangle {
         MaterialIcon {
             anchors.centerIn: parent
             visible: cover.status !== Image.Ready
-            text: root.expanded ? "\ue3c4" : Symbols.music_note
+            text: root.expanded ? Symbols.media_placeholder : Symbols.music_note
             font.pixelSize: root.expanded ? 66 : 42
             color: Caelestia.muted
         }

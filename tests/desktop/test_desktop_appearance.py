@@ -215,6 +215,10 @@ Item {
             self.assertEqual(fonts["clock"].familyName(), "Rubik")
             self.assertIn(fonts["mono"].familyName(), ("CaskaydiaCove Nerd Font", "CaskaydiaCove NF"))
             self.assertEqual(fonts["icon"].familyName(), "Material Symbols Rounded")
+            self.assertLess((YASB / "fonts/MaterialSymbolsRounded.ttf").stat().st_size, 512 * 1024)
+            axes = bytes(fonts["icon"].fontTable("fvar"))
+            for tag in (b"FILL", b"GRAD", b"opsz", b"wght"):
+                self.assertIn(tag, axes)
             catalog = (YASB / "settings/Symbols.qml").read_text(encoding="utf-8")
             glyphs = re.findall(r'property string (\w+): "\\u([0-9a-f]{4})"', catalog)
             self.assertTrue(glyphs)

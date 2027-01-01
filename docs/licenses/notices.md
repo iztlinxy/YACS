@@ -16,7 +16,8 @@ in editable source form with the desktop.
 [YASB](https://github.com/amnweb/yasb/blob/main/LICENSE) and [GlazeWM](https://github.com/glzr-io/glazewm/blob/main/LICENSE.md)
 are installed separately under their own licenses. Download them from their publishers.
 
-The four bundled font files are unmodified. Their original licenses and notices
+YACS modified Material Symbols Rounded by subsetting it to the icon catalog in
+`yasb/settings/Symbols.qml`. The other three fonts are unmodified. Original licenses and notices
 are included in [Bundled fonts](#bundled-fonts).
 
 The wallpaper renderer bundles the small [U²-Net model](https://github.com/xuebinqin/U-2-Net)

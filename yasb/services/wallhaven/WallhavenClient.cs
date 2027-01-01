@@ -45,7 +45,15 @@ public sealed class WallhavenOptions
     }
     public void Validate()
     {
-        if (Operation != "Search" && Operation != "Download" && Operation != "Thumbnail") throw new ArgumentException("Invalid Wallhaven operation.");
+        if (Operation != "Search" && Operation != "Download" && Operation != "Thumbnail" && Operation != "RefreshPreview")
+            throw new ArgumentException("Invalid Wallhaven operation.");
+        if (Operation == "RefreshPreview")
+        {
+            string local = Environment.GetEnvironmentVariable("LOCALAPPDATA");
+            if (String.IsNullOrEmpty(local) || !String.Equals(Path.GetFullPath(Destination),
+                Path.Combine(local, @"YASB\data\IztliDots\wallhaven-previews"), StringComparison.OrdinalIgnoreCase))
+                throw new ArgumentException("Refresh is limited to the preview cache.");
+        }
         if (Resolution != "" && Resolution != "1920x1080" && Resolution != "2560x1440" && Resolution != "3840x2160") throw new ArgumentException("Invalid Wallhaven resolution.");
         if (Categories != "111" && Categories != "100" && Categories != "010" && Categories != "001") throw new ArgumentException("Invalid Wallhaven category.");
         if (Sorting != "date_added" && Sorting != "relevance" && Sorting != "toplist" && Sorting != "random") throw new ArgumentException("Invalid Wallhaven sorting.");
@@ -89,7 +97,7 @@ public sealed class WallhavenClient
     {
         options.Validate();
         if (options.Operation == "Thumbnail") return SaveThumbnail(options);
-        if (options.Operation == "Download") return SaveWallpaper(options);
+        if (options.Operation == "Download" || options.Operation == "RefreshPreview") return SaveWallpaper(options);
         return Search(options);
     }
     public static object Failure(Exception error)
@@ -179,7 +187,8 @@ public sealed class WallhavenClient
             throw new IOException("Wallhaven did not provide a supported wallpaper (JPG/PNG, up to 50 MB).");
         bool png = type == "image/png";
         string folder = Folder(options.Destination), target = Path.Combine(folder, "wallhaven-" + options.Id + (png ? ".png" : ".jpg"));
-        bool cached = File.Exists(target);
+        bool refresh = options.Operation == "RefreshPreview";
+        bool cached = !refresh && File.Exists(target);
         if (cached)
         {
             if (!ValidFile(target, size, png)) throw new IOException("A different or incomplete file already exists at the download path. Rename it and try again.");
@@ -191,7 +200,9 @@ public sealed class WallhavenClient
             {
                 transfer(uri, temporary, 90, ImageLimit);
                 if (!ValidFile(temporary, size, png)) throw new IOException("The wallpaper download was incomplete or was not an image. Try again.");
-                File.Move(temporary, target); // Same-directory rename; never overwrite an existing destination.
+                // Only explicit preview retries may replace an existing cache entry.
+                if (refresh && File.Exists(target)) File.Replace(temporary, target, null);
+                else File.Move(temporary, target);
             }
             finally { if (File.Exists(temporary)) File.Delete(temporary); }
         }

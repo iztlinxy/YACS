@@ -525,9 +525,9 @@ Popup {
                 text: "Retry preview"
                 glyph: Symbols.refresh
                 iconOnly: true
-                visible: !!root.monitor.previewError
-                enabled: root.monitor.ready
-                onClicked: root.monitor.preview(status.wallpaper)
+                visible: !!root.monitor.previewError || status.photo.status === Image.Error
+                enabled: root.monitor.ready && !root.monitor.previewing
+                onClicked: root.monitor.retryPreview()
             }
         }
     }

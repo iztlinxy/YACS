@@ -123,7 +123,9 @@ selected wallpaper on Wallhaven.
 **Back** or **Esc** in Scale & crop returns to Preview while preserving the
 settings. **Esc** in Preview or the close button returns to the gallery.
 Searches use public SFW results without an API key. Requests are spaced out,
-and connection failures or rate limits display a retry message. The back arrow
+and connection failures or rate limits display a retry message. Reopening a
+missing preview requests the image again. **Retry preview** refreshes the
+temporary copy if decoding fails and leaves saved downloads untouched. The back arrow
 or **Esc** returns to the style options; leaving this view does not cancel an
 active download.
 YACS prepares light and dark versions of every colour scheme when it reads a

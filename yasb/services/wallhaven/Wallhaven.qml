@@ -93,12 +93,24 @@ QtObject {
     function preview(item: var) {
         previewId = item?.id ?? ""
         previewError = ""
+        if (previews[previewId] && !FileStore.exists(previews[previewId])) forgetPreview()
         loadPreview()
     }
-    function loadPreview() {
+    function forgetPreview() {
+        const next = Object.assign({}, previews)
+        delete next[previewId]
+        previews = next
+    }
+    function retryPreview() {
+        if (!previewId || previewJob.running || !ready) return
+        previewError = ""
+        forgetPreview()
+        loadPreview(true)
+    }
+    function loadPreview(refresh = false) {
         if (!previewId || previews[previewId] || previewJob.running || previewError || !ready) return
         loadingPreviewId = previewId
-        previewJob.command = command("Download").concat(["-Id", previewId, "-Destination", previewFolder])
+        previewJob.command = command(refresh ? "RefreshPreview" : "Download").concat(["-Id", previewId, "-Destination", previewFolder])
         throttle.interval = 1600
         throttle.restart()
         previewJob.run()
@@ -121,7 +133,13 @@ QtObject {
         const offset = ((targetPage - 1) % (batchSize / 4)) * 4
         results = batchResults.slice(offset, offset + 4)
         page = targetPage
-        thumbnailQueue = results.filter(item => !thumbnails[item.id]).map(item => item.id)
+        const missing = results.filter(item => !thumbnails[item.id] || !FileStore.exists(thumbnails[item.id]))
+        if (missing.some(item => thumbnails[item.id])) {
+            const next = Object.assign({}, thumbnails)
+            for (const item of missing) delete next[item.id]
+            thumbnails = next
+        }
+        thumbnailQueue = missing.map(item => item.id)
         loadNextThumbnail()
     }
 

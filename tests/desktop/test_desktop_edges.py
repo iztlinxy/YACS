@@ -21,6 +21,11 @@ class DesktopEdgeTests(unittest.TestCase):
             "failed": True, "startedAt": 0,
         })
 
+    def test_deleted_wallhaven_preview(self):
+        self.assertEqual(self.observed["previewAfterEviction"],
+                         {"retrying": True, "error": "", "url": None})
+        self.assertEqual(self.observed["thumbnailAfterEviction"], [True, "abc123", True])
+
     def test_update_survives_transient_read_then_completes(self):
         self.assertEqual(self.observed["updateCompletion"],
                          [[True, False, "success"], [True, False, "failed"]])

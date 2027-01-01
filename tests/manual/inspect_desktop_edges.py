@@ -113,6 +113,12 @@ Item {
         x.wall.preview({id: "abc123"})
         ;({retrying:x.wall.previewJob.running, error:x.wall.previewError, url:x.wall.previews.abc123})
     """)
+    observations["thumbnailAfterEviction"] = evaluate("""
+        x.wall.thumbnails = {abc123: "file:///missing.jpg"}
+        x.wall.batchResults = [{id:"abc123"}]
+        x.wall.showPage(1)
+        ;[x.wall.thumbnailJob.running, x.wall.thumbnailId, x.wall.thumbnails.abc123 === undefined]
+    """)
     observations["staleUpdateAfterReload"] = evaluate("""
         x.store.data = JSON.stringify({state:"running", time:Date.now(),
             message:"working", root:x.updates.configPath()})

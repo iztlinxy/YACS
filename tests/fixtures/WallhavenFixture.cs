@@ -137,6 +137,22 @@ public static class WallhavenFixture
         File.WriteAllText(savedPath, "my file");
         Fails(delegate { client.Execute(options); }, "already exists");
         Assert(File.ReadAllText(savedPath) == "my file", "Existing file overwritten.");
+        Environment.SetEnvironmentVariable("LOCALAPPDATA", folder);
+        options.Operation = "RefreshPreview";
+        Fails(delegate { client.Execute(options); }, "preview cache");
+        Assert(File.ReadAllText(savedPath) == "my file", "Retry overwrote a user download.");
+        options.Destination = Path.Combine(folder, @"YASB\data\IztliDots\wallhaven-previews");
+        Directory.CreateDirectory(options.Destination);
+        string cachePath = Path.Combine(options.Destination, "wallhaven-abc123.png");
+        File.WriteAllText(cachePath, "damaged");
+        broken = true;
+        Fails(delegate { client.Execute(options); }, "incomplete");
+        Assert(File.ReadAllText(cachePath) == "damaged", "Partial retry replaced the cache.");
+        broken = false;
+        Assert(!(bool)Map(client.Execute(options))["cached"] && File.ReadAllBytes(cachePath).Length == Png.Length,
+            "Retry failed to repair cached preview.");
+        options.Operation = "Download";
+        options.Destination = Path.GetDirectoryName(savedPath);
         options.Id = "def456"; item["id"] = options.Id; item["path"] = "https://w.wallhaven.cc/full/de/wallhaven-def456.png"; broken = true;
         Fails(delegate { client.Execute(options); }, "incomplete");
         Assert(!File.Exists(Path.Combine(options.Destination, "wallhaven-def456.png")) && Directory.GetFiles(options.Destination, "*.part").Length == 0, "Partial download published or leaked.");

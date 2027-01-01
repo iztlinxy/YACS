@@ -234,6 +234,10 @@ Item {
                 catalog.paletteReader.complete(0)
                 result.supersededPalette = probe.palette.dark.accent.toString() === wallpaperPalettes.dark.accent
                     && catalog.wallpaperSettle.running
+                catalog.wallpaperSettle.stop()
+                catalog.publishPalette()
+                result.finalPalette = probe.palette.dark.accent.toString() === "#00ff00"
+                    && !catalog.paletteJob && !catalog.paletteRequest && !catalog.readyPalette
                 catalog.images = [{ name: "First", path: "C:/Wall papers/first.png" },
                                   { name: "Current", path: path }]
                 catalog.screenWallpaperIndex = 1
@@ -263,7 +267,7 @@ Item {
                 "secondaryStaysWithinFamily": True,
                 "incompleteKeepsDark": True, "incompleteKeepsLight": True,
                 "previews": 3, "softDark": True, "softLight": True, "savedStyle": True, "reset": True,
-                "supersededPalette": True,
+                "supersededPalette": True, "finalPalette": True,
                 "currentInLibrary": True, "currentOutsideLibrary": True, "noCurrent": True,
             })
             QTest.qWait(550)

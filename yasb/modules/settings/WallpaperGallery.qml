@@ -232,7 +232,8 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: text !== ""
         text: root.monitor.error || root.monitor.downloadError || (root.monitor.downloading
-            ? "Downloading wallpaper…" : root.monitor.message)
+            ? "Downloading wallpaper…" : root.monitor.rateLimited
+                ? "Wallhaven is limiting requests. Thumbnails will resume automatically." : root.monitor.message)
         wrapMode: Text.WordWrap
         font.pixelSize: 12
         color: root.monitor.error || root.monitor.downloadError ? Caelestia.error : Caelestia.muted

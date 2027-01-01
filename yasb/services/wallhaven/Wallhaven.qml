@@ -40,7 +40,14 @@ QtObject {
     property var previews: ({})
     property string previewError: ""
     readonly property bool previewing: previewJob.running
-    onReadyChanged: if (ready) loadPreview()
+    readonly property bool rateLimited: !ready && throttle.interval > 1600
+    // Timer.restart() briefly flips running off. Recheck after the restart.
+    onReadyChanged: if (ready) Qt.callLater(resumeRequests)
+    function resumeRequests() {
+        if (!ready) return
+        loadNextThumbnail()
+        loadPreview()
+    }
 
     readonly property Timer throttle: Timer { interval: 1600 }
     readonly property Process searchJob: Process {
@@ -156,13 +163,20 @@ QtObject {
     }
 
     function loadNextThumbnail() {
-        if (thumbnailJob.running || !thumbnailQueue.length) return
+        if (rateLimited || thumbnailJob.running || !thumbnailQueue.length) return
         thumbnailId = thumbnailQueue[0]
         thumbnailQueue = thumbnailQueue.slice(1)
         thumbnailJob.command = command("Thumbnail").concat(["-Id", thumbnailId, "-Destination", thumbnailFolder])
         thumbnailJob.run()
     }
     function finishThumbnail(response: var) {
+        if (response.retryAfter > 0) {
+            limit(response)
+            if (thumbnailId && results.some(item => item.id === thumbnailId) && !thumbnailQueue.includes(thumbnailId))
+                thumbnailQueue = [thumbnailId].concat(thumbnailQueue)
+            thumbnailId = ""
+            return
+        }
         if (thumbnailId) {
             const next = Object.assign({}, thumbnails)
             next[thumbnailId] = response.id === thumbnailId && typeof response.path === "string" && FileStore.exists(response.path)
@@ -190,7 +204,7 @@ QtObject {
     }
     function limit(response: var) {
         if (response.retryAfter > 0) {
-            throttle.interval = Math.min(300000, Math.max(1600, response.retryAfter * 1000))
+            throttle.interval = Math.min(300000, Math.max(2000, response.retryAfter * 1000))
             throttle.restart()
         }
     }

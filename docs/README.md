@@ -12,6 +12,7 @@ This index collects the project documentation. The [main README](../README.md) i
 | [Panels and settings](en/yasb.md) | Features, preferences and QML architecture. | Widgets, services or visible settings change. |
 | [Windows and shortcuts](en/glazewm.md) | Rules, workspaces and key combinations. | GlazeWM or shared shortcuts change. |
 | [Development and releases](en/development.md) | Tests, builds, measurements and publishing. | Scripts, tests or distribution change. |
+| [Functional review at e86f509](en/functional-review-e86f509.md) | Reproduced edge cases, coverage gaps and performance candidates by module. | Keep this snapshot tied to its tested revision. |
 | [Project organization](en/organization.md) | Folder structure, safe cleanup and documentation conventions. | Responsibilities, folders or conventions change. |
 
 ## Measurements and distribution

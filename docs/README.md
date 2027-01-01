@@ -13,6 +13,7 @@ This index collects the project documentation. The [main README](../README.md) i
 | [Windows and shortcuts](en/glazewm.md) | Rules, workspaces and key combinations. | GlazeWM or shared shortcuts change. |
 | [Development and releases](en/development.md) | Tests, builds, measurements and publishing. | Scripts, tests or distribution change. |
 | [Functional review at e86f509](en/functional-review-e86f509.md) | Reproduced edge cases, coverage gaps and performance candidates by module. | Keep this snapshot tied to its tested revision. |
+| [Phase 6 follow-up](en/phase6.md) | Module changes, automated checks and remaining device tests. | Record live results separately. |
 | [Project organization](en/organization.md) | Folder structure, safe cleanup and documentation conventions. | Responsibilities, folders or conventions change. |
 
 ## Measurements and distribution

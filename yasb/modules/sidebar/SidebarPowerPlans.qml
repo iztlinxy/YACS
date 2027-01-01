@@ -69,7 +69,7 @@ Button {
                 color: root.bar.theme.colors.selected
                 Behavior on x {
                     enabled: panel.visible && selection.visible
-                    NumberAnimation { duration: 145; easing.type: Easing.OutCubic }
+                    NumberAnimation { duration: Desktop.selectionMs; easing.type: Easing.OutQuart }
                 }
             }
             Row {
@@ -121,7 +121,7 @@ Button {
             font.family: Typography.sans
             width: parent.width
             visible: PowerPlans.loading || PowerPlans.error !== ""
-            text: PowerPlans.error || "Refreshing power plans…"
+            text: PowerPlans.error || "Refreshing power plansâ€¦"
             wrapMode: Text.Wrap
             color: root.bar.theme.colors.text
         }

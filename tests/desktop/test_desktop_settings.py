@@ -238,6 +238,10 @@ Item {{
     width: 600
     height: 1600
     Settings.PanelsPage {{ id: panels; width: parent.width }}
+    property string targetScreen: panels.targetScreen
+    function connectDisplays(names) {{
+        panels.screens = names.map(name => ({{name, width: 1920, height: 1080}}))
+    }}
     Launcher.LauncherResult {{
         id: result
         objectName: "result"
@@ -266,6 +270,22 @@ Item {{
             self.assertIsNotNone(page, component.errorString())
             page.restore()
             engine.globalObject().setProperty("page", engine.newQObject(page))
+            page.connectDisplays(["A", "B"])
+            self.assertEqual(page.property("targetScreen"), "A")
+            engine.evaluate('page.find("noticeScreenPanel").checked = true')
+            second = engine.evaluate('page.find("noticeDisplay2")').toQObject()
+            self.assertTrue(second.property("visible"))
+            second.clicked.emit()
+            self.assertTrue(second.property("checked"))
+            self.assertEqual(page.property("targetScreen"), "B")
+            page.connectDisplays(["A"])
+            self.assertEqual(page.property("targetScreen"), "A")
+            self.assertEqual(json.loads(page.property("saved"))["noticeScreen"], "B")
+            page.connectDisplays(["C", "A", "B"])
+            self.assertEqual(page.property("targetScreen"), "B")
+            engine.evaluate('page.find("noticeDisplay0")').toQObject().clicked.emit()
+            self.assertEqual(page.property("targetScreen"), "C")
+            self.assertNotIn("noticeScreen", json.loads(page.property("saved")))
             expected = {
                 "dashboard": ["dashboardHover", "visualizer"],
                 "launcher": ["launcherSearchTop", "launcherIcons", "launcherDescriptions", "launcherPinning"],

@@ -19,13 +19,13 @@ BarPopup {
     Component.onCompleted: if (!activateOnOpen) window.flags |= Qt.WindowDoesNotAcceptFocus
 
     function toggle() {
-        if (visible) close()
+        if (visible && !closing) close()
         else showPanel()
     }
 
     function showPanel() {
         placePanel()
-        if (visible) return
+        if (visible && !closing) return
         if (activateOnOpen) {
             open()
         } else {
@@ -41,15 +41,20 @@ BarPopup {
         y = position.y
     }
 
-    DockedSurface {
-        id: surface
-        ownerBar: root.ownerBar
-        dockToBottom: root.dockToBottom
-        spanFrame: root.spanFrame
+    Item {
         anchors.fill: parent
+        clip: root.spanFrame
+        DockedSurface {
+            id: surface
+            ownerBar: root.ownerBar
+            dockToBottom: root.dockToBottom
+            spanFrame: root.spanFrame
+            width: parent.width
+            height: parent.height
+            x: root.spanFrame ? Math.round((1 - root.revealProgress) * width) * (fromLeft ? -1 : 1) : 0
+        }
         HoverHandler {
             id: hover
-            parent: surface.parent
             enabled: root.visible
         }
     }

@@ -15,7 +15,13 @@ QtObject {
         { key: "launcherIcons", group: "launcher", label: "Show result icons", initial: true },
         { key: "launcherDescriptions", group: "launcher", label: "Show result descriptions", initial: true },
         { key: "launcherPinning", group: "launcher", label: "Pinned apps", initial: true },
+        { key: "launcherFuzzy", label: "Fuzzy app search", initial: true },
+        { key: "launcherFrequent", label: "Rank frequently launched apps", initial: false },
+        { key: "launcherEmoji", label: "Emoji", initial: true },
+        { key: "launcherWeb", label: "Web search (Google)", initial: false },
+        { key: "launcherFiles", label: "File search", initial: false },
         { key: "clock24", group: "bar", label: "24-hour clock", initial: false },
+        { key: "reduceMotion", group: "panels", label: "Reduce panel motion", initial: false },
         { key: "dashboardHover", group: "panels", label: "Open the top panel on hover", initial: true },
         { key: "keyboard", group: "bar", label: "Keyboard and Caps Lock", initial: true },
         { key: "volume", group: "bar", label: "Volume in the bar", initial: true },
@@ -36,6 +42,12 @@ QtObject {
         { key: "micOsd", group: "panels", label: "Microphone indicator", initial: false }
     ]
     readonly property int frameLine: 8
+    readonly property bool reducedMotion: enabled("reduceMotion")
+    readonly property string noticeScreen: typeof overrides.noticeScreen === "string" ? overrides.noticeScreen : ""
+    readonly property int panelEnterMs: reducedMotion ? 0 : 260
+    readonly property int panelExitMs: reducedMotion ? 0 : 160
+    readonly property int selectionMs: reducedMotion ? 0 : 210
+    readonly property int feedbackMs: reducedMotion ? 0 : 120
     readonly property int hoverDelay: 180
     readonly property int closeDelay: 450
     readonly property int osdDuration: 2000
@@ -57,6 +69,70 @@ QtObject {
     readonly property var pinnedApps: Array.isArray(overrides.launcherPinnedApps)
         ? Array.from(new Set(overrides.launcherPinnedApps.filter(id => typeof id === "string" && id.trim()))) : []
     readonly property var activePinnedApps: enabled("launcherPinning") ? pinnedApps : []
+    readonly property var launcherTools: [
+        { id: "actions", label: "YACS actions", prefix: ">" },
+        { id: "windows", label: "Windows", prefix: "@" },
+        { id: "calculator", label: "Calculator", prefix: "=" },
+        { id: "units", label: "Unit converter", prefix: "~" },
+        { id: "clipboard", label: "Clipboard history", prefix: "cb", option: "clipboardHistory" },
+        { id: "emoji", label: "Emoji", prefix: ":", option: "launcherEmoji" },
+        { id: "web", label: "Web search (Google)", prefix: "?", option: "launcherWeb" },
+        { id: "files", label: "File search", prefix: "/", option: "launcherFiles" }
+    ]
+    readonly property var prefixes: {
+        const result = {}
+        for (const tool of launcherTools) result[tool.id] = tool.prefix
+        for (const tool of launcherTools) {
+            const prefix = overrides.launcherPrefixes?.[tool.id]
+            if (validPrefix(prefix) && !Object.values(result).includes(prefix)) result[tool.id] = prefix
+        }
+        return result
+    }
+    readonly property var hiddenApps: Array.isArray(overrides.hiddenApps) ? overrides.hiddenApps : []
+    readonly property var actionAliases: overrides.actionAliases ?? ({})
+    readonly property var appAliases: overrides.appAliases ?? ({})
+    readonly property var launchCounts: enabled("launcherFrequent") ? overrides.launchCounts ?? ({}) : ({})
+    readonly property int resultLimit: [10, 20, 40, 80].includes(overrides.resultLimit) ? overrides.resultLimit : 40
+    readonly property int launcherWidth: [500, 600, 720].includes(overrides.launcherWidth) ? overrides.launcherWidth : 600
+
+    function setPreference(key: string, value: var) {
+        const next = Object.assign({}, overrides)
+        if (value === null) delete next[key]
+        else next[key] = value
+        save(next)
+    }
+    function validPrefix(value) {
+        return typeof value === "string" && /^(?:[a-z]{1,6}|[!@#$%^&?\/:;=~+><|.-])$/.test(value)
+    }
+    function setPrefix(id: string, value: string): bool {
+        if (prefixes[id] === value) return true
+        if (!validPrefix(value) || launcherTools.some(tool => tool.id !== id
+            && (prefixes[tool.id] === value || tool.prefix === value))) return false
+        setPreference("launcherPrefixes", Object.assign({}, prefixes, { [id]: value }))
+        return true
+    }
+    function launcherTool(text: string): string {
+        for (const tool of launcherTools) {
+            const prefix = prefixes[tool.id]
+            if (text.startsWith(prefix) && (!tool.option || enabled(tool.option))
+                && (!/^[a-z]/.test(prefix) || text === prefix || text.startsWith(prefix + " "))) return tool.id
+        }
+        return ""
+    }
+    function toggleHidden(id: string) {
+        setPreference("hiddenApps", hiddenApps.includes(id) ? hiddenApps.filter(item => item !== id) : [...hiddenApps, id])
+    }
+    function setAlias(id: string, aliasText: string, action = false) {
+        const next = Object.assign({}, action ? actionAliases : appAliases)
+        if (aliasText.trim()) next[id] = aliasText.trim()
+        else delete next[id]
+        setPreference(action ? "actionAliases" : "appAliases", next)
+    }
+    function recordLaunch(id: string) {
+        if (enabled("launcherFrequent"))
+            setPreference("launchCounts", Object.assign({}, launchCounts, { [id]: (launchCounts[id] || 0) + 1 }))
+    }
+
     property var wallpaperPalette: null
     property string warning: ""
     signal openControls(string screenName)
@@ -82,6 +158,20 @@ QtObject {
     function toggle(key: string) {
         const next = Object.assign({}, overrides)
         next[key] = !enabled(key)
+        save(next)
+    }
+
+    function resolveNoticeScreen(screens: var): string {
+        for (let i = 0; i < screens.length; ++i) {
+            if (noticeScreen && screens[i].name === noticeScreen) return noticeScreen
+        }
+        return screens[0]?.name ?? ""
+    }
+
+    function setNoticeScreen(name: string) {
+        const next = Object.assign({}, overrides)
+        if (name) next.noticeScreen = name
+        else delete next.noticeScreen
         save(next)
     }
 

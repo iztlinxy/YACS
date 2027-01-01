@@ -3,6 +3,7 @@ pragma Singleton
 import QtQuick
 import Yasb
 import "../../settings"
+import "../../settings/ColourSchemes.js" as Schemes
 
 WallpaperLibrary {
     id: root
@@ -95,12 +96,20 @@ WallpaperLibrary {
                 palettes[mode][role] = Qt.color(value)
             }
         }
+        const analysis = data.analysis
+        if (analysis && /^#[\da-f]{6}$/i.test(analysis.seed) && typeof analysis.dark === "boolean"
+            && ["neutral", "content", "tonalspot"].includes(analysis.flavour))
+            palettes.analysis = analysis
+        palettes.schemes = Schemes.build(palettes.dark, palettes.light)
+        // Preserve neutral accents from the full-image palette in Default.
+        if (data.extracted === true)
+            palettes.schemes.default = { dark: palettes.dark, light: palettes.light }
         return palettes
     }
 
     function publishPalette() {
         if (wallpaperSettle.running || !readyPalette) return
-        Desktop.wallpaperPalette = readyPalette.value
+        if (readyPalette.value) Desktop.wallpaperPalette = readyPalette.value
         readyPalette = null
     }
 

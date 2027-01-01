@@ -24,6 +24,122 @@ from desktop_support import (
 
 
 class AppearanceTests(unittest.TestCase):
+    def test_wallpaper_changes_with_open_scheme_picker(self):
+        with tempfile.TemporaryDirectory() as folder:
+            engine = settings_engine(folder, '{"darkTheme":true}')
+            component = QQmlComponent(engine)
+            component.setData(f"""
+import QtQuick
+import "settings"
+import "modules/settings" as Settings
+Item {{
+    width: 520
+    Settings.ColourSchemePicker {{ width: parent.width }}
+    function cycle() {{
+        const sample = {json.dumps(WALLPAPER_PALETTES)}
+        for (const style of Caelestia.styles) {{
+            Caelestia.selectScheme(style.id)
+            Desktop.wallpaperPalette = null
+            Desktop.wallpaperPalette = sample
+            Caelestia.toggleMode()
+            if (!Caelestia.primary.valid || Caelestia.scheme !== style.id) return false
+        }}
+        return true
+    }}
+}}
+""".encode(), QUrl.fromLocalFile(str(YASB / "SchemeCycle.qml")))
+            obj = component.create()
+            self.assertIsNotNone(obj, component.errorString())
+            for _ in range(3):
+                self.assertTrue(obj.cycle())
+
+    def test_migrate_gray_wallpaper(self):
+        with tempfile.TemporaryDirectory() as folder:
+            engine = settings_engine(folder, '{"schemeId":"dynamic/monochrome","smartMode":true}')
+            component = QQmlComponent(engine)
+            component.setData(b"""
+import QtQuick
+import "settings"
+QtObject {
+    function check() {
+        if (Caelestia.scheme !== "default" || Caelestia.findSchemes("mono").length) return false
+        const gray = Object.assign({}, Caelestia.baseDark)
+        for (const key of Object.keys(gray)) gray[key] = "#888888"
+        Desktop.wallpaperPalette = {dark: gray, light: gray, analysis: {dark: false}}
+        if (Caelestia.darkTheme || Caelestia.findSchemes("").length !== 3) return false
+        for (const style of Caelestia.findSchemes("")) {
+            Caelestia.selectScheme(style.id)
+            if (Caelestia.primary.hslSaturation < 0.01) return false
+        }
+        Caelestia.toggleMode()
+        return Caelestia.darkTheme && !Caelestia.automaticMode
+    }
+}
+""", QUrl.fromLocalFile(str(YASB / "GrayTest.qml")))
+            obj = component.create()
+            self.assertIsNotNone(obj, component.errorString())
+            self.assertTrue(obj.check())
+
+    def test_colour_schemes(self):
+        def luminance(hex_code):
+            values = [int(hex_code[i:i+2], 16) / 255 for i in (1, 3, 5)]
+            channels = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in values]
+            return sum(a * b for a, b in zip(channels, (0.2126, 0.7152, 0.0722)))
+
+        def contrast(a, b):
+            low, high = sorted((luminance(a), luminance(b)))
+            return (high + 0.05) / (low + 0.05)
+
+        for initial in ("default", "contrast", "expressive", "vibrant", "neutral", "soft", "caelestia", "monochrome", "unknown"):
+            expected = {"contrast": "contrast", "soft": "soft", "expressive": "contrast",
+                        "vibrant": "soft"}.get(initial, "default")
+            with tempfile.TemporaryDirectory() as folder:
+                engine = settings_engine(folder, json.dumps({"colourScheme": initial, "darkTheme": False}))
+                component = QQmlComponent(engine)
+                component.setData(f"""
+import QtQuick
+import "{(YASB / 'settings').as_uri()}"
+QtObject {{
+    readonly property string selected: Caelestia.scheme
+    readonly property bool dark: Caelestia.darkTheme
+    function loadSample() {{ Desktop.wallpaperPalette = {json.dumps(WALLPAPER_PALETTES)} }}
+    function snapshot() {{
+        const result = {{}}
+        for (const style of Caelestia.styles) {{
+            const pair = result[style.id] = {{}}
+            for (const mode of ["dark", "light"]) {{
+                const tones = Caelestia.paletteFor(style.id, mode === "dark")
+                const colors = pair[mode] = {{}}
+                for (const key of Object.keys(tones)) colors[key] = tones[key].toString()
+            }}
+        }}
+        return JSON.stringify(result)
+    }}
+}}
+""".encode(), QUrl())
+                probe = component.create()
+                self.assertIsNotNone(probe, component.errorString())
+                for sample in (False, True):
+                    if sample:
+                        probe.loadSample()
+                    self.assertEqual(probe.property("selected"), expected)
+                    self.assertFalse(probe.property("dark"))
+                    styles = json.loads(probe.snapshot())
+                    if sample:
+                        self.assertEqual(styles["default"], WALLPAPER_PALETTES)
+                    for style, pair in styles.items():
+                        if style == "default":
+                            continue
+                        for mode, colors in pair.items():
+                            with self.subTest(style=style, mode=mode, sample=sample):
+                                accent = colors["accent"]
+                                self.assertGreater(len({accent[1:3], accent[3:5], accent[5:]}), 1)
+                                for background in ("frame", "surface", "card", "selection", "hover", "pressed"):
+                                    for role in ("text", "muted", "accent", "secondary", "outline"):
+                                        self.assertGreaterEqual(contrast(colors[role], colors[background]),
+                                                                3 if role == "outline" else 7 if style == "contrast" else 4.5)
+                                self.assertGreaterEqual(contrast(colors["ink"], colors["accent"]), 4.5)
+
     def test_typography(self):
         # Resolve the real QML font files, not similarly named system fonts.
         with tempfile.TemporaryDirectory() as folder:

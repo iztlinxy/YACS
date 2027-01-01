@@ -29,6 +29,15 @@ try {
         }
         $graphics.Clear([Drawing.Color]::Gray)
         $bitmap.Save($monochromeImage)
+        # Sixteen neutral bands and a single coloured pixel at the far corner.
+        for ($i = 0; $i -lt 16; $i++) {
+            $v = 17 * $i
+            $brush = [Drawing.SolidBrush]::new([Drawing.Color]::FromArgb($v, $v, $v))
+            try { $graphics.FillRectangle($brush, 0, 0, 160 - 10 * $i, 120) }
+            finally { $brush.Dispose() }
+        }
+        $bitmap.SetPixel(159, 119, [Drawing.Color]::Red)
+        $bitmap.Save((Join-Path $folder "bands.png"))
         $graphics.Clear([Drawing.Color]::Transparent)
         $bitmap.Save($transparentImage)
     } finally { $graphics.Dispose() }
@@ -41,6 +50,23 @@ try {
     $bitmap.SetPixel(2, 0, [Drawing.ColorTranslator]::FromHtml('#06d6d3'))
     $bitmap.Save($complementaryImage)
 } finally { $bitmap.Dispose() }
+# Related tones compete with saturated blue pixels.
+$seedCases = @{
+    mutedArea = @('#806050', '#806050', '#806050')
+    boundary = @('#ff3c00', '#ff4400', '#ff4000')
+    wraparound = @('#ff001a', '#ff1a00', '#ff0d0d')
+}
+foreach ($name in $seedCases.Keys) {
+    $area = if ($name -eq 'mutedArea') { 9 } else { 6 }
+    $bitmap = [Drawing.Bitmap]::new(10, 1)
+    try {
+        for ($x = 0; $x -lt 10; $x++) {
+            $hex = if ($x -lt 3) { $seedCases[$name][0] } elseif ($x -lt $area) { $seedCases[$name][1] } else { '#0000ff' }
+            $bitmap.SetPixel($x, 0, [Drawing.ColorTranslator]::FromHtml($hex))
+        }
+        $bitmap.Save((Join-Path $folder "$name.png"))
+    } finally { $bitmap.Dispose() }
+}
 $cache = Join-Path $folder 'Microsoft\Windows\Themes'
 [void][IO.Directory]::CreateDirectory($cache)
 [IO.File]::Copy($paletteImage, (Join-Path $cache 'TranscodedWallpaper'))
@@ -60,7 +86,7 @@ $reference = @{
     dark = '#601010,#351c1a,#603531,#723e39,#693a35,#ffaba1,#d39da6,#6e5855'
     light = '#fad5cf,#fef7f6,#f7e6e3,#fcbfb5,#eeb5ac,#8a1e15,#803e4f,#aa918d'
 }
-foreach ($mode in @('missing-file', 'palette', 'monochrome', 'transparent', 'cached-palette', 'complementary') + $solidColors) {
+foreach ($mode in @('missing-file', 'palette', 'monochrome', 'transparent', 'bands', 'cached-palette', 'complementary') + $solidColors + @($seedCases.Keys)) {
     $start = [Diagnostics.ProcessStartInfo]::new($Runner)
     $start.UseShellExecute = $false
     $start.CreateNoWindow = $true
@@ -87,6 +113,18 @@ foreach ($mode in @('missing-file', 'palette', 'monochrome', 'transparent', 'cac
             continue
         }
         $palettes = ConvertFrom-Json $output
+        if ($mode -eq "bands" -and (!$palettes.extracted -or $palettes.colors.Count -ne 17 -or
+            $palettes.colors[-1] -ne "#ff0000" -or $palettes.dark.lowest -ne "#000000" -or
+            $palettes.light.lowest -ne "#ffffff")) { throw "Full-image histogram or tone ordering failed." }
+        if ($seedCases.ContainsKey($mode) -and $palettes.analysis.seed -ne $seedCases[$mode][2]) {
+            throw "Unexpected dominant colour for $mode. $($palettes.analysis.seed)"
+        }
+        if ($mode -eq 'monochrome' -and ($palettes.analysis.flavour -ne 'neutral' -or !$palettes.analysis.dark)) {
+            throw 'Expected automatic neutral/dark for gray.'
+        }
+        if ($mode -eq 'Yellow' -and ($palettes.analysis.flavour -ne 'tonalspot' -or $palettes.analysis.dark -or $palettes.analysis.seed -ne '#ffff00')) {
+            throw 'Expected automatic tonalspot/light for yellow.'
+        }
         foreach ($theme in 'dark', 'light') {
             $palette = $palettes.$theme
             foreach ($role in $roles) {

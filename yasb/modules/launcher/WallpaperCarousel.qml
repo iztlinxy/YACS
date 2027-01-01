@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Yasb
 import Yasb.Bar
+import "../../settings"
 
 PathView {
     id: root
@@ -22,7 +23,7 @@ PathView {
     preferredHighlightBegin: 0.5
     preferredHighlightEnd: 0.5
     highlightRangeMode: PathView.StrictlyEnforceRange
-    highlightMoveDuration: 55
+    highlightMoveDuration: Desktop.feedbackMs
     movementDirection: PathView.Shortest
     snapMode: PathView.SnapToItem
     onDragStarted: navigationStarted()

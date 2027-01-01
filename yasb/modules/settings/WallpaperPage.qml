@@ -83,7 +83,7 @@ Item {
             UiText {
                 anchors.centerIn: parent
                 visible: photo.status !== Image.Ready
-                text: photo.status === Image.Loading ? "Loading preview…" : "Wallpaper preview unavailable"
+                text: photo.status === Image.Loading ? "Loading previewâ€¦" : "Wallpaper preview unavailable"
                 font.pixelSize: 14
                 color: Caelestia.muted
             }
@@ -113,9 +113,10 @@ Item {
                     objectName: "darkTheme"
                     width: parent.width
                     text: "Dark Theme"
+                    description: Caelestia.automaticMode ? "Follows wallpaper brightness" : ""
                     selected: Caelestia.darkTheme
                     grouped: true
-                    onClicked: Desktop.toggle("darkTheme")
+                    onClicked: Caelestia.toggleMode()
                     onActiveFocusChanged: if (activeFocus) root.revealRequested(darkThemeRow)
                 }
                 Rectangle {
@@ -123,6 +124,21 @@ Item {
                     width: parent.width - 20
                     height: 1
                     color: Caelestia.divider
+                }
+                SettingRow {
+                    id: followBrightness
+                    width: parent.width
+                    grouped: true
+                    text: "Follow wallpaper brightness"
+                    selected: Caelestia.automaticMode
+                    onClicked: Desktop.save(Object.assign({}, Desktop.overrides, {
+                        smartMode: !Caelestia.automaticMode, darkTheme: Caelestia.darkTheme
+                    }))
+                    onActiveFocusChanged: if (activeFocus) root.revealRequested(followBrightness)
+                }
+                ColourSchemePicker {
+                    width: parent.width
+                    onRevealRequested: item => root.revealRequested(item)
                 }
                 Column {
                     id: paletteSection
@@ -351,7 +367,7 @@ Item {
                                 UiText {
                                     text: {
                                         if (fontRow.preference) return "Active"
-                                        if (fontRow.loadStatus === FontLoader.Loading) return "Loading…"
+                                        if (fontRow.loadStatus === FontLoader.Loading) return "Loadingâ€¦"
                                         if (!fontRow.family) return "Unavailable"
                                         return fontRow.loadStatus === FontLoader.Ready && !Desktop.overrides[fontRow.modelData.key]
                                             ? "Loaded" : "Fallback"

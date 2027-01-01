@@ -21,7 +21,7 @@ Button {
     z: selected || hovered ? 1 : 0
     Accessible.name: text
 
-    Behavior on scale { NumberAnimation { duration: 55 } }
+    Behavior on scale { NumberAnimation { duration: Desktop.feedbackMs; easing.type: Easing.OutCubic } }
 
     background: Rectangle {
         radius: 16

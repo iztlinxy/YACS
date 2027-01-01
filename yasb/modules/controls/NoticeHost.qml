@@ -2,12 +2,16 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Yasb
+import "../../components/frame/FrameState" as Shared
 import "../../services"
 import "../../settings"
 
 Item {
     id: root
     required property Item anchor
+    required property color frameColor
+    required property string screenName
+    readonly property real rightWidth: Shared.FrameState.widths[screenName]?.right ?? Desktop.frameLine
     readonly property var events: NoticeEvents
     implicitWidth: 0
     implicitHeight: 0
@@ -40,8 +44,8 @@ Item {
             | Qt.WindowDoesNotAcceptFocus | Qt.NoDropShadowWindowHint
         color: "transparent"
         width: Math.max(1, Math.min(card.implicitWidth, root.anchor.Screen.width - 2 * Desktop.frameLine))
-        height: card.implicitHeight + 1
-        x: root.anchor.Screen.virtualX + root.anchor.Screen.width - width - Desktop.frameLine + 1
+        height: card.implicitHeight + card.cornerRadius
+        x: root.anchor.Screen.virtualX + root.anchor.Screen.width - width - root.rightWidth + 1
         y: root.anchor.Screen.virtualY + Desktop.frameLine - 1
         visible: !!Notices.current && Notices.enabled && !!root.anchor.Window.window?.visible
         onVisibleChanged: if (!visible) { card.expanded = false; Notices.paused = false }
@@ -51,6 +55,7 @@ Item {
             objectName: "noticeBanner"
             width: banner.width
             height: implicitHeight
+            frameColor: root.frameColor
             notice: Notices.current
             onActivated: root.events.activate(Notices.current)
             onDismissed: Notices.dismiss()

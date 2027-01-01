@@ -24,7 +24,8 @@ QtObject {
     }
 
     onTriggerHoveredChanged: {
-        if (triggerHovered && enabled && popup && (!popup.visible || popup.closing)) openTimer.restart()
+        if (triggerHovered && enabled && popup?.closing) popup.open()
+        else if (triggerHovered && enabled && popup && !popup.visible) openTimer.restart()
         else openTimer.stop()
         updateCloseTimer()
     }

@@ -23,7 +23,7 @@ Window {
         { group: "Controls", page: audioPage, title: "Audio", glyph: Symbols.volume_up, description: "App volumes, sound devices" },
         { group: "Controls", page: panelsPage, title: "Panels", glyph: Symbols.desktop_windows, description: "Dashboard, launcher, sidebar, desktop and indicators" },
         { group: "Controls", page: shortcutsPage, title: "Shortcuts", glyph: Symbols.keyboard, description: "Keyboard shortcuts for YACS and GlazeWM" },
-        { group: "YACS", title: "Apps", glyph: Symbols.apps, description: "Default apps, favourites, hidden apps" },
+        { group: "YACS", page: launcherPage, title: "Launcher", glyph: Symbols.apps, description: "Search, prefixes, aliases and hidden apps" },
         { group: "YACS", page: servicesPage, title: "Services", glyph: Symbols.settings_suggest, description: "Lyrics and clipboard history" },
         { group: "YACS", page: regionPage, title: "Language & region", glyph: Symbols.language, description: "Language, weather, units and time formats" },
         { group: "System", page: updatesPage, title: "Updates", glyph: Symbols.system_update_alt, description: "YACS releases and downloads" },
@@ -102,8 +102,15 @@ Window {
         }
     }
     Component {
+        id: launcherPage
+        LauncherPage {
+            onRevealRequested: item => page.reveal(item)
+        }
+    }
+    Component {
         id: panelsPage
         PanelsPage {
+            onLauncherRequested: root.sectionIndex = root.sections.findIndex(entry => entry.title === "Launcher")
             onRevealRequested: item => page.reveal(item)
         }
     }

@@ -9,6 +9,8 @@ import "../../settings"
 Item {
     id: root
     required property var notice
+    required property color frameColor
+    readonly property int cornerRadius: 20
     property bool expanded: false
     property real now: Date.now()
     readonly property bool hovered: hover.hovered
@@ -25,15 +27,14 @@ Item {
     HoverHandler { id: hover }
     Canvas {
         id: surface
-        anchors.fill: parent
-        readonly property color ink: Caelestia.surface
-        readonly property color outline: Qt.alpha(Caelestia.divider, 0.65)
+        width: root.width
+        height: root.height + root.cornerRadius
+        readonly property color ink: root.frameColor
         onInkChanged: requestPaint()
-        onOutlineChanged: requestPaint()
         onWidthChanged: requestPaint()
         onHeightChanged: requestPaint()
         onPaint: {
-            const ctx = getContext("2d"), w = width, h = height, r = 20
+            const ctx = getContext("2d"), w = width, h = root.height, r = root.cornerRadius
             ctx.reset()
             ctx.beginPath()
             ctx.moveTo(0, 0)
@@ -41,22 +42,11 @@ Item {
             ctx.lineTo(r, h - r)
             ctx.quadraticCurveTo(r, h, 2 * r, h)
             ctx.lineTo(w - r, h)
-            ctx.quadraticCurveTo(w, h, w, h - r)
+            ctx.arc(w - r, h + r, r, -Math.PI / 2, 0)
             ctx.lineTo(w, 0)
             ctx.closePath()
             ctx.fillStyle = ink
             ctx.fill()
-            ctx.strokeStyle = outline
-            ctx.lineWidth = 1
-            ctx.beginPath()
-            ctx.moveTo(0, 0.5)
-            ctx.quadraticCurveTo(r, 0.5, r, r)
-            ctx.lineTo(r, h - r)
-            ctx.quadraticCurveTo(r, h - 0.5, 2 * r, h - 0.5)
-            ctx.lineTo(w - r, h - 0.5)
-            ctx.quadraticCurveTo(w - 0.5, h - 0.5, w - 0.5, h - r)
-            ctx.lineTo(w - 0.5, 0)
-            ctx.stroke()
         }
     }
     ColumnLayout {

@@ -20,15 +20,19 @@ Item {
     property string requestedWallpaper: ""
     property string errorMessage: ""
     readonly property string query: field.text.trim()
-    readonly property bool clipboardMode: Desktop.enabled("clipboardHistory") && /^cb(\s|$)/.test(query)
-    readonly property bool commandMode: !wallpaperMode && query.startsWith(">")
-    readonly property bool homeMode: !wallpaperMode && query === ""
-    readonly property var homeApps: Apps.ordered(installedApps.apps, Desktop.activePinnedApps)
-    readonly property var commands: commandMode ? Actions.matching(query.slice(1)) : []
+    readonly property string tool: wallpaperMode ? "" : Desktop.launcherTool(query)
+    readonly property string argument: tool ? query.slice(Desktop.prefixes[tool].length).trim() : ""
+    readonly property bool commandMode: tool === "actions"
+    readonly property bool appMode: !wallpaperMode && !tool
+    readonly property var appMatches: appMode ? Apps.results(installedApps.apps, Desktop.activePinnedApps,
+        Desktop.hiddenApps, Desktop.appAliases, Desktop.launchCounts, query, Desktop.enabled("launcherFuzzy"), Desktop.resultLimit) : []
+    readonly property bool schemeMode: tool === "actions" && /^(scheme|esquemas)(\s|$)/i.test(argument)
+    readonly property var commands: schemeMode ? Caelestia.findSchemes(argument.replace(/^\S+\s*/, ""))
+        : commandMode ? Actions.matching(argument, Desktop.actionAliases) : []
     readonly property var images: wallpaperChoices.items.filter(item =>
         item.name.toLowerCase().includes(query.toLowerCase()))
     readonly property var activeList: wallpaperMode ? wallpaperResults : commandMode ? commandResults
-        : homeMode ? installedResults : appResults
+        : appMode ? installedResults : appResults
     implicitWidth: 0
     implicitHeight: 0
 
@@ -45,7 +49,7 @@ Item {
     }
 
     function toggle() {
-        if (panel.visible) { panel.close(); return }
+        if (panel.visible && !panel.closing) { panel.close(); return }
         wallpaperMode = false
         errorMessage = ""
         field.text = ""
@@ -57,9 +61,8 @@ Item {
     function refreshQuery() {
         errorMessage = ""
         positionOnOpen = false
-        if (!wallpaperMode && !commandMode && !homeMode) {
-            const text = /^[=@~]/.test(query) ? query[0] + " " + query.slice(1).trim() : query
-            search.search(clipboardMode && query === "cb" ? "cb " : text)
+        if (!wallpaperMode && !commandMode && !appMode) {
+            search.search(Desktop.prefixes[tool] + " " + argument)
         }
         activeList.currentIndex = 0
     }
@@ -119,9 +122,23 @@ Item {
     function chooseWallpaper(path: string) {
         if (selectWallpaper(path)) panel.close()
     }
+    function launchApp(id: string) {
+        installedApps.launch(id)
+        panel.close()
+        Desktop.recordLaunch(id)
+    }
     function dispatch(action) {
         if (!action) return
-        if (action.id === "wallpapers") {
+        if (schemeMode) {
+            Caelestia.selectScheme(action.id)
+            panel.close()
+        } else if (action.id === "scheme") {
+            const prefix = Desktop.prefixes.actions
+            field.text = prefix + (/^[a-z]/.test(prefix) ? " " : "") + "scheme "
+            field.cursorPosition = field.text.length
+            field.forceActiveFocus()
+            refreshQuery()
+        } else if (action.id === "wallpapers") {
             openWallpapers()
         } else if (action.id === "random") {
             if (WallpaperCatalog.scanning || !WallpaperCatalog.images.length) {
@@ -129,8 +146,8 @@ Item {
                 return
             }
             chooseWallpaper(WallpaperCatalog.images[Math.floor(Math.random() * WallpaperCatalog.images.length)].path)
-        } else if (action.prefix) {
-            field.text = action.prefix
+        } else if (action.tool) {
+            field.text = Desktop.prefixes[action.tool] + " "
             field.cursorPosition = field.text.length
             field.forceActiveFocus()
             refreshQuery()
@@ -140,7 +157,7 @@ Item {
             Qt.callLater(() => {
                 if (action.page !== undefined) Desktop.openDashboard(screenName, action.page)
                 else if (action.id === "settings") Desktop.openSettings(screenName)
-                else Desktop.openControls(screenName)
+                else if (action.id === "controls") Desktop.openControls(screenName)
             })
         }
     }
@@ -149,15 +166,15 @@ Item {
         if (index < 0 || index >= activeList.count) return
         if (wallpaperMode) chooseWallpaper(wallpaperResults.currentPath)
         else if (commandMode) dispatch(commands[index])
-        else if (homeMode) { installedApps.launch(homeApps[index].id); panel.close() }
+        else if (appMode) launchApp(appMatches[index].id)
         else search.execute(index)
     }
     function togglePin(appId: string) {
-        const selectedId = homeApps[installedResults.currentIndex]?.id
+        const selectedId = appMatches[installedResults.currentIndex]?.id
         Desktop.togglePinnedApp(appId)
         Qt.callLater(() => {
-            if (homeMode) {
-                installedResults.currentIndex = Math.max(0, homeApps.findIndex(app => app.id === selectedId))
+            if (appMode) {
+                installedResults.currentIndex = Math.max(0, appMatches.findIndex(app => app.id === selectedId))
                 installedResults.positionViewAtIndex(installedResults.currentIndex, ListView.Contain)
             }
             if (panel.visible) field.forceActiveFocus()
@@ -171,9 +188,11 @@ Item {
     }
     BarPopup {
         id: panel
+        enter: PanelTransition { target: panel; entering: true }
+        exit: PanelTransition { target: panel; entering: false }
         ownerBar: root.bar
         trackBar: false
-        width: Math.min(root.wallpaperMode ? 1600 : 600, root.Screen.width - 80)
+        width: Math.min(root.wallpaperMode ? 1600 : Desktop.launcherWidth, root.Screen.width - 80)
         height: Math.min(root.wallpaperMode ? 330 : 540, root.Screen.height - 96)
         x: Math.round(root.Screen.virtualX + (root.Screen.width - width) / 2)
         y: Math.round(root.Screen.virtualY + root.Screen.height - Desktop.frameLine - height)
@@ -184,33 +203,17 @@ Item {
             search.deactivate()
             root.positionOnOpen = false
         }
-        Canvas {
+        EdgeDrawer {
             id: frame
             anchors.fill: parent
-            readonly property color ink: root.bar.theme.bar.background
-            onInkChanged: requestPaint()
-            onWidthChanged: requestPaint()
-            onHeightChanged: requestPaint()
-            onPaint: {
-                const ctx = getContext("2d"), r = 22, w = width, h = height
-                ctx.reset()
-                ctx.fillStyle = ink
-                ctx.beginPath()
-                ctx.moveTo(0, h)
-                ctx.quadraticCurveTo(r, h, r, h - r)
-                ctx.lineTo(r, r)
-                ctx.quadraticCurveTo(r, 0, 2 * r, 0)
-                ctx.lineTo(w - 2 * r, 0)
-                ctx.quadraticCurveTo(w - r, 0, w - r, r)
-                ctx.lineTo(w - r, h - r)
-                ctx.quadraticCurveTo(w - r, h, w, h)
-                ctx.closePath()
-                ctx.fill()
-            }
+            ink: root.bar.theme.bar.background
+            progress: panel.revealProgress
+            fromBottom: true
+            curve: root.bar.theme.popup.radius
             Rectangle {
-                x: 24; y: 2
-                width: parent.width - 48; height: parent.height - 2
-                radius: 20
+                x: frame.curve + 2; y: 2
+                width: parent.width - 2 * x; height: parent.height - y
+                radius: frame.curve - 2
                 color: root.bar.theme.popup.background
                 Rectangle {
                     anchors.bottom: parent.bottom
@@ -221,7 +224,7 @@ Item {
             Item {
                 id: launcherContent
                 anchors.fill: parent
-                anchors.leftMargin: 36; anchors.rightMargin: 36
+                anchors.leftMargin: frame.curve + 14; anchors.rightMargin: anchors.leftMargin
                 anchors.topMargin: 14; anchors.bottomMargin: 12
                 readonly property bool searchTop: Desktop.enabled("launcherSearchTop")
 
@@ -233,7 +236,7 @@ Item {
                     StackLayout {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        currentIndex: root.wallpaperMode ? 2 : root.commandMode ? 1 : root.homeMode ? 3 : 0
+                        currentIndex: root.wallpaperMode ? 2 : root.commandMode ? 1 : root.appMode ? 3 : 0
                         ListView {
                             id: appResults
                             clip: true
@@ -248,15 +251,13 @@ Item {
                                 title: model.title
                                 description: model.description
                                 imageSource: model.icon
-                                glyph: root.query.startsWith("=") ? Symbols.calculate
-                                    : root.query.startsWith("~") ? Symbols.straighten
-                                    : root.query.startsWith("@") ? Symbols.desktop_windows : Symbols.apps
+                                iconText: model.iconText || ""
+                                glyph: root.tool === "calculator" ? Symbols.calculate
+                                    : root.tool === "units" ? Symbols.straighten
+                                    : root.tool === "windows" ? Symbols.desktop_windows : Symbols.search
                                 selected: ListView.isCurrentItem && !model.separator
                                 enabled: !model.separator
                                 height: model.separator ? 28 : 56
-                                appId: !root.clipboardMode && !model.separator && !/^[=@~]/.test(root.query)
-                                    ? Apps.idForResult(installedApps.apps, model.title, model.path) : ""
-                                onPinToggleRequested: root.togglePin(appId)
                                 onClicked: search.execute(index)
                             }
                             Connections {
@@ -264,7 +265,7 @@ Item {
                                 function onModelReset() {
                                     appResults.currentIndex = 0
                                     Qt.callLater(function() {
-                                        if (!root.commandMode && !root.wallpaperMode && !root.homeMode && appResults.currentItem && !appResults.currentItem.enabled)
+                                        if (!root.commandMode && !root.wallpaperMode && !root.appMode && appResults.currentItem && !appResults.currentItem.enabled)
                                             root.moveSelection(1)
                                     })
                                 }
@@ -277,9 +278,10 @@ Item {
                             delegate: LauncherResult {
                                 required property var modelData
                                 bar: root.bar
-                                title: modelData.title
-                                description: modelData.description
-                                glyph: Symbols[modelData.symbol]
+                                schemeItem: modelData.label ? modelData : null
+                                title: schemeItem ? schemeItem.label : modelData.title
+                                description: schemeItem ? schemeItem.description : modelData.description
+                                glyph: schemeItem ? Symbols.palette : Symbols[modelData.symbol]
                                 selected: ListView.isCurrentItem
                                 onClicked: root.dispatch(modelData)
                             }
@@ -297,7 +299,7 @@ Item {
                         ListView {
                             id: installedResults
                             clip: true
-                            model: root.homeApps
+                            model: root.appMatches
                             spacing: 2
                             boundsBehavior: Flickable.StopAtBounds
                             ScrollBar.vertical: ScrollBar {}
@@ -339,12 +341,12 @@ Item {
                                 required property var modelData
                                 bar: root.bar
                                 title: modelData.name
-                                description: "Open app"
+                                description: Desktop.appAliases[modelData.id] || "Open app"
                                 imageSource: (modelData.icon || "").replace(/\/\d+$/, "/" + installedApps.iconRevision)
                                 selected: ListView.isCurrentItem
                                 appId: modelData.id
                                 onPinToggleRequested: root.togglePin(appId)
-                                onClicked: { installedApps.launch(modelData.id); panel.close() }
+                                onClicked: root.launchApp(modelData.id)
                             }
                         }
                     }
@@ -354,8 +356,9 @@ Item {
                         visible: text !== ""
                         text: root.errorMessage || (root.wallpaperMode
                             ? WallpaperCatalog.scanning ? "Looking for wallpapers…" : !wallpaperResults.count ? "No wallpapers found. Choose a folder in Settings → Wallpaper & Style." : ""
-                            : root.commandMode && !commandResults.count ? "No matching actions. Type > to see all actions."
-                            : root.homeMode ? installedApps.loading ? "Loading apps…" : !installedResults.count ? "No installed apps found." : ""
+                            : root.schemeMode && !commandResults.count ? "No matching colour schemes."
+                            : root.commandMode && !commandResults.count ? "No matching actions. Type " + Desktop.prefixes.actions + " to list actions."
+                            : root.appMode ? installedApps.loading ? "Loading apps…" : !installedResults.count ? "No matching apps." : ""
                             : !root.commandMode && !appResults.count ? search.loading ? "Searching…" : "No results" : "")
                         wrapMode: Text.Wrap
                         font.pixelSize: 12
@@ -401,7 +404,8 @@ Item {
                             placeholderTextColor: root.bar.theme.colors.textSecondary
                             selectionColor: root.bar.theme.colors.accent
                             selectedTextColor: root.bar.theme.colors.textOnAccent
-                            placeholderText: root.wallpaperMode ? "Filter wallpapers…" : "Search apps, > actions, @ windows, or = calculate"
+                            placeholderText: root.wallpaperMode ? "Filter wallpapers…" : "Search apps, " + Desktop.prefixes.actions
+                                + " actions, " + Desktop.prefixes.windows + " windows, " + Desktop.prefixes.calculator + " calculate"
                             font.pixelSize: 14
                             selectByMouse: true
                             background: Item {}

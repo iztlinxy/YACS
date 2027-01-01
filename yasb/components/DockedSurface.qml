@@ -7,7 +7,7 @@ Canvas {
     required property BarBase ownerBar
     property bool dockToBottom: false
     property bool spanFrame: false
-    readonly property real curve: 22
+    readonly property real curve: ownerBar.theme.popup.radius
     readonly property bool fromLeft: ownerBar.edge === "left"
     readonly property string popupSide: fromLeft ? "right" : "left"
     // Overlap the bottom edge of the frame by one pixel.
@@ -25,6 +25,7 @@ Canvas {
     }
 
     onInkChanged: requestPaint()
+    onCurveChanged: requestPaint()
     onDockToBottomChanged: requestPaint()
     onSpanFrameChanged: requestPaint()
     onWidthChanged: requestPaint()
@@ -40,7 +41,7 @@ Canvas {
         ctx.moveTo(0, 0)
         if (spanFrame) {
             ctx.lineTo(w, 0)
-            ctx.quadraticCurveTo(w - r, 0, w - r, r)
+            ctx.arc(w, r, r, -Math.PI / 2, -Math.PI, true)
         } else {
             ctx.quadraticCurveTo(0, r, r, r)
         }
@@ -50,7 +51,7 @@ Canvas {
                 ctx.quadraticCurveTo(w - r, r, w - r, 2 * r)
             }
             ctx.lineTo(w - r, h - r)
-            ctx.quadraticCurveTo(w - r, h, w, h)
+            ctx.arc(w, h - r, r, Math.PI, Math.PI / 2, true)
             ctx.lineTo(0, h)
         } else {
             ctx.lineTo(w - r, r)

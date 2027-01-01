@@ -36,8 +36,8 @@ Bar {
     }
 
     Loader {
-        active: root.edge === "top" && root.screenName === (Application.screens[0]?.name ?? "")
-        sourceComponent: Controls.NoticeHost { anchor: root }
+        active: root.edge === "top" && root.screenName === Desktop.resolveNoticeScreen(Application.screens)
+        sourceComponent: Controls.NoticeHost { anchor: root; frameColor: root.frameColor; screenName: root.screenName }
     }
 
     Loader {

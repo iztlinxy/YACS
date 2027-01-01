@@ -1,4 +1,4 @@
-[Documentation](../README.md) · [English guides](README.md) · [Installation](installation.md) · [Windows and shortcuts](glazewm.md) · [Development](development.md)
+[Documentation](../README.md) Â· [English guides](README.md) Â· [Installation](installation.md) Â· [Windows and shortcuts](glazewm.md) Â· [Development](development.md)
 
 # Using the YASB desktop
 
@@ -6,9 +6,14 @@
 
 **Alt + Space** opens the launcher and **Esc** closes it. Press **Alt + B**
 for the dashboard, **Alt + C** for the control center, or **Alt + Z** for
-Settings. **Alt + Shift + B** opens **Settings → Controls → Shortcuts**.
+Settings. **Alt + Shift + B** opens **Settings â†’ Controls â†’ Shortcuts**.
 
 ## Panels and widgets
+
+Open **Settings â†’ Panels â†’ Motion â†’ Reduce panel motion** to skip the
+dashboard, control center, launcher and YACS status panel transitions.
+This also removes the animated tab indicator and wallpaper selection motion.
+Hover delays and notification timeouts stay the same.
 
 Each monitor has a frame that hides in full screen. The left and right edges
 reserve 48 px and 8 px. The top and bottom edges each reserve 20 px for the
@@ -20,16 +25,20 @@ Keep these keys when editing [config.yaml](../../yasb/config.yaml).
 
 - **Left edge.** Click the nine-dot grid to open the launcher. Each workspace has a Pac-Man marker with its app icons below it. Click or scroll to switch workspaces. Hover over the vertical window title for a preview. The lower arrow opens the system tray with native menus.
 - **Status.** The keyboard indicator changes with Caps Lock and opens the layout picker. The sound panel shows output, microphone and app volumes. The network panel shows Wi-Fi and Ethernet. Battery status is hidden on desktops without batteries. The microphone indicator starts disabled.
-- **Logitech mouse.** Hover over or click the mouse icon in the left status group to see the detected model, battery status and connection type. Use **Refresh** to update the reading. Show or hide the widget in **Settings → Panels → Sidebar → Logitech mouse**. It starts enabled, and your choice is saved automatically.
+- **Logitech mouse.** Hover over or click the mouse icon in the left status group to see the detected model, battery status and connection type. Use **Refresh** to update the reading. Show or hide the widget in **Settings â†’ Panels â†’ Sidebar â†’ Logitech mouse**. It starts enabled, and your choice is saved automatically.
 - **Session.** The bottom button offers lock, sleep, hibernation, sign out, restart and shutdown with confirmation. Hibernation requires Windows support.
 - **Top edge.** Hover at the center or press **Alt + B**. Use the calendar arrows and click the title to return to the current month. The profile shows the Windows picture and uptime. Media controls follow the active session. Search for a city to see a seven-day forecast.
 - **Performance.** Click CPU, RAM or disk rings for GPU, drives, network and battery details. CPU temperature requires a compatible LibreHardwareMonitor or OpenHardwareMonitor sensor. Closing the view stops hardware polling.
 - **Right edge.** Hover or press **Alt + C** for notifications grouped by application and quick controls for Wi-Fi, Bluetooth, audio, microphone and Do Not Disturb. A hover-opened panel closes when the pointer leaves both the panel and trigger. Brightness depends on the display. Volume and brightness changes show a temporary overlay. Microphone feedback is optional. **Keep awake** keeps the system and display awake for up to one hour.
-- **Recording.** **Record** uses the active OBS scene and can launch OBS to record. Enable its local WebSocket server to pause, resume or stop from the panel. **Area → Snipping Tool** opens Snipping Tool for region capture. **Recordings** lists recent OBS and Snipping Tool videos. Click a file to open it.
+- **Recording.** **Record** uses the active OBS scene and can launch OBS to record. Enable its local WebSocket server to pause, resume or stop from the panel. **Area â†’ Snipping Tool** opens Snipping Tool for region capture. **Recordings** lists recent OBS and Snipping Tool videos. Click a file to open it.
 - **Background.** Enable the clock and visualizer independently in preferences. They run behind apps. Show Desktop or animated wallpapers can obscure them.
 
 New notifications and desktop actions appear in a banner attached to the top
-right corner of the first display. A circular icon sits beside the title and
+right corner of the primary display by default. In **Settings â†’ Panels â†’
+Notification display**, select a specific display or follow the Windows primary
+display. If the selected display disconnects, banners use the primary display
+until the selected display returns. Volume and brightness overlays are unchanged.
+A circular icon sits beside the title and
 relative time, with the message below. Expand the chevron to read more or dismiss
 the banner. Hovering or expanding pauses its five-second timeout. Clicking an
 app notification opens its source; dismissing the banner preserves Windows history.
@@ -41,7 +50,7 @@ Snipping Tool prompts you to select an area; it does not report an unconfirmed
 recording as started. Existing notifications are not replayed at startup. Do Not
 Disturb silences app banners while explicit desktop actions still give feedback.
 The banner hides with the frame in full screen and never takes keyboard focus.
-Disable it in **Settings → Panels → Level indicators → Notifications and action banners**.
+Disable it in **Settings â†’ Panels â†’ Level indicators â†’ Notifications and action banners**.
 These YACS banners are independent of the native Windows banner settings.
 
 ## Launcher
@@ -54,17 +63,38 @@ The button also works on app search results and supports keyboard focus.
 Pinning or unpinning does not launch the app. Left-click the row or press Enter
 to launch; right-click does not launch apps or open a floating menu.
 
+Open **Settings â†’ Launcher** directly or use **Panels â†’ Launcher â†’ Launcher settings**.
+Choose a width and a result limit, edit prefixes, or restore their defaults.
+Letter prefixes need a space before the argument. Symbol prefixes work with or
+without a space. The following examples use the defaults.
+
 | Input | Result |
 | --- | --- |
 | `>` | List actions. |
 | `>wallpapers` or `>fondos` | Filter thumbnails and apply a wallpaper. |
 | `>random` | Pick a random wallpaper. |
+| `>scheme` or `>esquemas` | Filter the three schemes by name. Try `>scheme soft`. |
 | `>settings` or `>personalizar` | Open preferences. |
 | `>controls` | Open quick controls. |
 | `>dashboard`, `>media`, `>performance`, `>weather` | Open the corresponding tab. |
 | `@` | Find an open window. |
 | `= 12 * 8` | Calculate an expression. |
 | `~ 5 km to mi` | Convert units. |
+| `: smile` | Find an emoji and select it to copy. |
+| `cb` | Open clipboard history when enabled. |
+| `? query` | Search Google when web search is enabled. |
+| `/ report` | Search files on disk when file search is enabled. |
+
+The action list shows nine desktop commands. The redundant shortcuts
+`>windows`, `>calculator` and `>units` still work by name. Set shortcuts under
+**YACS action aliases** and use them after the action prefix.
+
+In **Applications**, filter by name to edit an alias or hide an app. Use
+**Hidden only â†’ Restore** to bring it back with its existing pin. Hiding
+affects the app list and app search, not open windows or files. Fuzzy search
+recognizes initials and simple typos. Optional ranking uses local launch
+counts for unpinned apps and equally ranked matches. **Clear counts** resets
+them. Frequency ranking, clipboard history, web and file search start off.
 
 ## Personalization
 
@@ -96,22 +126,38 @@ Searches use public SFW results without an API key. Requests are spaced out,
 and connection failures or rate limits display a retry message. The back arrow
 or **Esc** returns to the style options; leaving this view does not cancel an
 active download.
-The theme follows the wallpaper automatically.
-The dominant colour sets the frame, and the theme builds a tonal palette in
-OKLCH for the background, cards, selection and accent. Pressed controls use the same hue.
-The second wallpaper colour can shift the chart accent by up to 18°, and grayscale wallpapers
-produce a neutral theme.
+YACS prepares light and dark versions of every colour scheme when it reads a
+wallpaper. Previews and theme switches reuse these colours. Changing the
+wallpaper refreshes the colours while keeping the selected scheme.
+The reader scans every nontransparent pixel and keeps the 22 most frequent RGB groups
+(4 bits per channel). Default orders their average colours by luminance for the dark
+and light themes, adjusting surfaces and text for contrast. With fewer than ten
+groups, the reader builds an OKLCH palette from the dominant hues instead.
 
-**Dark Theme** switches between the dark and light palettes. Expand **Colour palettes**
+Choose a preview in **Settings â†’ Wallpaper & Style â†’ Colour scheme**.
+Alternatively, press **Alt + Space**, type `>scheme`, filter by name and
+press Enter to apply the selected scheme.
+
+| Scheme | Appearance |
+| --- | --- |
+| Default | Original wallpaper palette. |
+| Contrast | Stronger text contrast and more distinct surfaces. |
+| Soft | Muted wallpaper colours and gentler surface transitions. |
+
+Gray wallpapers receive a blue accent. Unsupported presets fall back to Default.
+**Follow wallpaper brightness** switches between light and dark automatically.
+Changing **Dark Theme** manually turns off automatic switching.
+If a wallpaper cannot be read, YACS keeps the last valid palette for the session.
+Expand **Colour palettes**
 below it to see both palettes with hex values and the active palette marked.
 The section starts collapsed. Wallpaper colours update after Windows accepts
 the new background, with a short pause for the desktop to repaint.
 
 Below **Fonts**, **Wallpaper folders** has separate cards for the local
 **Wallpaper library** and **Wallhaven downloads**, each showing its current path.
-Press **Browse…** to open the system folder picker. Selecting a folder applies
+Press **Browseâ€¦** to open the system folder picker. Selecting a folder applies
 and saves it immediately; cancelling leaves the current folder unchanged.
-Use the reset button beside **Browse…** to restore that folder's default.
+Use the reset button beside **Browseâ€¦** to restore that folder's default.
 Both folders are included in the launcher library;
 using the same path scans it once. Changing a folder does not move existing files
 or redirect a download already in progress. Network shares can also be selected.
@@ -199,7 +245,7 @@ The release ZIP includes [four fonts](../../yasb/fonts/). YASB loads them
 from the configuration folder without installing them globally in Windows.
 Application images in the launcher, system tray and active window remain intact.
 
-In **Settings → Wallpaper & Style → Fonts**, you can choose the font for each
+In **Settings â†’ Wallpaper & Style â†’ Fonts**, you can choose the font for each
 role. Changes apply immediately and are saved for the next session.
 The list includes fonts loaded by YACS and those available in Windows.
 The icon selector lists the available Material Symbols families.
@@ -248,5 +294,3 @@ uses [YASB notifications](https://docs.yasb.dev/preview/services/service-notific
 Game Mode and VPN open Windows Settings. The temporary awake mode uses
 [SetThreadExecutionState](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-setthreadexecutionstate).
 YACS runs on Windows without Hyprland, Quickshell or Linux services.
-
-

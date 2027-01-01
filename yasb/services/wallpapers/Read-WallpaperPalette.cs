@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.IO;
 using System.Web.Script.Serialization;
 using System.Windows.Media;
@@ -11,8 +12,8 @@ using Color = System.Drawing.Color;
 
 internal static class WallpaperPalette
 {
-    const int SampleSize = 48;
-    const int HueBins = 12;
+    const int ToneCount = 22;
+    const int HueBins = 36;
 
     [STAThread]
     static int Main(string[] args)
@@ -47,16 +48,32 @@ internal static class WallpaperPalette
                 pixels = ReadPixels(cached);
             }
 
-            Color primary, secondary;
-            if (TryExtractSeeds(pixels, out primary, out secondary))
+            var bins = new Bin[4096];
+            var stats = new Statistics();
+            for (int i = 0; i < pixels.Length; i += 4)
             {
-                var palettes = new
-                {
-                    dark = ThemePalette(primary, secondary, true),
-                    light = ThemePalette(primary, secondary, false)
-                };
-                Console.WriteLine(new JavaScriptSerializer().Serialize(palettes));
+                if (pixels[i + 3] == 0) continue;
+                int r = pixels[i + 2], g = pixels[i + 1], b = pixels[i];
+                int key = ((r >> 4) << 8) | (g & 240) | (b >> 4);
+                bins[key].Add(r, g, b);
+                stats.Add(r, g, b);
             }
+            if (stats.n == 0) return 0;
+            var dominant = bins.Where(bin => bin.count > 0).OrderByDescending(bin => bin.count)
+                .Take(ToneCount).Select(bin => bin.Mean()).ToArray();
+            var tones = dominant.OrderBy(Luminance).ToArray();
+            Color primary = dominant[0], secondary = primary;
+            bool extracted = tones.Length >= 10;
+            if (!extracted) ExtractSeeds(pixels, out primary, out secondary);
+            var palettes = new
+            {
+                analysis = stats.Analyse(primary),
+                colors = dominant.Select(Hex).ToArray(),
+                extracted,
+                dark = extracted ? FromTones(tones, true) : ThemePalette(primary, secondary, true),
+                light = extracted ? FromTones(tones.Reverse().ToArray(), false) : ThemePalette(primary, secondary, false)
+            };
+            Console.WriteLine(new JavaScriptSerializer().Serialize(palettes));
             return 0;
         }
         catch (Exception error)
@@ -66,45 +83,136 @@ internal static class WallpaperPalette
         }
     }
 
+    // Same 4-bit RGB buckets and mean colours as tests/manual/Show-WallpaperPalette.ps1.
+    struct Bin
+    {
+        public long count, red, green, blue;
+        public void Add(int r, int g, int b)
+        {
+            count++; red += r; green += g; blue += b;
+        }
+        public Color Mean()
+        {
+            return Color.FromArgb((int)Math.Round((double)red / count),
+                (int)Math.Round((double)green / count), (int)Math.Round((double)blue / count));
+        }
+    }
+
+    static string Hex(Color c) { return String.Format("#{0:x2}{1:x2}{2:x2}", c.R, c.G, c.B); }
+
+    static double Luminance(Color c)
+    {
+        return 0.2126 * LinearChannel(c.R / 255.0) + 0.7152 * LinearChannel(c.G / 255.0)
+            + 0.0722 * LinearChannel(c.B / 255.0);
+    }
+
+    static Color Ink(Color background, Color preferred, Color extreme, bool dark)
+    {
+        double bg = Luminance(background) + 0.05;
+        double fg = Luminance(preferred) + 0.05;
+        if ((dark ? fg / bg : bg / fg) >= 4.5) return preferred;
+        fg = Luminance(extreme) + 0.05;
+        if ((dark ? fg / bg : bg / fg) >= 4.5) return extreme;
+        return dark ? Color.White : Color.Black;
+    }
+
+    static Dictionary<string, string> FromTones(Color[] tones, bool dark)
+    {
+        // Match Show-WallpaperScheme.ps1. Keep enough contrast even on low-range photos.
+        Func<int, Color> tone = i => tones[(int)Math.Round(i * (tones.Length - 1) / 21.0)];
+        var result = new Dictionary<string, string>();
+        string[] surfaces = { "lowest", "surface", "frame", "low", "card", "control", "hover", "selection", "pressed" };
+        int[] ranks = { 0, 1, 2, 3, 4, 6, 7, 8, 9 };
+        Color edge = tone(0);
+        for (int i = 0; i < surfaces.Length; i++)
+        {
+            Color c = tone(ranks[i]);
+            double limit = dark ? 0.025 + i * 0.017 : 0.80 - i * 0.069;
+            while (dark ? Luminance(c) > limit : Luminance(c) < limit)
+                c = Color.FromArgb(Shift(c.R, dark), Shift(c.G, dark), Shift(c.B, dark));
+            result[surfaces[i]] = Hex(c);
+            if (i == 0 || (dark ? Luminance(c) > Luminance(edge) : Luminance(c) < Luminance(edge)))
+                edge = c;
+        }
+        result["divider"] = Hex(tone(10));
+        result["outline"] = Hex(tone(12));
+        result["secondary"] = Hex(Ink(edge, tone(16), tone(21), dark));
+        result["muted"] = Hex(Ink(edge, tone(18), tone(21), dark));
+        result["text"] = Hex(Ink(edge, tone(21), tone(21), dark));
+        Color accent = Ink(edge, tone(19), tone(21), dark);
+        result["accent"] = Hex(accent);
+        result["ink"] = Hex(Ink(accent, tone(0), tone(0), !dark));
+        return result;
+    }
+
+    static int Shift(int channel, bool dark)
+    {
+        return dark ? channel * 9 / 10 : 255 - (255 - channel) * 9 / 10;
+    }
+
+    struct Statistics
+    {
+        public double n;
+        double r, g, b, rg2, yb2;
+        public void Add(double red, double green, double blue)
+        {
+            double rg = red - green, yb = (red + green) / 2 - blue;
+            r += red; g += green; b += blue;
+            rg2 += rg * rg; yb2 += yb * yb;
+            n++;
+        }
+        public object Analyse(Color primary)
+        {
+            r /= n; g /= n; b /= n;
+            double meanRg = r - g, meanYb = (r + g) / 2 - b;
+            double squared = meanRg * meanRg + meanYb * meanYb;
+            double colourfulness = Math.Sqrt(Math.Max(0, (rg2 + yb2) / n - squared)) + 0.3 * Math.Sqrt(squared);
+            double y = 0.2126 * LinearChannel(Math.Round(r) / 255) +
+                       0.7152 * LinearChannel(Math.Round(g) / 255) +
+                       0.0722 * LinearChannel(Math.Round(b) / 255);
+            double tone = y > 216.0 / 24389 ? 116 * Math.Pow(y, 1.0 / 3) - 16 : 24389.0 / 27 * y;
+            return new {
+                seed = Hex(primary),
+                flavour = colourfulness < 10 ? "neutral" : colourfulness < 20 ? "content" : "tonalspot",
+                dark = tone <= 60
+            };
+        }
+
+    }
+
     static byte[] ReadPixels(string path)
     {
         using (var stream = File.OpenRead(path))
         {
             // Keep the stream open through CopyPixels so WIC can decode on demand.
             var frame = BitmapFrame.Create(stream, BitmapCreateOptions.None, BitmapCacheOption.None);
-            double scale = Math.Min(1.0, (double)SampleSize / Math.Max(frame.PixelWidth, frame.PixelHeight));
-            double width = Math.Max(1.0, Math.Round(frame.PixelWidth * scale));
-            double height = Math.Max(1.0, Math.Round(frame.PixelHeight * scale));
-            var transform = new ScaleTransform(width / frame.PixelWidth, height / frame.PixelHeight);
-            var thumbnail = new TransformedBitmap(frame, transform);
-            var bitmap = new FormatConvertedBitmap(thumbnail, PixelFormats.Bgra32, null, 0);
-            int stride = bitmap.PixelWidth * 4;
-            var pixels = new byte[stride * bitmap.PixelHeight];
+            var bitmap = new FormatConvertedBitmap(frame, PixelFormats.Bgra32, null, 0);
+            int stride = checked(bitmap.PixelWidth * 4);
+            var pixels = new byte[checked(stride * bitmap.PixelHeight)];
             bitmap.CopyPixels(pixels, stride, 0);
             return pixels;
         }
     }
 
-    static bool TryExtractSeeds(byte[] pixels, out Color primaryColor, out Color secondaryColor)
+    static void ExtractSeeds(byte[] pixels, out Color primaryColor, out Color secondaryColor)
     {
         var weights = new double[HueBins];
         var redSums = new double[HueBins];
         var greenSums = new double[HueBins];
         var blueSums = new double[HueBins];
-        bool hasPixels = false;
         for (int offset = 0; offset < pixels.Length; offset += 4)
         {
             int alpha = pixels[offset + 3];
-            if (alpha < 128) continue;
-            hasPixels = true;
+            if (alpha == 0) continue;
             int red = pixels[offset + 2];
             int green = pixels[offset + 1];
             int blue = pixels[offset];
             int chroma = Math.Max(red, Math.Max(green, blue)) - Math.Min(red, Math.Min(green, blue));
             if (chroma < 20) continue;
             double hue = Color.FromArgb(red, green, blue).GetHue();
-            int bin = (int)Math.Floor((hue + 15) / 30) % HueBins;
-            int sample = chroma * alpha;
+            int bin = (int)Math.Floor((hue + 5) / 10) % HueBins;
+            // Limit how much a small saturated detail can outweigh a broad muted area.
+            int sample = Math.Min(chroma, 128) * alpha;
             weights[bin] += sample;
             redSums[bin] += red * sample;
             greenSums[bin] += green * sample;
@@ -112,32 +220,45 @@ internal static class WallpaperPalette
         }
 
         primaryColor = secondaryColor = Color.Gray;
-        if (!hasPixels) return false;
-        int primary = 0;
-        for (int bin = 1; bin < HueBins; bin++)
-            if (weights[bin] > weights[primary]) primary = bin;
-        if (weights[primary] == 0) return true;
+        // Overlapping 30-degree windows keep nearby hues together across bin boundaries.
+        int primary = StrongestWindow(weights, -1);
+        if (primary < 0) return;
+        int secondary = StrongestWindow(weights, primary);
+        primaryColor = AverageColor(primary, weights, redSums, greenSums, blueSums);
+        secondaryColor = secondary < 0 ? primaryColor :
+            AverageColor(secondary, weights, redSums, greenSums, blueSums);
+    }
 
-        int secondary = primary;
-        double best = weights[primary] * 0.12;
+    static double Window(double[] values, int bin)
+    {
+        return values[(bin + HueBins - 1) % HueBins] + values[bin] + values[(bin + 1) % HueBins];
+    }
+
+    static int StrongestWindow(double[] weights, int primary)
+    {
+        double best = primary < 0 ? 0 : Window(weights, primary) * 0.12;
+        int winner = -1;
         for (int bin = 0; bin < HueBins; bin++)
         {
             int distance = Math.Abs(bin - primary);
-            if (distance < 2 || distance > HueBins - 2 || weights[bin] <= best) continue;
-            best = weights[bin];
-            secondary = bin;
+            if (primary >= 0 && Math.Min(distance, HueBins - distance) < 6) continue;
+            double score = Window(weights, bin);
+            if (score > best || (score == best && winner >= 0 && weights[bin] > weights[winner]))
+            {
+                best = score;
+                winner = bin;
+            }
         }
-
-        primaryColor = AverageColor(primary, weights, redSums, greenSums, blueSums);
-        secondaryColor = AverageColor(secondary, weights, redSums, greenSums, blueSums);
-        return true;
+        return winner;
     }
 
     static Color AverageColor(int bin, double[] weights, double[] redSums, double[] greenSums, double[] blueSums)
     {
+        double weight = Window(weights, bin);
         return Color.FromArgb(
-            (int)Math.Round(redSums[bin] / weights[bin]), (int)Math.Round(greenSums[bin] / weights[bin]),
-            (int)Math.Round(blueSums[bin] / weights[bin]));
+            (int)Math.Round(Window(redSums, bin) / weight),
+            (int)Math.Round(Window(greenSums, bin) / weight),
+            (int)Math.Round(Window(blueSums, bin) / weight));
     }
 
     // Adapted by YACS from caelestia-dots/shell, services/Colours.qml (M3Palette).
@@ -226,8 +347,8 @@ internal static class WallpaperPalette
         double lightness = Quantize(0.22, 65535);
         double chroma = (1 - Math.Abs(2 * lightness - 1)) * saturation;
         double minimum = lightness - chroma / 2;
-        return new Rgb(HslChannel(hue, chroma, minimum, 0),
-            HslChannel(hue, chroma, minimum, 8), HslChannel(hue, chroma, minimum, 4));
+        return new Rgb(HslChannel(hue, chroma, minimum, 0), HslChannel(hue, chroma, minimum, 8),
+                       HslChannel(hue, chroma, minimum, 4));
     }
 
     static double HslChannel(double hue, double chroma, double minimum, int offset)

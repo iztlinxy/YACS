@@ -84,7 +84,7 @@ QtObject {
             active ? "Screen and computer will stay awake for one hour." : "Normal sleep settings restored.", Symbols.lightbulb, { key: "awake" })
     }
     function syncTheme() {
-        const dark = Desktop.enabled("darkTheme")
+        const dark = Caelestia.darkTheme
         if (changed("theme", dark)) Services.Notices.post(dark ? "Dark theme enabled" : "Light theme enabled",
             "The desktop appearance has been updated.", Symbols.palette, { key: "theme" })
     }
@@ -135,7 +135,7 @@ QtObject {
         }
     }
     readonly property Connections themeChanges: Connections {
-        target: Desktop
-        function onOverridesChanged() { root.syncTheme() }
+        target: Caelestia
+        function onDarkThemeChanged() { root.syncTheme() }
     }
 }

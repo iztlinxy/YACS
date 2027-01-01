@@ -41,7 +41,7 @@ Button {
         font.pixelSize: 22
         color: root.bar.theme.colors.text
         rotation: panel.visible ? 180 : 0
-        Behavior on rotation { NumberAnimation { duration: 120 } }
+        Behavior on rotation { NumberAnimation { duration: Desktop.feedbackMs; easing.type: Easing.OutCubic } }
     }
 
     component TrayIcon: Item {

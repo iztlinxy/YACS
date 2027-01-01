@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import "../../settings"
 import QtQuick.Controls
@@ -10,6 +12,8 @@ Button {
     required property string title
     required property string description
     property string imageSource: ""
+    property string iconText: ""
+    property var schemeItem: null
     property string glyph: Symbols.apps
     property bool selected: false
     property bool thumbnail: false
@@ -52,19 +56,33 @@ Button {
                 sourceSize: Qt.size(root.thumbnail ? 216 : 56, root.thumbnail ? 124 : 56)
                 fillMode: root.thumbnail ? Image.PreserveAspectCrop : Image.PreserveAspectFit
             }
+            Text {
+                anchors.centerIn: parent
+                visible: !!root.iconText && picture.status !== Image.Ready
+                font.family: "Segoe UI Emoji"
+                font.pixelSize: 22
+                text: root.iconText
+                textFormat: Text.PlainText
+                color: root.bar.theme.colors.text
+            }
             MaterialIcon {
                 anchors.centerIn: parent
-                visible: picture.status !== Image.Ready
+                visible: !root.schemeItem && !root.iconText && picture.status !== Image.Ready
                 text: root.glyph
                 font.pixelSize: 24
                 color: root.bar.theme.colors.text
+            }
+            Loader {
+                anchors.fill: parent
+                active: !!root.schemeItem
+                sourceComponent: SchemeSwatch { entry: root.schemeItem }
             }
         }
         Column {
             anchors.left: artwork.right
             anchors.leftMargin: root.showIcon ? 12 : 0
             anchors.right: parent.right
-            anchors.rightMargin: pin.visible ? pin.width + 10 : 0
+            anchors.rightMargin: pin.visible ? pin.width + 10 : current.visible ? 30 : 0
             anchors.verticalCenter: parent.verticalCenter
             spacing: 3
             Label {
@@ -86,6 +104,15 @@ Button {
                 color: root.bar.theme.colors.textSecondary
                 elide: Text.ElideRight
             }
+        }
+        MaterialIcon {
+            id: current
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            visible: root.schemeItem?.id === Caelestia.scheme
+            text: Symbols.check
+            color: Caelestia.primary
+            font.pixelSize: 20
         }
         ToolButton {
             id: pin

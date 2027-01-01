@@ -97,7 +97,7 @@ Button {
 
             NetworkLabel {
                 Layout.fillWidth: true
-                text: root.connectionStatus + (root.primary.metered ? " · Metered" : "")
+                text: root.connectionStatus + (root.primary.metered ? " Â· Metered" : "")
                 color: Caelestia.muted
             }
             RowLayout {
@@ -171,7 +171,7 @@ Button {
                             height: 20
                             radius: width / 2
                             color: radio.checked ? Caelestia.primaryInk : Caelestia.outline
-                            Behavior on x { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                            Behavior on x { NumberAnimation { duration: Desktop.selectionMs; easing.type: Easing.OutQuart } }
                             MaterialIcon {
                                 anchors.centerIn: parent
                                 visible: radio.checked
@@ -187,9 +187,9 @@ Button {
                 Layout.fillWidth: true
                 visible: wifi.enabled && !join.visible
                 color: Caelestia.muted
-                text: wifi.connecting ? "Connecting…" : list.count === 1 ? "1 network available"
+                text: wifi.connecting ? "Connectingâ€¦" : list.count === 1 ? "1 network available"
                     : list.count > 1 ? list.count + " networks available"
-                    : wifi.scanning ? "Looking for nearby networks…" : "No networks found"
+                    : wifi.scanning ? "Looking for nearby networksâ€¦" : "No networks found"
             }
             ListView {
                 id: list
@@ -213,7 +213,7 @@ Button {
                     readonly property string ipAddress: connected && root.kind === "wifi" && root.primary.ssid === ssid
                         ? root.primary.ipAddress || "" : ""
                     readonly property string details: (connected ? "Connected" : known ? "Saved" : secured ? "Secured" : "Open")
-                        + (quality >= 0 ? " · " + quality + "% signal" : "") + (ipAddress ? " · " + ipAddress : "")
+                        + (quality >= 0 ? " Â· " + quality + "% signal" : "") + (ipAddress ? " Â· " + ipAddress : "")
 
                     width: list.width - (list.count > 5 ? 8 : 0)
                     height: root.networkRowHeight
@@ -226,7 +226,7 @@ Button {
                     Accessible.description: details
                     ToolTip.visible: entry.hovered && !networkMenu.visible
                     ToolTip.delay: 550
-                    ToolTip.text: entry.text + " · " + entry.details
+                    ToolTip.text: entry.text + " Â· " + entry.details
                     onActiveFocusChanged: if (activeFocus) list.positionViewAtIndex(index, ListView.Contain)
                     onClicked: {
                         if (connected) wifi.disconnectNetwork()
@@ -312,7 +312,7 @@ Button {
             }
             NetworkAction {
                 Layout.fillWidth: true
-                text: wifi.scanning ? "Scanning…" : "Rescan networks"
+                text: wifi.scanning ? "Scanningâ€¦" : "Rescan networks"
                 glyph: Symbols.wifi_find
                 enabled: wifi.enabled && !wifi.scanning && !wifi.connecting
                 onClicked: wifi.scan()

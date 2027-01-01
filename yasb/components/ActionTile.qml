@@ -29,7 +29,7 @@ T.Button {
             : root.hovered ? Caelestia.highest : Caelestia.card
         border.width: root.visualFocus || (root.selected && root.hovered) ? 2 : 0
         border.color: Caelestia.primary
-        Behavior on color { ColorAnimation { duration: 100 } }
+        Behavior on color { ColorAnimation { duration: Desktop.feedbackMs } }
     }
     contentItem: Row {
         leftPadding: root.iconOnly ? Math.round((width - icon.implicitWidth) / 2) : 14

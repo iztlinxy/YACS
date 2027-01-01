@@ -6,26 +6,12 @@ Local.SidePanel {
     id: root
     default property alias panelContent: panelBody.data
     property string heading: title
-    property real reveal: 0
     readonly property int padding: 16
 
     dockToBottom: true
     height: panelColumn.implicitHeight + 2 * (padding + dockInset)
-    enter: NumberAnimation {
-        target: root
-        property: "reveal"
-        to: 1
-        duration: root.theme.popup.openDuration
-        easing.type: Easing.OutCubic
-    }
-    exit: NumberAnimation {
-        target: root
-        property: "reveal"
-        to: 0
-        duration: root.theme.popup.closeDuration
-        easing.type: Easing.InCubic
-    }
-    onVisibleChanged: if (!visible) reveal = 0
+    enter: Local.PanelTransition { target: root; entering: true }
+    exit: Local.PanelTransition { target: root; entering: false }
 
     readonly property Column contentLayer: Column {
         id: panelColumn
@@ -35,8 +21,8 @@ Local.SidePanel {
         width: parent.width - 2 * root.padding - root.dockInset
         spacing: 8
 
-        Binding { target: root.backdropItem; property: "opacity"; value: root.reveal }
-        Binding { target: root.backdropItem; property: "scale"; value: 0.85 + 0.15 * root.reveal }
+        Binding { target: root.backdropItem; property: "opacity"; value: root.revealProgress }
+        Binding { target: root.backdropItem; property: "scale"; value: 0.94 + 0.06 * root.revealProgress }
         Binding {
             target: root.backdropItem
             property: "transformOrigin"

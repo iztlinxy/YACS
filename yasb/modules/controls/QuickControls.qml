@@ -48,7 +48,7 @@ Column {
                     height: width
                     radius: width / 2
                     color: stayAwake.selected ? Caelestia.primary : Caelestia.outline
-                    Behavior on x { NumberAnimation { duration: 145; easing.type: Easing.OutCubic } }
+                    Behavior on x { NumberAnimation { duration: Desktop.selectionMs; easing.type: Easing.OutQuart } }
                     MaterialIcon {
                         anchors.centerIn: parent
                         text: stayAwake.selected ? Symbols.check : Symbols.close

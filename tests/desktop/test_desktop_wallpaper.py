@@ -129,7 +129,7 @@ Item {
             self.assertIsNotNone(probe, "\n".join(error.toString() for error in component.errors()))
             engine.globalObject().setProperty("probe", engine.newQObject(probe))
             engine.globalObject().setProperty("wallpaperPalettes", engine.evaluate(f"({json.dumps(WALLPAPER_PALETTES)})"))
-            for name in ("darkTheme", "darkPalette", "lightPalette", "paletteToggle"):
+            for name in ("darkTheme", "darkPalette", "lightPalette", "paletteToggle", "schemeChoices"):
                 item = probe.findChild(QObject, name)
                 self.assertIsNotNone(item, name)
                 engine.globalObject().setProperty(name, engine.newQObject(item))
@@ -154,11 +154,21 @@ Item {
                 result.extractsSelectedPath = catalog.paletteReader.command.length === 2
                     && catalog.paletteReader.command[0].endsWith("/wallpapers/Read-WallpaperPalette.exe")
                     && lastArgument(catalog.paletteReader) === path
-                catalog.paletteReader.output = JSON.stringify(wallpaperPalettes) + "\\r\\n"
+                catalog.paletteReader.output = JSON.stringify({
+                    dark: wallpaperPalettes.dark, light: wallpaperPalettes.light,
+                    analysis: { seed: "#15325b", dark: true, flavour: "content" }
+                }) + "\\r\\n"
                 catalog.paletteReader.complete(0)
+                const schemes = catalog.readyPalette.value.schemes
+                result.precomputed = Object.keys(schemes).join(",") === "default,contrast,soft"
+                    && Object.keys(schemes)
+                    .every(id => schemes[id].dark.accent && schemes[id].light.accent)
                 result.waitsForWallpaper = probe.palette === null && catalog.wallpaperSettle.running
                 catalog.wallpaperSettle.stop()
                 catalog.publishPalette()
+                result.reusesPalettes = probe.darkPalette === schemes.default.dark
+                    && probe.lightPalette === schemes.default.light
+                    && probe.palette.analysis?.seed === "#15325b"
                 result.frameAdapts = probe.frame.b > probe.frame.r && probe.frame.b - originalFrameBlue > 0.08
                 result.tonalRoles = [probe.frame, probe.surface, probe.card, probe.selection, probe.pressed, probe.primary]
                     .map(String).join(",")
@@ -190,9 +200,25 @@ Item {
                 catalog.readPalette()
                 catalog.paletteReader.output = JSON.stringify({ dark: wallpaperPalettes.dark })
                 catalog.paletteReader.complete(0)
-                result.incompletePalette = probe.palette === null && probe.primary.toString() === "#ffb0ca"
+                result.incompleteKeepsDark = probe.primary.toString() === wallpaperPalettes.dark.accent
                 darkTheme.clicked()
-                result.lightFallback = probe.primary.toString() === "#7f2749" && probe.frame.toString() === "#f9d4dd"
+                result.incompleteKeepsLight = probe.primary.toString() === wallpaperPalettes.light.accent
+                    && probe.frame.toString() === wallpaperPalettes.light.frame
+                const previews = new Set()
+                for (let i = 0; i < schemeChoices.count; ++i) {
+                    const choice = schemeChoices.itemAt(i)
+                    choice.clicked()
+                    if (!choice.checked || choice.tones.accent.toString() !== probe.primary.toString()) break
+                    previews.add(probe.frame.toString() + probe.primary.toString())
+                }
+                result.previews = previews.size
+                result.savedStyle = JSON.parse(probe.saved).schemeId === "soft" && !catalog.paletteReader.running
+                result.softLight = !darkTheme.selected && probe.lightPalette === schemes.soft.light
+                darkTheme.clicked()
+                result.softDark = darkTheme.selected && probe.darkPalette === schemes.soft.dark
+                darkTheme.clicked()
+                schemeChoices.itemAt(0).clicked()
+                result.reset = probe.primary.toString() === wallpaperPalettes.light.accent
                 result.nativeFailure = !catalog.applyWallpaper("unsupported") && catalog.applied === path
                 catalog.applyWallpaper("first")
                 catalog.readPalette()
@@ -207,7 +233,8 @@ Item {
                     light: wallpaperPalettes.light
                 })
                 catalog.paletteReader.complete(0)
-                result.supersededPalette = probe.palette === null && catalog.wallpaperSettle.running
+                result.supersededPalette = probe.palette.dark.accent.toString() === wallpaperPalettes.dark.accent
+                    && catalog.wallpaperSettle.running
                 catalog.images = [{ name: "First", path: "C:/Wall papers/first.png" },
                                   { name: "Current", path: path }]
                 catalog.screenWallpaperIndex = 1
@@ -229,12 +256,14 @@ Item {
                 "emitted": "C:/Wall papers/a $name & b.png",
                 "nativeFailure": True, "latestApplied": True,
                 "startupReadsCurrent": True, "staleDiscarded": True, "extractsSelectedPath": True,
-                "waitsForWallpaper": True, "palettesCollapsed": True, "bothPalettes": True,
+                "precomputed": True, "reusesPalettes": True, "waitsForWallpaper": True,
+                "palettesCollapsed": True, "bothPalettes": True,
                 "palettesHiddenAgain": True, "lightTheme": True,
                 "lightIgnoresLegacyAccents": True, "darkIgnoresLegacyAccents": True, "frameAdapts": True,
                 "tonalRoles": "#15325b,#172437,#2f435f,#374f71,#344968,#a0c6ff",
                 "secondaryStaysWithinFamily": True,
-                "incompletePalette": True, "lightFallback": True,
+                "incompleteKeepsDark": True, "incompleteKeepsLight": True,
+                "previews": 3, "softDark": True, "softLight": True, "savedStyle": True, "reset": True,
                 "supersededPalette": True,
                 "currentInLibrary": True, "currentOutsideLibrary": True, "noCurrent": True,
             })
@@ -251,7 +280,7 @@ Item {
             self.assertIsNotNone(probe.findChild(QObject, "browselibraryFolder"))
             self.assertIsNotNone(probe.findChild(QObject, "browsedownloadsFolder"))
             self.assertEqual(engine.evaluate("probe.catalog.folders.length").toInt(), 1)
-            library_path = Path(folder) / "Wall papers" / "niño #1"
+            library_path = Path(folder) / "Wall papers" / "niÃ±o #1"
             downloads_path = Path(folder) / "Wallhaven downloads"
             library_path.mkdir(parents=True)
             downloads_path.mkdir()

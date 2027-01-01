@@ -33,7 +33,7 @@ Item {
     Hotkey {
         keys: Desktop.dashboardKey
         screen: "active"
-        onActivated: panel.visible ? panel.close() : root.showPanel()
+        onActivated: panel.visible && !panel.closing ? panel.close() : root.showPanel()
     }
     Connections {
         target: Desktop
@@ -54,7 +54,7 @@ Item {
         panel.x = Math.round(screen.virtualX + (screen.width - panel.width) / 2)
         // The popup starts below the detection area, so it cannot steal its hover.
         panel.y = Math.ceil(origin.y)
-        if (!panel.visible) panel.open()
+        if (!panel.visible || panel.closing) panel.open()
         const overview = cards.item as Local.DashboardOverview
         if (overview) overview.page = page
     }
@@ -81,6 +81,8 @@ Item {
     }
     BarPopup {
         id: panel
+        enter: PanelTransition { target: panel; entering: true }
+        exit: PanelTransition { target: panel; entering: false }
         ownerBar: root.bar
         title: "Dashboard"
         anchor: trigger
@@ -89,29 +91,12 @@ Item {
         width: 848
         height: 514
 
-        Canvas {
+        EdgeDrawer {
             id: surface
             anchors.fill: parent
-            readonly property color ink: root.bar.theme.bar.background
-            onInkChanged: requestPaint()
-            onWidthChanged: requestPaint()
-            onHeightChanged: requestPaint()
-            onPaint: {
-                const ctx = getContext("2d"), r = 24 * width / 848, w = width, h = height
-                ctx.reset()
-                ctx.fillStyle = ink
-                ctx.beginPath()
-                ctx.moveTo(0, 0)
-                ctx.quadraticCurveTo(r, 0, r, r)
-                ctx.lineTo(r, h - r)
-                ctx.quadraticCurveTo(r, h, 2 * r, h)
-                ctx.lineTo(w - 2 * r, h)
-                ctx.quadraticCurveTo(w - r, h, w - r, h - r)
-                ctx.lineTo(w - r, r)
-                ctx.quadraticCurveTo(w - r, 0, w, 0)
-                ctx.closePath()
-                ctx.fill()
-            }
+            ink: root.bar.theme.bar.background
+            progress: panel.revealProgress
+            curve: 24 * width / 848
             HoverHandler { id: panelHover }
             // Keep all six cards in proportion, including on small displays.
             Loader {

@@ -50,7 +50,7 @@ Item {
         keys: Desktop.controlsKey
         screen: "active"
         onActivated: {
-            if (panel.visible) panel.close()
+            if (panel.visible && !panel.closing) panel.close()
             else Desktop.openControls(root.bar.screenName)
         }
     }
@@ -113,6 +113,8 @@ Item {
         id: panel
         anchor: panelAnchor
         ownerBar: root.bar
+        enter: PanelTransition { target: panel; entering: true }
+        exit: PanelTransition { target: panel; entering: false }
         spanFrame: true
         pinned: root.hoverOpened
         onVisibleChanged: if (!visible) root.hoverOpened = false
@@ -121,6 +123,7 @@ Item {
         height: Math.max(0, root.Screen.height - 2 * Desktop.frameLine + 2)
         Loader {
             id: panelContent
+            parent: panel.backdropItem
             x: panel.dockInset + 12
             y: 12
             width: Math.max(0, panel.width - x - 12)

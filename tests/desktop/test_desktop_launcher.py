@@ -5,12 +5,57 @@ import tempfile
 import unittest
 
 from desktop_support import (
-    QJSEngine, QQmlComponent, QUrl, Path, launcher_engine,
+    QJSEngine, QQmlComponent, QUrl, Path, launcher_engine, Qt, QTest,
     YASB,
 )
 
 
 class LauncherTests(unittest.TestCase):
+    def test_provider_keyboard(self):
+        with tempfile.TemporaryDirectory() as folder:
+            engine = launcher_engine(folder)
+            component = QQmlComponent(engine)
+            component.setData(f'''
+import QtQuick
+import "{(YASB / 'modules/launcher').as_uri()}" as Launcher
+Window {{
+    width: 400; height: 90; visible: true
+    property int executed: -1
+    property bool onlyHeaders: false
+    Launcher.ProviderResults {{
+        id: list
+        anchors.fill: parent
+        model: 50
+        delegate: Item {{
+            required property int index
+            height: 40; width: 300
+            enabled: !onlyHeaders && index > 0 && index < 49 && index !== 2
+        }}
+        onChosen: index => executed = index
+    }}
+    TextInput {{
+        focus: true
+        Keys.onPressed: event => event.accepted = list.handleKey(event.key)
+    }}
+}}
+'''.encode(), QUrl())
+            window = component.create()
+            self.assertIsNotNone(window, component.errorString())
+            QTest.qWait(30)
+            QTest.keyClick(window, Qt.Key_Return)
+            self.assertEqual(window.property("executed"), -1)
+            for key, index in [(Qt.Key_Down, 1), (Qt.Key_Down, 3), (Qt.Key_Up, 1),
+                               (Qt.Key_Up, 48), (Qt.Key_Down, 1)]:
+                QTest.keyClick(window, key)
+                QTest.keyClick(window, Qt.Key_Return)
+                self.assertEqual(window.property("executed"), index)
+            window.setProperty("onlyHeaders", True)
+            window.setProperty("executed", -1)
+            QTest.keyClick(window, Qt.Key_Down)
+            QTest.keyClick(window, Qt.Key_Enter)
+            self.assertEqual(window.property("executed"), -1)
+            window.close()
+
     def test_reused_catalog_and_rebuild(self):
         engine = QJSEngine()
         result = engine.evaluate((YASB / "modules/launcher/Apps.js").read_text() + """
@@ -108,6 +153,13 @@ Item {{
                                     ("/test", ""), ("cb", ""), (">", "actions")]:
                 self.assertEqual(obj.tool(query), expected)
             config = json.loads(obj.property("config"))
+            for prefix, tool in [("@", "windows"), ("=", "calculator"), ("~", "units")]:
+                self.assertEqual(obj.tool(prefix + " test"), tool)
+            for key, prefix, tool in [("launcherFiles", "/", "files"), ("clipboardHistory", "cb", "clipboard")]:
+                obj.toggle(key)
+                self.assertEqual(obj.tool(prefix + " test"), tool)
+                obj.toggle(key)
+                self.assertEqual(obj.tool(prefix + " test"), "")
             self.assertTrue(config["emoji"]["enabled"])
             for provider in ("color", "file_search", "web_search", "clipboard_history", "system_commands"):
                 self.assertFalse(config[provider]["enabled"])

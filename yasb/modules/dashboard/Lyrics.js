@@ -28,7 +28,9 @@ function selectTrack(results, artist, title, duration) {
     let best = null, score = Infinity
     for (const item of results) {
         if (!item || clean(item.trackName) !== clean(title) || clean(item.artistName) !== clean(artist)) continue
-        if (!item.syncedLyrics && !item.plainLyrics && !item.instrumental) continue
+        if ((item.syncedLyrics && typeof item.syncedLyrics !== "string")
+            || (item.plainLyrics && typeof item.plainLyrics !== "string")) continue
+        if (!item.syncedLyrics && !item.plainLyrics && item.instrumental !== true) continue
         const delta = duration > 0 && item.duration > 0 ? Math.abs(item.duration - duration) : 0
         if (delta > 5) continue
         const rank = delta + (item.syncedLyrics ? 0 : 2)

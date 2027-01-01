@@ -78,12 +78,7 @@ Item {
         }
         const view = activeList
         if (!view.count) return
-        let next = view.currentIndex
-        for (let attempt = 0; attempt < view.count; attempt++) {
-            next = (next + step + view.count) % view.count
-            const item = view.itemAtIndex(next)
-            if (!item || item.enabled) break
-        }
+        const next = (view.currentIndex + step + view.count) % view.count
         view.currentIndex = next
         view.positionViewAtIndex(next, ListView.Contain)
     }
@@ -172,7 +167,6 @@ Item {
         if (wallpaperMode) chooseWallpaper(wallpaperResults.currentPath)
         else if (commandMode) dispatch(commands[index])
         else if (appMode) launchApp(appMatches[index].id)
-        else search.execute(index)
     }
     function togglePin(appId: string) {
         const selectedId = appMatches[installedResults.currentIndex]?.id
@@ -242,8 +236,9 @@ Item {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         currentIndex: root.wallpaperMode ? 2 : root.commandMode ? 1 : root.appMode ? 3 : 0
-                        ListView {
+                        ProviderResults {
                             id: appResults
+                            onChosen: index => search.execute(index)
                             clip: true
                             model: search.results
                             spacing: 2
@@ -271,7 +266,7 @@ Item {
                                     appResults.currentIndex = 0
                                     Qt.callLater(function() {
                                         if (!root.commandMode && !root.wallpaperMode && !root.appMode && appResults.currentItem && !appResults.currentItem.enabled)
-                                            root.moveSelection(1)
+                                            appResults.moveSelection(1)
                                     })
                                 }
                             }
@@ -416,6 +411,10 @@ Item {
                             background: Item {}
                             onTextEdited: root.refreshQuery()
                             Keys.onPressed: event => {
+                                if (root.activeList === appResults && appResults.handleKey(event.key)) {
+                                    event.accepted = true
+                                    return
+                                }
                                 if (event.key === Qt.Key_Down || event.key === Qt.Key_Up)
                                     root.moveSelection(event.key === Qt.Key_Down ? 1 : -1)
                                 else if (root.wallpaperMode && !text.length && (event.key === Qt.Key_Left || event.key === Qt.Key_Right))

@@ -275,7 +275,16 @@ QtObject { property var monitor: Wallhaven }
             self.assertEqual(monitor.property("results").toVariant(), items[20:24])
             engine.evaluate('probe.monitor.search("", "", "100", "date_added", 1)')
             self.assertTrue(search.property("running"))
+            engine.evaluate("""
+                const old = {};
+                for (let i = 0; i < 256; i++) old["x" + i] = "old.jpg";
+                old["000005"] = "keep.jpg";
+                probe.monitor.thumbnails = old;
+                probe.monitor.previews = old;
+            """)
             search.complete(first)
+            for cache in ("thumbnails", "previews"):
+                self.assertEqual(monitor.property(cache).toVariant(), {"000005": "keep.jpg"})
             throttle.stop()
             preview = engine.evaluate("probe.monitor.previewJob").toQObject()
             engine.evaluate('probe.monitor.preview({id: "000000"})')

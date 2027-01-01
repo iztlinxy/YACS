@@ -122,6 +122,12 @@ confirms the selection, and **Apply after download** can be changed before savin
 It scales proportionally and crops at the chosen position, saving a separate
 PNG and preserving the original JPG or PNG in the configured Wallhaven download
 folder (by default `%USERPROFILE%\Pictures\Wallhaven`).
+Keep downloads outside the reserved cache directories in
+`%LOCALAPPDATA%\YASB\data\IztliDots`. Wallhaven keeps up to 64 full previews
+(256 MiB) in `wallhaven-previews` and 256 thumbnails (32 MiB) in
+`wallhaven-thumbnails`. On successful cache access it removes the oldest
+writes first and cleans abandoned transfer files older than 24 hours.
+Locked files can temporarily exceed these limits.
 **Download and apply** sets the chosen original or cropped image as the desktop wallpaper. Downloads appear
 in the launcher's wallpaper library alongside the configured local library, and
 existing complete downloads are reused. The external-link button opens the

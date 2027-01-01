@@ -10,6 +10,67 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Web.Script.Serialization;
 
+// Only the two application-owned directories participate in automatic cleanup.
+internal static class WallhavenCache
+{
+    public static bool IsManaged(string folder, bool thumbnail)
+    {
+        string local = Environment.GetEnvironmentVariable("LOCALAPPDATA");
+        if (String.IsNullOrEmpty(local)) return false;
+        string expected = Path.Combine(local, @"YASB\data\IztliDots",
+            thumbnail ? "wallhaven-thumbnails" : "wallhaven-previews");
+        if (!String.Equals(folder, expected, StringComparison.OrdinalIgnoreCase)) return false;
+        for (var dir = new DirectoryInfo(folder); dir != null; dir = dir.Parent)
+            if (dir.Exists && (dir.Attributes & FileAttributes.ReparsePoint) != 0) return false;
+        return true;
+    }
+
+    public static void Trim(string current, bool thumbnail)
+    {
+        // A locked file or concurrent eviction must not fail a successful request.
+        try
+        {
+            string folder = Path.GetDirectoryName(current);
+            if (!IsManaged(folder, thumbnail)) return;
+            var image = new Regex(thumbnail ? @"\A[a-z0-9]{6}\.jpg\z" : @"\Awallhaven-[a-z0-9]{6}\.(jpg|png)\z");
+            var part = new Regex(@"\A\." + (thumbnail ? "" : "wallhaven-") + @"[a-z0-9]{6}-[a-f0-9]{16}\.part\z");
+            var expired = DateTime.UtcNow.AddDays(-1);
+            var candidates = new List<FileInfo>();
+            long bytes = 0, limit = (thumbnail ? 32L : 256L) * 1024 * 1024;
+            int count = 0, maxCount = thumbnail ? 256 : 64;
+            foreach (var file in new DirectoryInfo(folder).EnumerateFiles())
+            {
+                if ((file.Attributes & FileAttributes.ReparsePoint) != 0) continue;
+                if (part.IsMatch(file.Name) && file.LastWriteTimeUtc < expired) TryDelete(file);
+                if (!image.IsMatch(file.Name)) continue;
+                bytes += file.Length;
+                count++;
+                if (!String.Equals(file.FullName, current, StringComparison.OrdinalIgnoreCase))
+                    candidates.Add(file);
+            }
+            if (bytes <= limit && count <= maxCount) return;
+            candidates.Sort((a, b) => a.LastWriteTimeUtc.CompareTo(b.LastWriteTimeUtc));
+            foreach (var file in candidates)
+            {
+                if (bytes <= limit && count <= maxCount) break;
+                long length = file.Length;
+                if (!TryDelete(file)) continue;
+                bytes -= length;
+                count--;
+            }
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+    }
+
+    private static bool TryDelete(FileInfo file)
+    {
+        try { file.Delete(); return true; }
+        catch (IOException) { return false; }
+        catch (UnauthorizedAccessException) { return false; }
+    }
+}
+
 public sealed class WallhavenOptions
 {
     public string Operation = "Search", Query = "", Resolution = "", Categories = "111", Sorting = "date_added", Id = "", Destination = "";
@@ -49,9 +110,7 @@ public sealed class WallhavenOptions
             throw new ArgumentException("Invalid Wallhaven operation.");
         if (Operation == "RefreshPreview")
         {
-            string local = Environment.GetEnvironmentVariable("LOCALAPPDATA");
-            if (String.IsNullOrEmpty(local) || !String.Equals(Path.GetFullPath(Destination),
-                Path.Combine(local, @"YASB\data\IztliDots\wallhaven-previews"), StringComparison.OrdinalIgnoreCase))
+            if (!WallhavenCache.IsManaged(Path.GetFullPath(Destination), false))
                 throw new ArgumentException("Refresh is limited to the preview cache.");
         }
         if (Resolution != "" && Resolution != "1920x1080" && Resolution != "2560x1440" && Resolution != "3840x2160") throw new ArgumentException("Invalid Wallhaven resolution.");
@@ -207,6 +266,7 @@ public sealed class WallhavenClient
             finally { if (File.Exists(temporary)) File.Delete(temporary); }
         }
         if (options.Width > 0) return ScaleWallpaper(options, target);
+        WallhavenCache.Trim(target, false);
         return new { path = target, id = options.Id, cached = cached };
     }
     private static object ScaleWallpaper(WallhavenOptions options, string original)
@@ -261,7 +321,11 @@ public sealed class WallhavenClient
         if (File.Exists(target))
         {
             long size = new FileInfo(target).Length;
-            if (size <= PreviewLimit && ValidFile(target, size, false)) return new { path = target, id = options.Id, cached = true };
+            if (size <= PreviewLimit && ValidFile(target, size, false))
+            {
+                WallhavenCache.Trim(target, true);
+                return new { path = target, id = options.Id, cached = true };
+            }
             File.Delete(target);
         }
         string temporary = Path.Combine(folder, "." + options.Id + "-" + Guid.NewGuid().ToString("N").Substring(0, 16) + ".part");
@@ -271,6 +335,7 @@ public sealed class WallhavenClient
             long size = new FileInfo(temporary).Length;
             if (size > PreviewLimit || !ValidFile(temporary, size, false)) throw new IOException("The wallpaper preview was not a complete image.");
             File.Move(temporary, target);
+            WallhavenCache.Trim(target, true);
             return new { path = target, id = options.Id, cached = false };
         }
         finally { if (File.Exists(temporary)) File.Delete(temporary); }

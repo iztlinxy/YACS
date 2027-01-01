@@ -60,6 +60,9 @@ QtObject {
             }
             root.batchSize = size
             root.batchResults = response.items
+            // Keep navigation within a batch fast without retaining every past search.
+            if (Object.keys(root.thumbnails).length >= 256) root.thumbnails = root.batchPaths(root.thumbnails)
+            if (Object.keys(root.previews).length >= 64) root.previews = root.batchPaths(root.previews)
             root.batchPage = response.page
             root.total = response.total ?? response.items.length
             root.lastPage = Math.max(1, Math.min(Math.ceil(root.total / 4), response.lastPage * (size / 4)))
@@ -88,6 +91,15 @@ QtObject {
         timeout: 125000
         onFinished: code => root.finishPreview(root.readResponse(output, code))
         onFailed: root.finishPreview({ error: root.serviceFailure("The full preview could not be loaded. Try again.") })
+    }
+
+    function batchPaths(paths: var): var {
+        const kept = {}
+        for (const item of batchResults) {
+            if (paths[item.id]) kept[item.id] = paths[item.id]
+        }
+        if (previewId && paths[previewId]) kept[previewId] = paths[previewId]
+        return kept
     }
 
     function preview(item: var) {

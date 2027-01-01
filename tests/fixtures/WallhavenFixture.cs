@@ -60,6 +60,44 @@ public static class WallhavenFixture
         try { action(); } catch (Exception error) { Assert(error.Message.Contains(contains), "Unexpected failure: " + error.Message); return; }
         throw new Exception("Expected a failure: " + contains);
     }
+    private static void TestCache(string folder, string current, WallhavenClient client)
+    {
+        string previews = Path.GetDirectoryName(current);
+        string stale = Path.Combine(previews, ".wallhaven-abc123-0123456789abcdef.part");
+        string active = Path.Combine(previews, ".wallhaven-abc124-0123456789abcdef.part");
+        string custom = Path.Combine(previews, "wallhaven-abc123-1920x1080.png");
+        foreach (string path in new[] { stale, active, custom }) File.WriteAllText(path, "keep");
+        File.SetLastWriteTimeUtc(stale, DateTime.UtcNow.AddDays(-2));
+        File.SetLastWriteTimeUtc(current, DateTime.UtcNow.AddDays(-3));
+        var start = DateTime.UtcNow.AddHours(-1);
+        for (int i = 0; i < 99; i++)
+        {
+            string path = Path.Combine(previews, "wallhaven-" + i.ToString("D6") + ".jpg");
+            File.WriteAllBytes(path, new byte[1024]);
+            File.SetLastWriteTimeUtc(path, start.AddSeconds(i));
+        }
+        client.Execute(new WallhavenOptions { Operation = "Download", Destination = previews, Id = "abc123" });
+        Assert(Directory.GetFiles(previews, "*.jpg").Length == 63 && File.Exists(current), "Preview limit or current file changed.");
+        Assert(!File.Exists(Path.Combine(previews, "wallhaven-000035.jpg")) &&
+            File.Exists(Path.Combine(previews, "wallhaven-000036.jpg")), "Oldest previews were not evicted first.");
+        Assert(!File.Exists(stale) && File.Exists(active) && File.Exists(custom), "Unsafe partial or crop cleanup.");
+
+        string thumbs = Path.Combine(folder, @"YASB\data\IztliDots\wallhaven-thumbnails");
+        Directory.CreateDirectory(thumbs);
+        string latest = Path.Combine(thumbs, "abc123.jpg");
+        for (int i = 0; i < 16; i++)
+            using (var file = File.Create(Path.Combine(thumbs, i.ToString("D6") + ".jpg")))
+                file.SetLength(2 * 1024 * 1024);
+        client.Execute(new WallhavenOptions { Operation = "Thumbnail", Destination = thumbs, Id = "abc123" });
+        Assert(Directory.GetFiles(thumbs).Length == 16 && File.Exists(latest), "Thumbnail byte budget failed.");
+        Assert(File.Exists(current), "Thumbnail cleanup changed previews.");
+
+        string outside = Path.Combine(folder, Path.GetFileName(stale));
+        File.WriteAllText(outside, "private");
+        File.SetLastWriteTimeUtc(outside, DateTime.UtcNow.AddDays(-2));
+        WallhavenCache.Trim(Path.Combine(folder, "wallhaven-abc123.png"), false);
+        Assert(File.Exists(outside), "Cache cleanup touched another directory.");
+    }
     public static int Main(string[] args)
     {
         try
@@ -151,6 +189,7 @@ public static class WallhavenFixture
         broken = false;
         Assert(!(bool)Map(client.Execute(options))["cached"] && File.ReadAllBytes(cachePath).Length == Png.Length,
             "Retry failed to repair cached preview.");
+        TestCache(folder, cachePath, client);
         options.Operation = "Download";
         options.Destination = Path.GetDirectoryName(savedPath);
         options.Id = "def456"; item["id"] = options.Id; item["path"] = "https://w.wallhaven.cc/full/de/wallhaven-def456.png"; broken = true;

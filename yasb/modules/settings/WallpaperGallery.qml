@@ -90,7 +90,8 @@ ColumnLayout {
             selected: true
             onClicked: root.startSearch()
         }
-        Filter {
+        WallhavenFilter {
+            enabled: !root.monitor.searching
             id: category
             objectName: "wallhavenCategory"
             Layout.preferredWidth: root.compact ? 106 : 140
@@ -99,7 +100,8 @@ ColumnLayout {
                 { label: "Anime", value: "010" }, { label: "People", value: "001" } ]
             currentIndex: Math.max(0, model.findIndex(item => item.value === root.monitor.categories))
         }
-        Filter {
+        WallhavenFilter {
+            enabled: !root.monitor.searching
             id: sorting
             objectName: "wallhavenSorting"
             Layout.preferredWidth: root.compact ? 90 : 116
@@ -317,45 +319,5 @@ ColumnLayout {
         currentIndex: grid.currentIndex
         onSelectionRequested: index => grid.currentIndex = index
         onClosed: grid.forceActiveFocus()
-    }
-
-    component Filter: ComboBox {
-        id: control
-        Layout.fillWidth: false
-        Layout.minimumWidth: 0
-        Layout.preferredHeight: 30
-        enabled: !root.monitor.searching
-        textRole: "label"
-        valueRole: "value"
-        font.family: Typography.sans
-        font.pixelSize: 12
-        palette.text: Caelestia.text
-        palette.buttonText: Caelestia.text
-        palette.base: Caelestia.high
-        palette.window: Caelestia.high
-        palette.highlight: Caelestia.primaryContainer
-        palette.highlightedText: Caelestia.text
-        contentItem: UiText {
-            text: control.displayText
-            color: Caelestia.text
-            font.pixelSize: 12
-            verticalAlignment: Text.AlignVCenter
-            elide: Text.ElideRight
-        }
-        leftPadding: 10
-        rightPadding: 28
-        indicator: MaterialIcon {
-            x: control.width - width - 8
-            anchors.verticalCenter: parent.verticalCenter
-            text: control.popup.visible ? Symbols.expand_less : Symbols.expand_more
-            font.pixelSize: 18
-            color: Caelestia.muted
-        }
-        background: Rectangle {
-            radius: 10
-            color: Caelestia.high
-            border.width: control.visualFocus ? 2 : 0
-            border.color: Caelestia.primary
-        }
     }
 }

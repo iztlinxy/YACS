@@ -12,6 +12,8 @@ from desktop_support import (
     Qt,
     QUrl,
     QRawFont,
+    QObject,
+    QTest,
     QQmlComponent,
     ROOT,
     YASB,
@@ -139,6 +141,49 @@ QtObject {{
                                         self.assertGreaterEqual(contrast(colors[role], colors[background]),
                                                                 3 if role == "outline" else 7 if style == "contrast" else 4.5)
                                 self.assertGreaterEqual(contrast(colors["ink"], colors["accent"]), 4.5)
+
+    def test_font_settings_popup_and_persistence(self):
+        with tempfile.TemporaryDirectory() as folder:
+            engine = settings_engine(folder, "{}")
+            component = QQmlComponent(engine)
+            component.setData(f"""
+import QtQuick
+import Yasb
+import "{(YASB / 'modules/settings').as_uri()}" as Settings
+Window {{
+    width: 520; height: 480; visible: true
+    Settings.FontSettings {{ id: fonts; width: parent.width }}
+    property bool dialogVisible: fonts.dialogVisible
+    property string saved: FileStore.data
+    function findPicker(item = fonts) {{
+        if (item.objectName === "fontInterface") return item
+        for (const child of item.children || []) {{
+            const found = findPicker(child)
+            if (found) return found
+        }}
+        return null
+    }}
+}}
+""".encode(), QUrl())
+            window = component.create()
+            self.assertIsNotNone(window, component.errorString())
+            window.findChild(QObject, "fontToggle").setProperty("checked", True)
+            engine.globalObject().setProperty("probe", engine.newQObject(window))
+            picker = engine.evaluate("probe.findPicker()").toQObject()
+            self.assertIsNotNone(picker)
+            self.assertGreater(picker.property("count"), 1)
+            engine.evaluate("probe.findPicker().popup.open()")
+            QTest.qWait(30)
+            self.assertTrue(window.property("dialogVisible"))
+            index = 1 if picker.property("currentIndex") == 0 else 0
+            family = engine.evaluate(f"probe.findPicker().model[{index}]").toString()
+            picker.activated.emit(index)
+            self.assertEqual(json.loads(window.property("saved"))["fontInterface"], family)
+            engine.evaluate("probe.findPicker().popup.close()")
+            QTest.qWait(150)
+            self.assertFalse(window.property("dialogVisible"))
+            window.close()
+            window.deleteLater()
 
     def test_typography(self):
         # Resolve the real QML font files, not similarly named system fonts.

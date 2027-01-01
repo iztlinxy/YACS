@@ -176,7 +176,6 @@ Popup {
                     }
                 }
                 Item {
-                    id: cropImageArea
                     objectName: "wallhavenCropImageArea"
                     visible: root.editing
                     anchors.centerIn: parent
@@ -191,76 +190,14 @@ Popup {
                         fillMode: Image.PreserveAspectFit
                         asynchronous: true
                     }
-                    Item {
+                    WallpaperCropFrame {
                         anchors.fill: parent
                         visible: root.crop && root.validSize
-                        Rectangle { width: cropFrame.x; height: parent.height; color: Qt.alpha(Caelestia.scrim, 0.58) }
-                        Rectangle { x: cropFrame.x + cropFrame.width; width: parent.width - x; height: parent.height; color: Qt.alpha(Caelestia.scrim, 0.58) }
-                        Rectangle { x: cropFrame.x; width: cropFrame.width; height: cropFrame.y; color: Qt.alpha(Caelestia.scrim, 0.58) }
-                        Rectangle { x: cropFrame.x; y: cropFrame.y + cropFrame.height; width: cropFrame.width; height: parent.height - y; color: Qt.alpha(Caelestia.scrim, 0.58) }
-                        Rectangle {
-                            id: cropFrame
-                            objectName: "wallhavenCropFrame"
-                            x: (parent.width - width) * root.cropX
-                            y: (parent.height - height) * root.cropY
-                            width: Math.min(parent.width, parent.height * root.outputAspect)
-                            height: width / root.outputAspect
-                            color: "transparent"
-                            border.width: activeFocus ? 3 : 2
-                            border.color: Caelestia.primary
-                            activeFocusOnTab: true
-                            Accessible.role: Accessible.Pane
-                            Accessible.name: "Crop frame. Drag or use arrow keys to move."
-                            Keys.onPressed: event => {
-                                if (event.key === Qt.Key_Left) root.setPosition(root.cropX - 0.02, root.cropY)
-                                else if (event.key === Qt.Key_Right) root.setPosition(root.cropX + 0.02, root.cropY)
-                                else if (event.key === Qt.Key_Up) root.setPosition(root.cropX, root.cropY - 0.02)
-                                else if (event.key === Qt.Key_Down) root.setPosition(root.cropX, root.cropY + 0.02)
-                                else return
-                                event.accepted = true
-                            }
-                            Repeater {
-                                model: gridOption.checked ? 2 : 0
-                                delegate: Rectangle {
-                                    required property int index
-                                    x: parent.width * (index + 1) / 3
-                                    width: 1
-                                    height: parent.height
-                                    color: Qt.alpha(Caelestia.darkPalette.text, 0.45)
-                                }
-                            }
-                            Repeater {
-                                model: gridOption.checked ? 2 : 0
-                                delegate: Rectangle {
-                                    required property int index
-                                    y: parent.height * (index + 1) / 3
-                                    width: parent.width
-                                    height: 1
-                                    color: Qt.alpha(Caelestia.darkPalette.text, 0.45)
-                                }
-                            }
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.SizeAllCursor
-                                preventStealing: true
-                                property point startPoint
-                                property real startX: 0.5
-                                property real startY: 0.5
-                                onPressed: mouse => {
-                                    cropFrame.forceActiveFocus()
-                                    startPoint = mapToItem(cropImageArea, mouse.x, mouse.y)
-                                    startX = root.cropX
-                                    startY = root.cropY
-                                }
-                                onPositionChanged: mouse => {
-                                    if (!pressed) return
-                                    const point = mapToItem(cropImageArea, mouse.x, mouse.y)
-                                    const dx = cropImageArea.width - cropFrame.width, dy = cropImageArea.height - cropFrame.height
-                                    root.setPosition(dx > 0.001 ? startX + (point.x - startPoint.x) / dx : root.cropX,
-                                        dy > 0.001 ? startY + (point.y - startPoint.y) / dy : root.cropY)
-                                }
-                            }
-                        }
+                        cropX: root.cropX
+                        cropY: root.cropY
+                        outputAspect: root.outputAspect
+                        showGrid: gridOption.checked
+                        onPositionRequested: (x, y) => root.setPosition(x, y)
                     }
                 }
                 ImageBadge {
@@ -314,11 +251,10 @@ Popup {
                     Layout.fillWidth: true
                     spacing: 4
                     UiText { text: "Output size"; color: Caelestia.muted; font.pixelSize: 12 }
-                    Filter {
+                    WallhavenFilter {
                         id: sizePreset
                         objectName: "wallhavenSizePreset"
                         Layout.fillWidth: true
-                        Layout.preferredHeight: 30
                         enabled: root.crop
                         opacity: enabled ? 1 : 0.45
                         Accessible.name: "Output size preset"
@@ -545,45 +481,5 @@ Popup {
         selectionColor: Caelestia.primaryContainer
         selectedTextColor: Caelestia.text
         background: Rectangle { radius: 10; color: Caelestia.high }
-    }
-
-    component Filter: ComboBox {
-        id: control
-        Layout.fillWidth: false
-        Layout.minimumWidth: 0
-        Layout.preferredHeight: 30
-        enabled: !root.monitor.searching
-        textRole: "label"
-        valueRole: "value"
-        font.family: Typography.sans
-        font.pixelSize: 12
-        palette.text: Caelestia.text
-        palette.buttonText: Caelestia.text
-        palette.base: Caelestia.high
-        palette.window: Caelestia.high
-        palette.highlight: Caelestia.primaryContainer
-        palette.highlightedText: Caelestia.text
-        contentItem: UiText {
-            text: control.displayText
-            color: Caelestia.text
-            font.pixelSize: 12
-            verticalAlignment: Text.AlignVCenter
-            elide: Text.ElideRight
-        }
-        leftPadding: 10
-        rightPadding: 28
-        indicator: MaterialIcon {
-            x: control.width - width - 8
-            anchors.verticalCenter: parent.verticalCenter
-            text: control.popup.visible ? Symbols.expand_less : Symbols.expand_more
-            font.pixelSize: 18
-            color: Caelestia.muted
-        }
-        background: Rectangle {
-            radius: 10
-            color: Caelestia.high
-            border.width: control.visualFocus ? 2 : 0
-            border.color: Caelestia.primary
-        }
     }
 }

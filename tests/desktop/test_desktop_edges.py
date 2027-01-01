@@ -42,6 +42,9 @@ class DesktopEdgeTests(unittest.TestCase):
     def test_workspace_reconnect(self):
         self.assertEqual(self.observed["reconnect"], [["1", "2"], True, "1", "1", "2"])
 
+    def test_missing_workspace_snapshot(self):
+        self.assertEqual(self.observed["missingWorkspaceSnapshot"], [["1", "2"], False])
+
     def test_silence_preserves_local_notices(self):
         self.assertEqual(self.observed["silenceApplications"], ["local", 0, True])
 

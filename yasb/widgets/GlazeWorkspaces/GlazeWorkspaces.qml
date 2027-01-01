@@ -16,12 +16,14 @@ Item {
     readonly property color emptyColor: bar.theme.colors.textTertiary
     implicitWidth: 28
     readonly property Bar frame: bar as Bar
+    readonly property var entries: Services.WorkspaceCatalog.workspaces ?? []
     readonly property real available: bar.height - bar.topPadding - bar.bottomPadding
         - (frame?.bottomSlot.contentLength ?? 0) - 28 - 3 * bar.spacing
     implicitHeight: Math.max(34, Math.min(desktops.implicitHeight + 12, Math.floor(bar.height * 0.36), available))
 
     function revealFocused() {
-        const index = Services.WorkspaceCatalog.workspaces.findIndex(item => item.focused)
+        const index = entries.findIndex(item => item.focused)
+        if (index < 0) return
         const item = workspaceButtons.itemAt(index)
         if (!item) return
         const bottom = item.y + Math.min(item.height, viewport.height)
@@ -60,7 +62,7 @@ Item {
             spacing: 4
             Repeater {
                 id: workspaceButtons
-                model: Services.WorkspaceCatalog.workspaces
+                model: root.entries
                 delegate: Button {
                     id: workspace
                     required property var modelData
@@ -122,7 +124,7 @@ Item {
     WorkspaceMark {
         anchors.centerIn: parent
         ink: root.emptyColor
-        visible: !Services.WorkspaceCatalog.connected && Services.WorkspaceCatalog.workspaces.length === 0
+        visible: !Services.WorkspaceCatalog.connected && root.entries.length === 0
         Accessible.name: "GlazeWM disconnected"
     }
     WheelHandler {

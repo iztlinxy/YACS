@@ -9,7 +9,7 @@ QtObject {
     property string lastConfig: ""
     readonly property bool connected: connection.connected
     readonly property var workspaces: {
-        const active = connected ? connection.workspaces : []
+        const active = connected ? connection.workspaces ?? [] : []
         const live = new Map(active.map(item => [item.name, item]))
         const names = Array.from(new Set(configuredNames.concat(active.map(item => item.name))))
         names.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
@@ -84,6 +84,7 @@ QtObject {
     }
     function activateWorkspace(name) {
         if (!connected || !name) return
+        if (!connection.workspaces) return
         if (connection.workspaces.some(item => item.name === name)) connection.activateWorkspace(name)
         else if (configuredNames.includes(name) && !focusCommand.running) {
             // Dormant workspaces are not in IPC's list yet; focusing by name creates them.

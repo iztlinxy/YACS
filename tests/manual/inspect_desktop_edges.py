@@ -264,6 +264,11 @@ Item {
         ws.step(-1)
         ;[offline, blocked, dormant, forward, ws.connection.activated]
     """)
+    observations["missingWorkspaceSnapshot"] = evaluate("""
+        x.catalog.connection.workspaces = undefined
+        x.catalog.step(1)
+        ;[x.catalog.workspaces.map(row => row.name), x.catalog.focusCommand.running]
+    """)
     obj.deleteLater()
     QTest.qWait(5)
     return observations

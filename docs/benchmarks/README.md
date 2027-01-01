@@ -4,6 +4,7 @@
 
 | Report | Original samples |
 | --- | --- |
+| [Desktop and package baseline at 04ffca4](baseline-04ffca4.md) | [YASB, launcher, updater and Wallhaven](baseline-04ffca4.json) |
 | [Updater](updater.md) | [Startup](updater-startup.json) · [Installation](updater-install.json) |
 | [Wallhaven C# migration](wallhaven.md) | [Wallhaven](wallhaven-measurements.json) |
 

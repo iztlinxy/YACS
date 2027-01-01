@@ -1,26 +1,21 @@
-<h1 align="center">YACS</h1>
-<p align="center"><strong>Yet Another Caelestia Style</strong> · Windows 11 x64</p>
-<p align="center">
-  
-  <a href="https://github.com/iztlinxy/YACS/releases/latest">Download</a> ·
-  <a href="docs/licenses/notices.md">License</a>
-</p>
-<p align="center">
-  <img src="docs/previews/dashboard.png" width="800" alt="YACS dashboard">
-  <br><sub>Alt + B · Sample data</sub>
-</p>
+# YACS
 
-## Overview
+**Yet Another Caelestia Style** is a [Caelestia](https://github.com/caelestia-dots/shell)-inspired desktop for Windows 11 x64. YASB provides the panels and launcher. GlazeWM tiles windows across nine workspaces.
 
-YACS brings a [Caelestia](https://github.com/caelestia-dots/shell)-inspired desktop to Windows.
-YASB provides the panels and app launcher. GlazeWM tiles windows across nine workspaces.
-Each monitor has its own frame that hides in full screen.
+[Download the latest release](https://github.com/iztlinxy/YACS/releases/latest) · [Installation](docs/en/installation.md) · [Documentation](docs/README.md) · [Release notes](docs/releases/README.md)
 
-### Install from the release ZIP
+## Desktop tour
 
-1. Install [YASB 3 Dev with QML](https://github.com/amnweb/yasb/releases/tag/dev) and [GlazeWM 3.10.1 or later in the 3.x series](https://github.com/glzr-io/glazewm/releases). Close both apps before changing their configuration.
-2. Download the versioned **YACS ZIP** and its `.sha256` from [GitHub Releases](https://github.com/iztlinxy/YACS/releases/latest). [Verify the ZIP](docs/en/installation.md) and extract it to a permanent folder, for example `%USERPROFILE%\.config\YACS`. The folder should contain `yasb`, `glazewm`, `Scripts` and `version.json`.
-3. Open PowerShell in that folder and run:
+<!-- Replace the following line with the GitHub-hosted demo video URL on its own line. -->
+*Demo video coming soon.*
+
+Each monitor has its own frame that hides in full screen. Open the dashboard for media, weather and system activity. Use the launcher to switch windows, run calculations or change wallpapers. Choose a fixed color scheme or let YACS build one from your wallpaper.
+
+## Install from the release ZIP
+
+1. Install [YASB 3 Dev with QML](https://github.com/amnweb/yasb/releases/tag/dev) and [GlazeWM 3.x](https://github.com/glzr-io/glazewm/releases) (3.10.1 or later). Close both before setup.
+2. Download the versioned **YACS ZIP** and its matching `.sha256` from [Releases](https://github.com/iztlinxy/YACS/releases/latest). [Verify the checksum](docs/en/installation.md#verify-the-download) and extract the ZIP to a permanent folder.
+3. Open PowerShell in the folder containing `version.json` and run the following commands.
 
 ```powershell
 Set-ExecutionPolicy -Scope Process RemoteSigned
@@ -29,26 +24,26 @@ yasbc start
 glazewm start
 ```
 
-The script sets these environment variables for your Windows account. Use absolute paths if you set them by hand.
+The setup script points your Windows account to the new configuration. See [installation and recovery](docs/en/installation.md) for existing setups, backups and removal.
 
-| Variable | Example value |
+## Keyboard shortcuts
+
+| Shortcut | Action |
 | --- | --- |
-| `YASB_CONFIG_HOME` | `C:\Users\YourName\.config\YACS\yasb` |
-| `GLAZEWM_CONFIG_PATH` | `C:\Users\YourName\.config\YACS\glazewm\config.yaml` |
+| **Alt + Space** | Open the launcher |
+| **Alt + B** | Open the dashboard |
+| **Alt + C** | Open the control center |
+| **Alt + Z** | Open Settings |
+| **Alt + Shift + B** | Browse shortcuts |
+| **Alt + 1–9** | Switch workspaces |
+| **Esc** | Close the active panel |
 
-### Update from Settings
+[Panels and personalization](docs/en/yasb.md) · [Window management](docs/en/glazewm.md)
 
-Open **Settings → Updates → Check for updates → Update YACS files**. YACS verifies the ZIP, saves a backup beside your installation, preserves local changes and restarts the desktop applications. Update YASB and GlazeWM separately.
+## Updates
 
-If you used YACS 0.3.x, extract this ZIP into a new folder once and run the setup script above. You can copy over personal files such as `yasb\.env` and reapply your changes from the old folder.
+Open **Settings → Updates → Check for updates**. Choose **Update YACS files** to verify the package, back up your installation and apply the update. Update YASB and GlazeWM separately.
 
-**Alt + Space** opens the launcher. Try `>settings` for preferences, **Alt + C** for controls and **Alt + 1…9** to switch workspaces.
+## Development and licensing
 
-[Installation and removal](docs/en/installation.md) · [Panels and settings](docs/en/yasb.md) · [Window shortcuts](docs/en/glazewm.md) · [Development and releases](docs/en/development.md)
-
-[Documentation index](docs/README.md) · [Project organization and documentation](docs/en/organization.md)
-
-Anyone may use, change and distribute original YACS work under the [MIT License](LICENSE).
-Keep the notices when sharing copies. [Third-party credits and GPLv3 files](docs/licenses/notices.md#english).
-
-
+See the [development guide](docs/en/development.md) to build, test and package YACS. Original YACS work is available under the [MIT License](LICENSE). Bundled fonts and adapted components have [separate licenses and credits](docs/licenses/notices.md).

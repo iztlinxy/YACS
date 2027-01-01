@@ -1,7 +1,5 @@
 # Licenses and credits
 
-
-
 The original YACS code and documentation are available under the [MIT License](../../LICENSE).
 Anyone may use, modify and redistribute that work, including commercially,
 provided the copyright and permission notices accompany copies or substantial portions.
@@ -31,5 +29,3 @@ by Xuebin Qin, Zichen Zhang, Chenyang Huang, Masood Dehghan, Osmar R. Zaiane, an
 | [Rubik](https://github.com/google/fonts/tree/main/ofl/rubik) | [SIL OFL 1.1](../../yasb/fonts/Rubik-OFL.txt) |
 | [CaskaydiaCove Nerd Font](https://github.com/ryanoasis/nerd-fonts/tree/master/patched-fonts/CascadiaCode) | [SIL OFL 1.1](../../yasb/fonts/CaskaydiaCove-OFL.txt) · [Nerd Fonts](../../yasb/fonts/NerdFonts-LICENSE.txt) |
 | [Material Symbols Rounded](https://github.com/google/material-design-icons/tree/master/variablefont) | [Apache 2.0](../../yasb/fonts/MaterialSymbolsRounded-LICENSE.txt) |
-
-

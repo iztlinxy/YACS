@@ -1,4 +1,4 @@
-[Documentation](../README.md) · [English guides](README.md) · [Installation](installation.md) · [Panels](yasb.md) · [Windows and shortcuts](glazewm.md)
+[Documentation](../README.md) · [Installation](installation.md) · [Panels](yasb.md) · [Windows and shortcuts](glazewm.md)
 
 # Development and releases
 
@@ -10,12 +10,9 @@
 | [glazewm](../../glazewm/) | Tiling, rules, shortcuts, margins and workspaces. See [GlazeWM](glazewm.md). |
 | [Scripts](../../Scripts/) | Manual configuration, version lookup, ZIP packaging and file updates. |
 | [tests](../../tests/) | Desktop, version and file update tests. |
-| [docs](../README.md) | User and development guides, organization, previews, release notes and [licenses](../licenses/notices.md). |
+| [docs](../README.md) | User and development guides, release notes and [licenses](../licenses/notices.md). |
 | [.github/workflows](../../.github/workflows/) | GitHub Releases automation. |
 
-See the [documentation index](../README.md) and the
-[project organization](organization.md) for folder conventions,
-document maintenance and safe cleanup of a checkout used by the desktop.
 Keep `yasb`, `glazewm` and `Scripts` at their current paths: the installed desktop,
 relative QML imports, build scripts and update inventory depend on them.
 
@@ -80,8 +77,6 @@ Thumbnail transfers use the same client and a local cache, so Qt only loads
 preview images from disk. QML invokes the compiled `WallhavenClient.exe` for
 searches, previews and downloads; it does not launch PowerShell for Wallhaven.
 Run `./Scripts/Build-Wallhaven.ps1` after changing its C# source.
-The retired PowerShell implementation is available in Git history for performance
-comparisons; it is not kept in the working tree or release ZIP.
 Run `./Scripts/build/Build-WallpaperPalette.ps1`
 to build the palette reader for your working copy. `./Scripts/Build-Updater.ps1`
 builds the C# update host with the Windows .NET Framework compiler.
@@ -124,6 +119,33 @@ $version = (.\Scripts\Get-DotfilesVersion.ps1).Version
 python -B tests/test_package_paths.py "dist/YACS-v$version.zip"
 ```
 
+## Maintain the icon font
+
+Add Material Symbols codepoints to [Symbols.qml](../../yasb/settings/Symbols.qml).
+Regenerate the variable font from a checkout containing the original font at
+`5aad045`. Commit the catalog and generated font together. Normal builds use
+the checked-in font.
+
+```powershell
+python -m pip install fonttools==4.60.1
+python Scripts/build/subset_icons.py
+python -B tests/desktop/test_desktop_appearance.py AppearanceTests.test_typography
+```
+
+## Measure the desktop
+
+Run the sampler with one active YASB instance. The drawer probe displays
+a temporary window on each monitor and needs a graphical session. The launcher
+probes use synthetic apps and local storage. Keep measurement output in `dist/`
+or outside the checkout.
+
+```powershell
+.\Scripts\benchmarks\Measure-Yasb.ps1 -Intervals 60
+python -B Scripts/benchmarks/measure_drawer.py --cycles 10
+python -B Scripts/benchmarks/measure_launcher.py
+python -B Scripts/benchmarks/measure_launcher_settings.py --iterations 500
+```
+
 ## Measure Wallhaven
 
 Use Windows PowerShell 5.1 for the benchmark; its profiler loads the .NET Framework test assembly.
@@ -139,9 +161,6 @@ every response. It records elapsed time, process CPU time, observed peak working
 set and sampled peak private bytes. The cached-preview case invokes the actual
 production executables; search and download use test-only transport injection
 to exclude Internet latency. No injection option is exposed in the production CLI.
-Retired PowerShell engines and their comparison harnesses are no longer included.
-The earlier comparative results remain documented with their original samples.
-See [Wallhaven measurements and limits](../benchmarks/wallhaven.md).
 
 ## Diagnose and measure the updater
 
@@ -165,7 +184,8 @@ timestamps during long operations.
 .\Scripts\Build-Updater.ps1
 .\tests\updates\test_updater_host.ps1
 .\Scripts\benchmarks\Measure-UpdaterStartup.ps1
-.\Scripts\benchmarks\Measure-UpdaterInstall.ps1 -Package .\dist\YACS-v0.2.0.zip
+$version = (.\Scripts\Get-DotfilesVersion.ps1).Version
+.\Scripts\benchmarks\Measure-UpdaterInstall.ps1 -Package ".\dist\YACS-v$version.zip"
 ```
 
 `tests/updates/test_updater_live.ps1 -SeedPackage <ZIP> -Tag <published-tag> -HostPath <UpdaterHost.exe>`
@@ -178,8 +198,7 @@ The startup probe measures a new process and one line of output. The install
 benchmark uses temporary copies of the ZIP with local edits and measures
 the current compiled engine after a warm-up.
 It does not stop the real desktop. Neither
-benchmark measures download or desktop restart latency. See the recorded
-[measurement and its limits](../benchmarks/updater.md).
+benchmark measures download or desktop restart latency.
 
 ## Publish a version
 
@@ -192,5 +211,3 @@ otherwise GitHub generates them.
 Versions ending in `-beta.N` are prereleases. The workflow skips existing
 releases and drafts and stops if a tag already exists without a release.
 To retry after a fix, use **Actions → Publicar YACS → Run workflow** on `main`.
-
-

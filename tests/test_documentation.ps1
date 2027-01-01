@@ -16,16 +16,14 @@ $requiredDirectories = @(
     '.github/workflows', 'Scripts', 'tests', 'glazewm',
     'yasb/components', 'yasb/layouts', 'yasb/modules', 'yasb/services',
     'yasb/settings', 'yasb/themes', 'yasb/widgets', 'yasb/fonts',
-    'docs/en', 'docs/benchmarks',
-    'docs/releases', 'docs/previews', 'docs/licenses', 'docs/templates'
+    'docs/en', 'docs/releases', 'docs/licenses'
 )
 $requiredFiles = @(
     'README.md', 'LICENSE', 'version.json',
     'yasb/config.yaml', 'glazewm/config.yaml', 'docs/README.md',
-    'docs/en/README.md',
-    'docs/benchmarks/README.md', 'docs/releases/README.md',
-    'docs/previews/README.md', 'docs/templates/README.md',
-    'docs/templates/document.md', 'docs/en/organization.md', 'docs/licenses/notices.md'
+    'docs/en/installation.md', 'docs/en/yasb.md', 'docs/en/glazewm.md',
+    'docs/en/development.md', 'docs/releases/README.md',
+    'docs/licenses/notices.md', 'docs/licenses/GPL-3.0.txt'
 )
 foreach ($directory in $requiredDirectories) {
     if (!(Test-Path -LiteralPath (Join-Path $root $directory) -PathType Container)) {

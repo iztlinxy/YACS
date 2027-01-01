@@ -1,4 +1,4 @@
-[Documentation](../README.md) · [English guides](README.md) · [Installation](installation.md) · [Panels](yasb.md) · [Development](development.md)
+[Documentation](../README.md) · [Installation](installation.md) · [Panels](yasb.md) · [Development](development.md)
 
 # Window management with GlazeWM
 
@@ -43,5 +43,3 @@ outline from [Caelestia.qml](../../yasb/settings/Caelestia.qml).
 **Alt + F** uses GlazeWM full screen. Set `window_behavior.state_defaults.fullscreen.maximized`
 to `true` to request normal maximization where available. Apps with their own
 full-screen mode and manually positioned floating windows can cross the frame.
-
-

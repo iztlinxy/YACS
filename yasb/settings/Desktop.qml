@@ -171,9 +171,7 @@ QtObject {
     }
 
     function toggle(key: string) {
-        const next = Object.assign({}, overrides)
-        next[key] = !enabled(key)
-        save(next)
+        setPreference(key, !enabled(key))
     }
 
     function resolveNoticeScreen(screens: var): string {
@@ -184,38 +182,27 @@ QtObject {
     }
 
     function setNoticeScreen(name: string) {
-        const next = Object.assign({}, overrides)
-        if (name) next.noticeScreen = name
-        else delete next.noticeScreen
-        save(next)
+        setPreference("noticeScreen", name || null)
     }
 
     function setRegionLocale(value: string) {
         if (!regionLocales.includes(value)) return
-        const next = Object.assign({}, overrides)
-        next.localeName = value
-        save(next)
+        setPreference("localeName", value)
     }
 
     function setWeatherUnits(value: string) {
         if (value !== "metric" && value !== "imperial") return
-        const next = Object.assign({}, overrides)
-        next.weatherUnits = value
-        save(next)
+        setPreference("weatherUnits", value)
     }
 
     function setSystemTemperatureUnit(value: string) {
         if (value !== "celsius" && value !== "fahrenheit") return
-        const next = Object.assign({}, overrides)
-        next.systemTemperatureUnit = value
-        save(next)
+        setPreference("systemTemperatureUnit", value)
     }
 
     function setUpdateChannel(value: string) {
         if (!["stable", "beta"].includes(value)) return
-        const next = Object.assign({}, overrides)
-        next.updateChannel = value
-        save(next)
+        setPreference("updateChannel", value)
     }
 
     function setWallpaperFolders(library: string, downloads: string): bool {
@@ -235,10 +222,8 @@ QtObject {
 
     function togglePinnedApp(id: string) {
         if (!enabled("launcherPinning") || !id.trim()) return
-        const next = Object.assign({}, overrides)
-        next.launcherPinnedApps = pinnedApps.includes(id)
-            ? pinnedApps.filter(appId => appId !== id) : [...pinnedApps, id]
-        save(next)
+        setPreference("launcherPinnedApps", pinnedApps.includes(id)
+            ? pinnedApps.filter(appId => appId !== id) : [...pinnedApps, id])
     }
 
     Component.onCompleted: {

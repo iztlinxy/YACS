@@ -32,7 +32,3 @@ function releaseHistory(releases, includeBeta) {
     }
     return history.sort((left, right) => compareVersions(right.version, left.version))
 }
-
-function newestRelease(releases, includeBeta) {
-    return releaseHistory(releases, includeBeta)[0] ?? null
-}

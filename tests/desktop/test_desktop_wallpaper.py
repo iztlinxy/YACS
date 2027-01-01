@@ -121,7 +121,6 @@ Item {
         width: parent.width
         viewportHeight: 400
         screenName: "Screen"
-        theme: parent.theme
     }
 }
 """, QUrl.fromLocalFile(str(Path(folder) / "PaletteProbe.qml")))

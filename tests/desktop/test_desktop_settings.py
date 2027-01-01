@@ -171,7 +171,7 @@ Window {{
     property string city: region.weather.location.name || ""
     property string query: region.weather.query
     property real pageHeight: region.implicitHeight
-    Settings.LanguageRegionPage {{ id: region; width: parent.width; screenName: "test" }}
+    Settings.LanguageRegionPage {{ id: region; width: parent.width }}
     Performance.PerformanceChip {{
         objectName: "temperatureChip"
         visible: false
@@ -349,7 +349,10 @@ QtObject {{
     property bool volume: Desktop.enabled("volume")
     function toggle(id) {{ Desktop.togglePinnedApp(id) }}
     function togglePinning() {{ Desktop.toggle("launcherPinning") }}
-    function match(title, path) {{ return Apps.idForResult(apps, title, path) }}
+    function search(query) {{
+        const index = Apps.catalog(apps, Desktop.activePinnedApps, [], {{}}, {{}})
+        return JSON.stringify(Apps.results(index, query, false, 40).map(item => item.id))
+    }}
 }}
 """.encode(), QUrl())
                 obj = component.create()
@@ -358,10 +361,9 @@ QtObject {{
                 self.assertEqual([app["id"] for app in json.loads(obj.property("ordered"))],
                                  ["beta", "alpha", "other", "gamma"] if session == 0
                                  else ["gamma", "alpha", "other", "beta"])
-                self.assertEqual(obj.match("Alpha", ""), "")
-                self.assertEqual(obj.match("Alpha", "other"), "other")
-                self.assertEqual(obj.match("Beta", ""), "beta")
-                self.assertEqual(obj.match("Calculator", ""), "")
+                self.assertEqual(json.loads(obj.search("Alpha")), ["alpha", "other"])
+                self.assertEqual(json.loads(obj.search("Beta")), ["beta"])
+                self.assertEqual(json.loads(obj.search("Calculator")), [])
                 if session == 0:
                     obj.toggle("gamma")
                     self.assertEqual([app["id"] for app in json.loads(obj.property("ordered"))],

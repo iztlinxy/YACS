@@ -99,7 +99,6 @@ Item {
         Settings.SettingsWindow {
             id: settings
             owner: root
-            theme: root.bar.theme
             output: outputService
             input: inputService
             onClosing: {

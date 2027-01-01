@@ -34,8 +34,8 @@ const recent = [
     { tag_name: "v2.00.0" },
     { tag_name: "v0.10.0" }
 ]
-const stable = newestRelease(recent, false)
-const beta = newestRelease(recent, true)
+const stable = releaseHistory(recent, false)[0]
+const beta = releaseHistory(recent, true)[0]
 const releaseOrder = {
     stable: stable.tag,
     beta: beta.tag,

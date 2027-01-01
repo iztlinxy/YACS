@@ -20,15 +20,6 @@ function catalog(apps, pins, hidden, aliases, counts) {
     return { rows, all: Array.from(pinned.values()).filter(Boolean).concat(rest) }
 }
 
-function idForResult(apps, title, path) {
-    const exact = apps.find(app => app.id === path)
-    if (exact) return exact.id
-    // Search and Launchpad use different catalogs. Avoid pinning the wrong app
-    // when multiple installed apps share the search result's display name.
-    const matches = apps.filter(app => app.name === title)
-    return matches.length === 1 ? matches[0].id : ""
-}
-
 function normalized(text) {
     return text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
 }

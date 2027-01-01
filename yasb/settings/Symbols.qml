@@ -52,7 +52,6 @@ QtObject {
     readonly property string energy_savings_leaf: "\uec1a"
     readonly property string expand_less: "\ue5ce"
     readonly property string expand_more: "\ue5cf"
-    readonly property string extension: "\ue87b"
     readonly property string foggy: "\ue818"
     readonly property string folder_open: "\ue2c8"
     readonly property string font_download: "\ue167"

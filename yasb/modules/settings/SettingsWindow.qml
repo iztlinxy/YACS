@@ -5,14 +5,12 @@ import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import QtQuick.Templates as T
 import Yasb
-import Yasb.Themes
 import "../../services" as Services
 import "../../settings"
 
 Window {
     id: root
     required property Item owner
-    required property Theme theme
     required property AudioOutput output
     required property AudioInput input
 
@@ -68,7 +66,6 @@ Window {
         id: appearancePage
         WallpaperPage {
             screenName: root.owner.Screen.name
-            theme: root.theme
             viewportHeight: page.height
             onRevealRequested: item => page.reveal(item)
         }
@@ -131,7 +128,6 @@ Window {
     Component {
         id: regionPage
         LanguageRegionPage {
-            screenName: root.owner.Screen.name
             onRevealRequested: item => page.reveal(item)
         }
     }

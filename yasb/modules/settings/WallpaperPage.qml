@@ -3,14 +3,12 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
-import Yasb.Themes
 import "../../services"
 import "../../settings"
 
 Item {
     id: root
     required property string screenName
-    required property Theme theme
     signal revealRequested(Item item)
     readonly property bool dialogVisible: !!(galleryLoader.item as WallpaperGallery)?.dialogVisible
         || !!openFontPicker?.popup.visible || folderSettings.dialogVisible

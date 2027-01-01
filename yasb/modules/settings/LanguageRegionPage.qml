@@ -8,7 +8,6 @@ import "../../settings"
 
 ColumnLayout {
     id: root
-    required property string screenName
     signal revealRequested(Item item)
     property string launchError: ""
     property var selectedLocation: null

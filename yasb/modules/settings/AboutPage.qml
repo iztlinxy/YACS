@@ -18,10 +18,13 @@ ColumnLayout {
 
     Process {
         id: probe
+        property bool unavailable: false
         command: ["powershell.exe", "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden",
             "-Command", FileStore.read(Qt.resolvedUrl("../../services/system/Get-SystemInfo.ps1").toString())]
         format: "json"
         timeout: 5000
+        onFailed: unavailable = true
+        onFinished: code => unavailable = code !== 0 || !data?.hostname
         Component.onCompleted: run()
     }
 
@@ -53,6 +56,17 @@ ColumnLayout {
                 font.pixelSize: 13
             }
         }
+    }
+
+    SettingsAction {
+        id: retry
+        objectName: "retrySystemInfo"
+        Layout.fillWidth: true
+        visible: probe.unavailable && !probe.running
+        glyph: Symbols.refresh
+        text: "System information unavailable. Retry"
+        onClicked: probe.run()
+        onActiveFocusChanged: if (activeFocus) root.revealRequested(retry)
     }
 
     InfoGroup {

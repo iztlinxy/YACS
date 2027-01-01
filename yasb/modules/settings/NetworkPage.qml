@@ -17,7 +17,6 @@ ColumnLayout {
 
     visible: active
     spacing: 12
-    onActiveChanged: if (!active) joinDialog.close()
 
     function openWindowsSettings(page: string) {
         if (Qt.openUrlExternally(page)) {
@@ -32,6 +31,8 @@ ColumnLayout {
         id: wifi
         watching: root.active && !root.ethernet
     }
+    readonly property bool canJoin: active && !ethernet && wifi.available && wifi.enabled
+    onCanJoinChanged: if (!canJoin && joinDialog?.visible) joinDialog.close()
     NetworkConnections { id: connections }
 
     RowLayout {
@@ -82,7 +83,7 @@ ColumnLayout {
     NetworkText {
         Layout.fillWidth: true
         visible: !root.ethernet && (!wifi.available || !wifi.enabled || wifi.networks.count === 0)
-        text: !wifi.available ? "No Wi-Fi adapter available."
+        text: !wifi.available ? "Wi-Fi is unavailable. Check the adapter and WLAN service in Windows."
             : !wifi.enabled ? "Wi-Fi is off."
             : wifi.scanning ? "Looking for nearby Wi-Fi networks…" : "No Wi-Fi networks found."
         color: Caelestia.muted
@@ -90,6 +91,7 @@ ColumnLayout {
 
     Column {
         id: wifiList
+        objectName: "wifiList"
         Layout.fillWidth: true
         visible: !root.ethernet && wifi.available && wifi.enabled
         spacing: 5
@@ -114,7 +116,8 @@ ColumnLayout {
     }
     SettingsAction {
         Layout.fillWidth: true
-        visible: !root.ethernet && wifi.available && wifi.error !== ""
+        objectName: "wifiSettings"
+        visible: !root.ethernet && (!wifi.available || wifi.error !== "")
         text: "Open Windows Wi-Fi settings"
         glyph: Symbols.settings
         onClicked: root.openWindowsSettings("ms-settings:network-wifi")
@@ -128,7 +131,7 @@ ColumnLayout {
         ColumnLayout {
             id: ethernetDetails
             readonly property var primary: connections.primary
-            readonly property bool wired: primary.kind === "ethernet"
+            readonly property bool wired: primary?.kind === "ethernet"
             anchors.fill: parent
             anchors.margins: 12
             spacing: 6
@@ -180,7 +183,7 @@ ColumnLayout {
         property WifiNetworkRow networkRow: null
         readonly property bool hasNetworkName: !hiddenNetwork || networkField.text.trim() !== ""
         readonly property bool hasCredentials: !secured || known || passwordField.text !== ""
-        readonly property bool ready: wifi.available && wifi.enabled && !wifi.connecting
+        readonly property bool ready: root.canJoin && !wifi.connecting
             && (connected ? networkRow?.connected === true : hasNetworkName && hasCredentials)
 
         anchors.centerIn: Overlay.overlay
@@ -236,6 +239,7 @@ ColumnLayout {
             }
             NetworkField {
                 id: networkField
+                objectName: "hiddenSsid"
                 Layout.fillWidth: true
                 visible: joinDialog.hiddenNetwork && !joinDialog.connected
                 placeholderText: "Network name (SSID)"
@@ -271,6 +275,7 @@ ColumnLayout {
                 }
                 SettingsAction {
                     id: submitButton
+                    objectName: "joinNetwork"
                     Layout.fillWidth: true
                     text: joinDialog.connected ? "Disconnect" : "Connect"
                     enabled: joinDialog.ready

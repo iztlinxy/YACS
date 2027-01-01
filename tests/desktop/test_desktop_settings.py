@@ -24,6 +24,103 @@ from desktop_support import (
 
 
 class SettingsTests(unittest.TestCase):
+    def test_system_probe_retry(self):
+        with tempfile.TemporaryDirectory() as folder:
+            engine = settings_engine(folder, "{}")
+            module = Path(folder) / "Yasb"
+            with (module / "qmldir").open("a") as file:
+                file.write("Process 1.0 Process.qml\n")
+            (module / "Process.qml").write_text("""import QtQml
+QtObject {
+    objectName: "probe"
+    property var command
+    property string format
+    property int timeout
+    property var data: null
+    property bool running: false
+    signal failed(string message)
+    signal finished(int code)
+    function run() { running = true }
+}
+""")
+            component = QQmlComponent(engine)
+            component.setData(f'''
+import QtQuick
+import "{(YASB / 'modules/settings').as_uri()}" as Settings
+Settings.AboutPage {{ width: 600; version: "test" }}
+'''.encode(), QUrl())
+            page = component.create()
+            self.assertIsNotNone(page, component.errorString())
+            probe = page.findChild(QObject, "probe")
+            retry = page.findChild(QObject, "retrySystemInfo")
+            self.assertTrue(probe.property("running"))
+            probe.setProperty("running", False)
+            probe.failed.emit("Timeout")
+            self.assertTrue(retry.property("visible"))
+            retry.clicked.emit()
+            self.assertTrue(probe.property("running"))
+            probe.setProperty("data", {"hostname": "example"})
+            probe.setProperty("running", False)
+            probe.finished.emit(0)
+            self.assertFalse(retry.property("visible"))
+            page.deleteLater()
+
+    def test_wifi_disappears_during_join(self):
+        with tempfile.TemporaryDirectory() as folder:
+            engine = settings_engine(folder, "{}")
+            module = Path(folder) / "Yasb"
+            with (module / "qmldir").open("a") as file:
+                file.write("WifiNetworks 1.0 WifiNetworks.qml\nNetworkConnections 1.0 NetworkConnections.qml\n")
+            (module / "NetworkConnections.qml").write_text("import QtQml\nQtObject { property var primary: null }")
+            (module / "WifiNetworks.qml").write_text("""import QtQml
+QtObject {
+    objectName: "wifi"
+    property bool watching
+    property bool available: true
+    property bool enabled: true
+    property bool connecting: false
+    property bool scanning: false
+    property string connectingTo: ""
+    property string error: ""
+    property ListModel networks: ListModel {
+        ListElement {
+            ssid: ""; hidden: true; secured: false; connected: false
+            known: false; autoConnect: false; quality: 90
+        }
+    }
+}
+""")
+            component = QQmlComponent(engine)
+            component.setData(f'''
+import QtQuick
+import "{(YASB / 'modules/settings').as_uri()}" as Settings
+Window {{
+    visible: true; width: 600; height: 700
+    Settings.NetworkPage {{ objectName: "network"; width: 600; active: true }}
+}}
+'''.encode(), QUrl())
+            window = component.create()
+            self.assertIsNotNone(window, component.errorString())
+            QTest.qWait(30)
+            page = window.findChild(QObject, "network")
+            wifi = page.findChild(QObject, "wifi")
+            listing = page.findChild(QObject, "wifiList")
+            next(row for row in listing.childItems() if row.property("hidden")).clicked.emit()
+            QTest.qWait(20)
+            self.assertTrue(page.property("dialogVisible"))
+            ssid = page.findChild(QObject, "hiddenSsid")
+            submit = page.findChild(QObject, "joinNetwork")
+            self.assertFalse(submit.property("enabled"))
+            ssid.setProperty("text", "Example")
+            self.assertTrue(submit.property("enabled"))
+            wifi.setProperty("available", False)
+            QTest.qWait(30)
+            self.assertFalse(page.property("dialogVisible"))
+            self.assertEqual(ssid.property("text"), "")
+            self.assertTrue(page.findChild(QObject, "wifiSettings").property("visible"))
+            window.close()
+            window.deleteLater()
+
     def test_shortcuts_page(self):
         with tempfile.TemporaryDirectory() as folder:
             engine = settings_engine(folder, "{}")

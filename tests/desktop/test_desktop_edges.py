@@ -33,6 +33,11 @@ class DesktopEdgeTests(unittest.TestCase):
         self.assertEqual(self.observed["aliasValidation"], [True, False, False, True, True, "weather"])
         self.assertEqual(self.observed["storedAliases"], [{"controls": "go"}, {"b": "demo"}])
 
+    def test_workspace_block_sequences(self):
+        for case in ("project", "unindented", "reordered", "nested"):
+            with self.subTest(case=case):
+                self.assertEqual(self.observed[case]["actual"], self.observed[case]["expected"])
+
     def test_update_survives_transient_read_then_completes(self):
         self.assertEqual(self.observed["updateCompletion"],
                          [[True, False, "success"], [True, False, "failed"]])

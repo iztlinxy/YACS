@@ -173,9 +173,12 @@ Item {
         ("project", (YASB.parent / "glazewm/config.yaml").read_text(encoding="utf-8-sig")),
         ("unindented", "workspaces:\n- name: '1'\n- name: '2'\n"),
         ("reordered", "workspaces:\n  - display_name: Main\n    name: '1'\n"),
+        ("nested", "\ufeffworkspaces: # catalog\n  - display_name: One\n    name: 'a #1' # note\n"
+                   "    extra:\n      - name: ignored\n  -\n    name: 'O''Brien'\n"
+                   "  - name: \"Café\"\nbinding_modes:\n  - name: resize\n"),
     ):
         expected = [str(item["name"]) for item in yaml.safe_load(content)["workspaces"]]
-        engine.globalObject().setProperty("content", content)
+        engine.globalObject().setProperty("content", engine.evaluate(json.dumps(content)))
         actual = evaluate("x.store.managed=true; x.store.data=content; x.catalog.refreshConfig(); x.catalog.configuredNames")
         observations[label] = dict(expected=expected, actual=actual)
     obj.deleteLater()

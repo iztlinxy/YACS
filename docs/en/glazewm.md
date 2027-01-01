@@ -25,6 +25,8 @@ YASB starts separately. Its `ignore` rule keeps the frame and panels out of the 
 Use quoted names such as `- name: '1'` in `workspaces`. Keep `keybindings`
 in sync when adding or removing workspaces. The [workspace catalog](../../yasb/services/workspaces/WorkspaceCatalog.qml)
 checks the configured list every five seconds and merges it with open workspaces.
+It reads block lists with or without indentation and accepts `name` after
+other fields in the same entry. Keep each workspace in its own list item.
 
 The `window_effects` section uses the small Windows corner radius. If you
 enable the optional borders, their colors match the initial pink accent and

@@ -41,12 +41,28 @@ QtObject {
         if (!file) return
         const names = []
         let inside = false
-        // Read only names from the top-level workspaces list, not binding modes or rules.
-        for (const line of FileStore.read(file).split(/\r?\n/)) {
+        let listIndent = -1
+        let fieldIndent = -1
+        // Track direct fields of block sequence entries, ignoring any nested lists.
+        for (const line of FileStore.read(file).replace(/^\uFEFF/, "").split(/\r?\n/)) {
+            if (/^\s*(?:#|$)/.test(line)) continue
             if (/^workspaces:\s*(?:#.*)?$/.test(line)) { inside = true; continue }
             if (!inside) continue
-            if (/^[^\s#][^:]*:/.test(line)) break
-            const match = line.match(/^\s+-\s+name:\s*("(?:\\.|[^"\\])*"|'(?:''|[^'])*'|[^#\r\n]+)/)
+            const indent = line.search(/\S/)
+            const entry = line.match(/^\s*-(?:\s+|$)/)
+            let field = line.slice(indent)
+            if (entry) {
+                if (listIndent < 0) listIndent = indent
+                if (indent !== listIndent) continue
+                field = line.slice(entry[0].length)
+                fieldIndent = field && !field.startsWith("#") ? entry[0].length : -1
+            } else {
+                if (!indent) break
+                if (listIndent < 0 || indent <= listIndent) continue
+                if (fieldIndent < 0) fieldIndent = indent
+                if (indent !== fieldIndent) continue
+            }
+            const match = field.match(/^name:\s+("(?:\\.|[^"\\])*"|'(?:''|[^'])*'|[^#\r\n]+)/)
             if (!match) continue
             const value = match[1].trim()
             let name = value

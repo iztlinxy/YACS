@@ -3,15 +3,14 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
-import QtQuick.Templates as T
 import "../../services"
 import "../../settings"
 
 ColumnLayout {
     id: root
     property var monitor: Wallhaven
-    readonly property bool dialogVisible: category.popup.visible || sorting.popup.visible || viewer.visible
-    readonly property var selection: monitor.results[grid.currentIndex] ?? null
+    readonly property bool dialogVisible: category.popup.visible || sorting.popup.visible || resolution.popup.visible || viewer.visible
+    property bool filtersOpen: monitor.resolution !== "" || monitor.categories !== "111" || monitor.sorting !== "date_added"
     readonly property bool compact: width < 560
     signal backRequested()
     spacing: 8
@@ -20,15 +19,9 @@ ColumnLayout {
         searchField.forceActiveFocus()
         if (!monitor.searched && !monitor.searching && !monitor.error) startSearch()
     }
-    function startSearch(page = 1) {
-        monitor.search(searchField.text, "", category.currentValue ?? "111",
-            sorting.currentValue ?? "date_added", page, true)
-    }
-    function downloadSelection(apply: bool) {
-        if (selection) viewer.show(selection, apply, true)
-    }
-    function enlarge(item: var) {
-        viewer.show(item, false, false)
+    function startSearch() {
+        monitor.search(searchField.text, resolution.currentValue ?? "", category.currentValue ?? "111",
+            sorting.currentValue ?? "date_added", 1)
     }
     RowLayout {
         Layout.fillWidth: true
@@ -49,6 +42,12 @@ ColumnLayout {
             font.weight: Font.DemiBold
             color: Caelestia.text
         }
+        UiText {
+            visible: root.monitor.total > 0
+            text: root.monitor.total.toLocaleString(Qt.locale(), "f", 0) + " results"
+            color: Caelestia.muted
+            font.pixelSize: 12
+        }
     }
     RowLayout {
         Layout.fillWidth: true
@@ -58,7 +57,7 @@ ColumnLayout {
             objectName: "wallhavenQuery"
             Layout.fillWidth: true
             Layout.minimumWidth: 0
-            Layout.preferredHeight: 30
+            Layout.preferredHeight: 40
             text: root.monitor.query
             placeholderText: root.compact ? "Search…" : "Search wallpapers…"
             Accessible.name: "Search Wallhaven"
@@ -70,10 +69,23 @@ ColumnLayout {
             selectedTextColor: Caelestia.text
             selectByMouse: true
             leftPadding: 12
-            rightPadding: 12
+            rightPadding: 40
+            SettingsAction {
+                objectName: "wallhavenClear"
+                anchors.right: parent.right
+                anchors.rightMargin: 5
+                anchors.verticalCenter: parent.verticalCenter
+                width: 30
+                height: 30
+                visible: searchField.text.length > 0
+                iconOnly: true
+                glyph: Symbols.close
+                text: "Clear search"
+                onClicked: { searchField.clear(); searchField.forceActiveFocus() }
+            }
             onAccepted: root.startSearch()
             background: Rectangle {
-                radius: 10
+                radius: 18
                 color: Caelestia.high
                 border.width: searchField.activeFocus ? 2 : 1
                 border.color: searchField.activeFocus ? Caelestia.primary : Caelestia.divider
@@ -81,8 +93,8 @@ ColumnLayout {
         }
         SettingsAction {
             objectName: "wallhavenSearch"
-            Layout.preferredWidth: 30
-            Layout.preferredHeight: 30
+            Layout.preferredWidth: 40
+            Layout.preferredHeight: 40
             text: "Search"
             iconOnly: true
             glyph: Symbols.search
@@ -90,11 +102,37 @@ ColumnLayout {
             selected: true
             onClicked: root.startSearch()
         }
+        SettingsAction {
+            objectName: "wallhavenFilters"
+            Layout.preferredWidth: 40
+            Layout.preferredHeight: 40
+            text: "Filters"
+            glyph: Symbols.tune
+            iconOnly: true
+            selected: root.filtersOpen || category.currentIndex > 0 || sorting.currentIndex > 0 || resolution.currentIndex > 0
+            onClicked: root.filtersOpen = !root.filtersOpen
+        }
+    }
+    RowLayout {
+        Layout.fillWidth: true
+        visible: root.filtersOpen
+        spacing: 6
+        WallhavenFilter {
+            id: resolution
+            objectName: "wallhavenResolution"
+            Layout.fillWidth: true
+            enabled: !root.monitor.searching
+            Accessible.name: "Minimum resolution"
+            model: [ { label: root.compact ? "Any size" : "Any resolution", value: "" },
+                { label: "FHD+", value: "1920x1080" }, { label: "QHD+", value: "2560x1440" },
+                { label: "4K+", value: "3840x2160" } ]
+            currentIndex: Math.max(0, model.findIndex(item => item.value === root.monitor.resolution))
+        }
         WallhavenFilter {
             enabled: !root.monitor.searching
             id: category
             objectName: "wallhavenCategory"
-            Layout.preferredWidth: root.compact ? 106 : 140
+            Layout.fillWidth: true
             Accessible.name: "Category"
             model: [ { label: "All categories", value: "111" }, { label: "General", value: "100" },
                 { label: "Anime", value: "010" }, { label: "People", value: "001" } ]
@@ -104,7 +142,7 @@ ColumnLayout {
             enabled: !root.monitor.searching
             id: sorting
             objectName: "wallhavenSorting"
-            Layout.preferredWidth: root.compact ? 90 : 116
+            Layout.fillWidth: true
             Accessible.name: "Sort wallpapers"
             model: [ { label: "Latest", value: "date_added" }, { label: "Relevance", value: "relevance" },
                 { label: "Popular", value: "toplist" }, { label: "Random", value: "random" } ]
@@ -121,92 +159,36 @@ ColumnLayout {
             anchors.fill: parent
             clip: true
             model: root.monitor.results
-            cellWidth: width / 2
-            cellHeight: height / 2
-            interactive: false
+            readonly property int columns: width < 420 ? 1 : width < 720 ? 2 : width < 1100 ? 3 : width < 1440 ? 4 : 5
+            readonly property int gap: 10
+            cellWidth: Math.floor((width - 2) / columns)
+            cellHeight: (cellWidth - gap) * 9 / 16 + gap
             currentIndex: -1
+            activeFocusOnTab: true
+            keyNavigationWraps: false
             onCountChanged: { currentIndex = count ? 0 : -1; positionViewAtBeginning() }
             boundsBehavior: Flickable.StopAtBounds
-            delegate: T.Button {
-                id: tile
-                required property int index
-                required property var modelData
-                readonly property bool selected: GridView.isCurrentItem
-                width: grid.cellWidth - 6
-                height: grid.cellHeight - 6
-                padding: 0
-                hoverEnabled: true
-                focusPolicy: Qt.NoFocus
-                Accessible.name: "Wallhaven " + modelData.id + ", " + modelData.resolution
-                Accessible.selected: selected
-                HoverHandler { cursorShape: Qt.PointingHandCursor }
-                onClicked: { grid.currentIndex = index; root.enlarge(modelData) }
-                background: Rectangle {
-                    color: Caelestia.low
+            ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+            onContentYChanged: priority.restart()
+            onCellHeightChanged: priority.restart()
+            Timer {
+                id: priority
+                interval: 60
+                onTriggered: {
+                    const row = (grid.contentY - grid.originY) / grid.cellHeight
+                    root.monitor.prioritizeThumbnails(Math.max(0, Math.floor(row)) * grid.columns,
+                        Math.ceil(row + grid.height / grid.cellHeight) * grid.columns)
                 }
-                contentItem: Item {
-                    Image {
-                        id: thumbnail
-                        anchors.fill: parent
-                        source: root.monitor.thumbnails[tile.modelData.id] ?? ""
-                        sourceSize: Qt.size(640, 360)
-                        fillMode: Image.PreserveAspectCrop
-                        asynchronous: true
-                    }
-                    UiText {
-                        anchors.centerIn: parent
-                        visible: thumbnail.status !== Image.Ready
-                        text: thumbnail.status === Image.Error || (tile.modelData.id in root.monitor.thumbnails && !root.monitor.thumbnails[tile.modelData.id])
-                            ? "Preview unavailable" : "Loading…"
-                        font.pixelSize: 11
-                        color: Caelestia.muted
-                    }
-                    Rectangle {
-                        anchors.left: parent.left
-                        anchors.bottom: parent.bottom
-                        anchors.margins: 8
-                        width: resolutionBadge.implicitWidth + 12
-                        height: resolutionBadge.implicitHeight + 6
-                        radius: 6
-                        color: Qt.alpha(Caelestia.scrim, 0.7)
-                        RowLayout {
-                            id: resolutionBadge
-                            anchors.centerIn: parent
-                            spacing: 4
-                            MaterialIcon {
-                                text: Symbols.straighten
-                                font.pixelSize: 14
-                                color: Caelestia.darkPalette.text
-                            }
-                            UiText {
-                                text: tile.modelData.resolution
-                                font.pixelSize: 11
-                                color: Caelestia.darkPalette.text
-                            }
-                        }
-                    }
-                    Rectangle {
-                        anchors.fill: parent
-                        color: "transparent"
-                        border.width: tile.selected ? 2 : tile.hovered ? 1 : 0
-                        border.color: tile.selected ? Caelestia.primary : Caelestia.outline
-                    }
-                    Rectangle {
-                        anchors.top: parent.top
-                        anchors.right: parent.right
-                        anchors.margins: 8
-                        width: 24
-                        height: 24
-                        radius: 12
-                        color: Caelestia.primary
-                        visible: tile.selected
-                        MaterialIcon {
-                            anchors.centerIn: parent
-                            text: Symbols.check
-                            font.pixelSize: 18
-                            color: Caelestia.primaryInk
-                        }
-                    }
+            }
+            Keys.onReturnPressed: (currentItem as WallhavenCard)?.clicked()
+            Keys.onSpacePressed: (currentItem as WallhavenCard)?.clicked()
+            delegate: WallhavenCard {
+                width: grid.cellWidth - grid.gap
+                height: grid.cellHeight - grid.gap
+                monitor: root.monitor
+                onRequested: (edit, apply) => {
+                    grid.currentIndex = index
+                    viewer.show(modelData, apply, edit)
                 }
             }
         }
@@ -242,6 +224,7 @@ ColumnLayout {
     }
     Rectangle {
         Layout.fillWidth: true
+        visible: root.monitor.lastPage > 1 && grid.count > 0
         Layout.preferredHeight: 44
         radius: 12
         color: Caelestia.high
@@ -250,6 +233,7 @@ ColumnLayout {
             anchors.fill: parent
             anchors.margins: 6
             spacing: 4
+            Item { Layout.fillWidth: true }
             SettingsAction {
                 Layout.preferredWidth: 32
                 Layout.preferredHeight: 32
@@ -258,7 +242,7 @@ ColumnLayout {
                 glyph: Symbols.chevron_left
                 iconOnly: true
                 enabled: !root.monitor.searching && root.monitor.ready && root.monitor.page > 1
-                onClicked: root.monitor.search(root.monitor.query, "", root.monitor.categories, root.monitor.sorting, root.monitor.page - 1)
+                onClicked: root.monitor.search(root.monitor.query, root.monitor.resolution, root.monitor.categories, root.monitor.sorting, root.monitor.page - 1)
             }
             UiText {
                 Layout.minimumWidth: 44
@@ -276,39 +260,9 @@ ColumnLayout {
                 glyph: Symbols.chevron_right
                 iconOnly: true
                 enabled: !root.monitor.searching && root.monitor.ready && root.monitor.page < root.monitor.lastPage
-                onClicked: root.monitor.search(root.monitor.query, "", root.monitor.categories, root.monitor.sorting, root.monitor.page + 1)
+                onClicked: root.monitor.search(root.monitor.query, root.monitor.resolution, root.monitor.categories, root.monitor.sorting, root.monitor.page + 1)
             }
             Item { Layout.fillWidth: true }
-            SettingsAction {
-                objectName: "wallhavenDownload"
-                Layout.preferredWidth: root.compact ? 32 : 122
-                Layout.preferredHeight: 32
-                text: "Download"
-                glyph: Symbols.arrow_downward
-                iconOnly: root.compact
-                enabled: !!root.selection && !root.monitor.downloading && root.monitor.ready
-                onClicked: root.downloadSelection(false)
-            }
-            SettingsAction {
-                objectName: "wallhavenApply"
-                Layout.preferredWidth: root.compact ? 32 : 182
-                Layout.preferredHeight: 32
-                text: "Download and apply"
-                glyph: Symbols.wallpaper
-                iconOnly: root.compact
-                selected: true
-                enabled: !!root.selection && !root.monitor.downloading && root.monitor.ready
-                onClicked: root.downloadSelection(true)
-            }
-            SettingsAction {
-                Layout.preferredWidth: 32
-                Layout.preferredHeight: 32
-                text: "View on Wallhaven"
-                glyph: Symbols.open_in_new
-                iconOnly: true
-                enabled: !!root.selection
-                onClicked: if (root.selection) Qt.openUrlExternally("https://wallhaven.cc/w/" + root.selection.id)
-            }
         }
     }
 

@@ -165,8 +165,8 @@ Item {
     """)
     observations["thumbnailAfterEviction"] = evaluate("""
         x.wall.thumbnails = {abc123: "file:///missing.jpg"}
-        x.wall.batchResults = [{id:"abc123"}]
-        x.wall.showPage(1)
+        x.wall.results = [{id:"abc123"}]
+        x.wall.queueThumbnails()
         ;[x.wall.thumbnailJob.running, x.wall.thumbnailId, x.wall.thumbnails.abc123 === undefined]
     """)
     observations["staleUpdateAfterReload"] = evaluate("""

@@ -105,12 +105,14 @@ them. Frequency ranking, clipboard history, web and file search start off.
 ## Personalization
 
 **Wallpaper & Style** shows the current background. **Wallpapers** opens the
-Wallhaven browser inside Settings. Search by keyword, category and sort order,
-then press **Search**. Each page shows up to four wallpapers in a fixed grid
-without scrolling. Use the page arrows to browse more results and click a
-thumbnail for a larger preview that loads the full image. The integrated viewer
-keeps **Preview** and **Scale & crop** in the same window. It offers **Fit / 100 %**,
-dragging to inspect at 100 %, and arrows to move between the four wallpapers.
+Wallhaven browser inside Settings. Enter keywords and open **Filters** to choose
+a minimum resolution, category and sort order. Press **Search** or Enter.
+Scroll through up to 24 thumbnails per page and use the page arrows for more.
+Hover over a card or focus the grid with Tab and use the arrow keys to reveal
+actions. Click a thumbnail or press Enter to open **Preview**.
+Use the wheel or **− / +** to zoom, drag to pan, and double-click to toggle
+between **Fit** and **100 %**. Press **F11** for full screen and **Esc** to return.
+Left and right arrows browse the current page in either view.
 **Download** from Preview switches to the crop settings before confirming.
 **Download** and **Download and apply** in the gallery open those settings directly.
 Choose **Original** or **Fit**. The crop settings sit beside the image in wide

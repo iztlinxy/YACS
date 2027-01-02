@@ -13,7 +13,24 @@ Popup {
     property int currentIndex: -1
     property var wallpaper: null
     property bool editing: false
+    property real zoom: 1
     property bool actualSize: false
+    readonly property bool immersive: cinema.visible
+    function fit() {
+        actualSize = false
+        zoom = 1
+        centerImage()
+    }
+    function magnify(factor: real) {
+        const current = actualSize ? fullPreview.width / Math.max(1, fullPreview.fittedWidth) : zoom
+        actualSize = false
+        zoom = Math.min(12, Math.max(1, current * factor))
+        Qt.callLater(centerImage)
+    }
+    function toggleScreen() {
+        if (immersive) cinema.hide()
+        else cinema.showFullScreen()
+    }
     property bool crop: true
     property real cropX: 0.5
     property real cropY: 0.5
@@ -34,9 +51,13 @@ Popup {
     modal: true
     focus: true
     closePolicy: Popup.CloseOnPressOutside
-    onClosed: monitor.preview(null)
+    onClosed: { cinema.hide(); monitor.preview(null) }
+    enter: Transition {
+        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Desktop.feedbackMs }
+        NumberAnimation { property: "scale"; from: 0.97; to: 1; duration: Desktop.selectionMs; easing.type: Easing.OutCubic }
+    }
     onActualSizeChanged: Qt.callLater(centerImage)
-    onEditingChanged: actualSize = false
+    onEditingChanged: fit()
     onOpened: if (editing) cropTab.forceActiveFocus(); else previewTab.forceActiveFocus()
 
     function imageSource(item: var): string {
@@ -56,7 +77,7 @@ Popup {
     }
     function show(item: var, applyWallpaper: bool, edit: bool) {
         wallpaper = item
-        actualSize = false
+        fit()
         crop = true
         setPosition(0.5, 0.5)
         applyOption.checked = applyWallpaper
@@ -70,7 +91,7 @@ Popup {
         const next = (currentIndex + direction + wallpapers.length) % wallpapers.length
         selectionRequested(next)
         wallpaper = wallpapers[next]
-        actualSize = false
+        fit()
         setPosition(0.5, 0.5)
         monitor.preview(wallpaper)
     }
@@ -91,11 +112,33 @@ Popup {
         close()
     }
 
-    Shortcut { sequence: "Left"; enabled: root.visible && !root.editing; onActivated: root.navigate(-1) }
-    Shortcut { sequence: "Right"; enabled: root.visible && !root.editing; onActivated: root.navigate(1) }
+    Window {
+        id: cinema
+        objectName: "wallhavenCinema"
+        transientParent: root.parent.Window.window
+        screen: Application.screens.find(display => display.name === root.parent.Screen.name) ?? null
+        flags: Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
+        color: Caelestia.scrim
+        onVisibleChanged: {
+            if (visible) {
+                controls.restart()
+                requestActivate()
+            } else if (root.visible) {
+                root.parent.Window.window.requestActivate()
+            }
+            Qt.callLater(root.centerImage)
+        }
+        Shortcut { sequence: "Esc"; enabled: cinema.visible; onActivated: cinema.hide() }
+        Shortcut { sequence: "F11"; enabled: cinema.visible; onActivated: cinema.hide() }
+        Shortcut { sequence: "Left"; enabled: cinema.visible; onActivated: root.navigate(-1) }
+        Shortcut { sequence: "Right"; enabled: cinema.visible; onActivated: root.navigate(1) }
+    }
+    Shortcut { sequence: "F11"; enabled: root.visible && !root.editing && !root.immersive; onActivated: root.toggleScreen() }
+    Shortcut { sequence: "Left"; enabled: root.visible && !root.editing && !root.immersive; onActivated: root.navigate(-1) }
+    Shortcut { sequence: "Right"; enabled: root.visible && !root.editing && !root.immersive; onActivated: root.navigate(1) }
     Shortcut {
         sequence: "Esc"
-        enabled: root.visible && !sizePreset.popup.visible
+        enabled: root.visible && !root.immersive && !sizePreset.popup.visible
         onActivated: if (root.editing) root.editing = false; else root.close()
     }
     background: Rectangle { radius: 20; color: Caelestia.surface; border.color: Caelestia.divider }
@@ -145,85 +188,152 @@ Popup {
             columns: root.sidePanel ? 2 : 1
             columnSpacing: 12
             rowSpacing: 8
-            Rectangle {
+            Item {
+                id: previewSlot
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 Layout.minimumWidth: 0
                 Layout.minimumHeight: root.editing ? 60 : 100
-                color: Caelestia.low
-                clip: true
-                Flickable {
-                    id: previewViewport
-                    objectName: "wallhavenPreviewViewport"
-                    anchors.fill: parent
-                    visible: !root.editing
-                    contentWidth: Math.max(width, fullPreview.width)
-                    contentHeight: Math.max(height, fullPreview.height)
-                    interactive: root.actualSize
-                    boundsBehavior: Flickable.StopAtBounds
-                    Image {
-                        id: fullPreview
-                        objectName: "wallhavenPreviewImage"
-                        width: root.actualSize ? implicitWidth / root.Screen.devicePixelRatio : previewViewport.width
-                        height: root.actualSize ? implicitHeight / root.Screen.devicePixelRatio : previewViewport.height
-                        x: Math.max(0, (previewViewport.width - width) / 2)
-                        y: Math.max(0, (previewViewport.height - height) / 2)
-                        source: root.visible && !root.editing ? root.imageSource(root.wallpaper) : ""
-                        sourceSize: root.actualSize ? Qt.size(-1, -1) : Qt.size(2048, 2048)
-                        fillMode: Image.PreserveAspectFit
-                        asynchronous: true
-                        onStatusChanged: if (status === Image.Ready) Qt.callLater(root.centerImage)
-                    }
-                }
-                Item {
-                    objectName: "wallhavenCropImageArea"
-                    visible: root.editing
-                    anchors.centerIn: parent
-                    width: Math.min(parent.width, parent.height * root.sourceAspect)
-                    height: width / root.sourceAspect
-                    Image {
-                        id: cropPhoto
-                        objectName: "wallhavenCropImage"
-                        anchors.fill: parent
-                        source: root.visible && root.editing ? root.imageSource(root.wallpaper) : ""
-                        sourceSize: Qt.size(1600, 1600)
-                        fillMode: Image.PreserveAspectFit
-                        asynchronous: true
-                    }
-                    WallpaperCropFrame {
-                        anchors.fill: parent
-                        visible: root.crop && root.validSize
-                        cropX: root.cropX
-                        cropY: root.cropY
-                        outputAspect: root.outputAspect
-                        showGrid: gridOption.checked
-                        onPositionRequested: (x, y) => root.setPosition(x, y)
-                    }
-                }
-                ImageBadge {
-                    anchors.left: parent.left
-                    anchors.bottom: parent.bottom
-                    anchors.margins: 10
-                    text: (root.wallpaper?.resolution ?? "") + (root.editing ? " · Original" : "")
-                }
                 Rectangle {
-                    anchors.right: parent.right
-                    anchors.bottom: parent.bottom
-                    anchors.margins: 10
-                    visible: !root.editing
-                    width: zoomControls.implicitWidth + 6
-                    height: 34
-                    radius: 12
-                    color: Caelestia.surface
-                    RowLayout {
-                        id: zoomControls
-                        anchors.centerIn: parent
-                        spacing: 3
-                        SettingsAction { objectName: "wallhavenZoomFit"; Layout.preferredWidth: 56; Layout.preferredHeight: 28; text: "Fit"; selected: !root.actualSize; onClicked: root.actualSize = false }
-                        SettingsAction { objectName: "wallhavenZoomActual"; Layout.preferredWidth: 66; Layout.preferredHeight: 28; text: "100 %"; selected: root.actualSize; onClicked: root.actualSize = true }
+                    parent: root.immersive ? cinema.contentItem : previewSlot
+                    anchors.fill: parent
+                    color: root.immersive ? Caelestia.scrim : Caelestia.low
+                    clip: true
+                    Flickable {
+                        id: previewViewport
+                        objectName: "wallhavenPreviewViewport"
+                        anchors.fill: parent
+                        visible: !root.editing
+                        contentWidth: Math.max(width, fullPreview.width)
+                        contentHeight: Math.max(height, fullPreview.height)
+                        interactive: root.actualSize || root.zoom > 1
+                        acceptedButtons: Qt.LeftButton
+                        WheelHandler {
+                            target: null
+                            onWheel: event => {
+                                root.magnify(Math.pow(1.2, event.angleDelta.y / 120))
+                                event.accepted = true
+                            }
+                        }
+                        TapHandler {
+                            onDoubleTapped: {
+                                if (root.actualSize || root.zoom > 1) root.fit()
+                                else root.actualSize = true
+                            }
+                        }
+                        boundsBehavior: Flickable.StopAtBounds
+                        Image {
+                            id: fullPreview
+                            objectName: "wallhavenPreviewImage"
+                            readonly property real fittedWidth: Math.min(previewViewport.width, previewViewport.height * root.sourceAspect)
+                            width: root.actualSize ? implicitWidth / Screen.devicePixelRatio : fittedWidth * root.zoom
+                            height: root.actualSize ? implicitHeight / Screen.devicePixelRatio : width / root.sourceAspect
+                            x: Math.max(0, (previewViewport.width - width) / 2)
+                            y: Math.max(0, (previewViewport.height - height) / 2)
+                            source: root.visible && !root.editing ? root.imageSource(root.wallpaper) : ""
+                            sourceSize: root.actualSize || root.zoom > 1 || root.immersive ? Qt.size(-1, -1) : Qt.size(2048, 2048)
+                            fillMode: Image.PreserveAspectFit
+                            asynchronous: true
+                            opacity: status === Image.Ready ? 1 : 0
+                            Behavior on opacity { NumberAnimation { duration: Desktop.feedbackMs } }
+                            onStatusChanged: if (status === Image.Ready) Qt.callLater(root.centerImage)
+                        }
                     }
+                    Item {
+                        objectName: "wallhavenCropImageArea"
+                        visible: root.editing
+                        anchors.centerIn: parent
+                        width: Math.min(parent.width, parent.height * root.sourceAspect)
+                        height: width / root.sourceAspect
+                        Image {
+                            id: cropPhoto
+                            objectName: "wallhavenCropImage"
+                            anchors.fill: parent
+                            source: root.visible && root.editing ? root.imageSource(root.wallpaper) : ""
+                            sourceSize: Qt.size(1600, 1600)
+                            fillMode: Image.PreserveAspectFit
+                            asynchronous: true
+                        }
+                        WallpaperCropFrame {
+                            anchors.fill: parent
+                            visible: root.crop && root.validSize
+                            cropX: root.cropX
+                            cropY: root.cropY
+                            outputAspect: root.outputAspect
+                            showGrid: gridOption.checked
+                            onPositionRequested: (x, y) => root.setPosition(x, y)
+                        }
+                    }
+                    ImageBadge {
+                        visible: root.editing || (parent.width > 420 && (!root.immersive || controls.running))
+                        anchors.left: parent.left
+                        anchors.bottom: parent.bottom
+                        anchors.margins: 10
+                        text: (root.wallpaper?.resolution ?? "") + (root.editing ? " · Original" : "")
+                    }
+                    HoverHandler { onPointChanged: if (root.immersive) controls.restart() }
+                    Timer { id: controls; interval: 2600 }
+                    Row {
+                        anchors.centerIn: parent
+                        width: parent.width - 32
+                        visible: root.immersive && controls.running
+                        spacing: width - 80
+                        SettingsAction { width: 40; height: 40; iconOnly: true; text: "Previous"; glyph: Symbols.chevron_left; onClicked: root.navigate(-1) }
+                        SettingsAction { width: 40; height: 40; iconOnly: true; text: "Next"; glyph: Symbols.chevron_right; onClicked: root.navigate(1) }
+                    }
+                    Rectangle {
+                        anchors.right: parent.right
+                        anchors.bottom: parent.bottom
+                        anchors.margins: 10
+                        visible: !root.editing && (!root.immersive || controls.running || zoomHover.hovered)
+                        HoverHandler { id: zoomHover }
+                        width: zoomControls.implicitWidth + 6
+                        height: 34
+                        radius: 12
+                        color: Caelestia.surface
+                        RowLayout {
+                            id: zoomControls
+                            anchors.centerIn: parent
+                            spacing: 3
+                            ZoomButton {
+                                objectName: "wallhavenZoomOut"
+                                text: "Zoom out"
+                                contentItem: UiText {
+                                    text: "−"
+                                    horizontalAlignment: Text.AlignHCenter
+                                    verticalAlignment: Text.AlignVCenter
+                                    font.pixelSize: 20
+                                    color: Caelestia.primary
+                                }
+                                onClicked: root.magnify(1 / 1.2)
+                            }
+                            SettingsAction {
+                                objectName: "wallhavenZoomFit"
+                                Layout.preferredWidth: 56
+                                Layout.preferredHeight: 28
+                                text: "Fit"
+                                selected: !root.actualSize && root.zoom === 1
+                                onClicked: root.fit()
+                            }
+                            SettingsAction {
+                                objectName: "wallhavenZoomActual"
+                                Layout.preferredWidth: 66
+                                Layout.preferredHeight: 28
+                                text: "100 %"
+                                selected: root.actualSize
+                                onClicked: root.actualSize = true
+                            }
+                            ZoomButton { objectName: "wallhavenZoomIn"; glyph: Symbols.add; text: "Zoom in"; onClicked: root.magnify(1.2) }
+                            ZoomButton {
+                                objectName: "wallhavenFullscreen"
+                                glyph: root.immersive ? Symbols.close : Symbols.desktop_windows
+                                text: root.immersive ? "Exit full screen" : "Full screen"
+                                onClicked: root.toggleScreen()
+                            }
+                        }
+                    }
+                    ImageStatus { photo: root.editing ? cropPhoto : fullPreview; wallpaper: root.wallpaper }
                 }
-                ImageStatus { photo: root.editing ? cropPhoto : fullPreview; wallpaper: root.wallpaper }
             }
             GridLayout {
                 objectName: "wallhavenViewerSettings"
@@ -345,6 +455,12 @@ Popup {
                 onClicked: root.save()
             }
         }
+    }
+
+    component ZoomButton: SettingsAction {
+        Layout.preferredWidth: 30
+        Layout.preferredHeight: 28
+        iconOnly: true
     }
 
     component ImageBadge: Rectangle {
